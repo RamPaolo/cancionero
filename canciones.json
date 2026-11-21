@@ -3,7 +3,7 @@
  "type": "cancionero",
  "name": "Fuego de Pentecostés",
  "subtitle": "Renovación Carismática Católica",
- "version": "2026-11-07T23:55:01.469Z",
+ "version": "2026-11-21T23:20:20.272Z",
  "groups": [
   {
    "id": "aviv",
@@ -886,6 +886,16 @@
     },
     {
      "id": "s29",
+     "shift": null
+    }
+   ]
+  },
+  {
+   "id": "rmwr13rtl0onz",
+   "name": "Sábado 21/11",
+   "items": [
+    {
+     "id": "s10",
      "shift": null
     }
    ]
