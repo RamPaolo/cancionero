@@ -1,0 +1,8 @@
+Cancionero «Fuego de Pentecostés» — Renovación Carismática Católica (Cusco)
+Programa hecho para el ministerio de música. Las letras pertenecen a sus autores; se comparten para la oración y la alabanza.
+
+Bibliotecas y fuentes que usa:
+- Preact y @preact/signals (MIT) — https://preactjs.com
+- qrcode-generator de Kazuhiko Arase (MIT)
+- Fuentes Nunito, Balsamiq Sans, Barlow Condensed y Mochiy Pop One (SIL Open Font License 1.1), vía Fontsource
+- Ilustración del Buen Pastor, flores y llama: dibujos propios del cancionero
