@@ -12,6 +12,7 @@ import { leaderKey, exportLeaderKey, importLeaderKey, prettyRoom } from '../sync
 import { InstrumentPicker, NotationPicker } from './shared.jsx';
 import { download } from '../lib/util.js';
 import { ShareRoom } from './Vivo.jsx';
+import { VozCard } from '../ui/VozCard.jsx';
 
 /** el cancionero tal como lo verían todos (para descargarlo a mano si hiciera falta) */
 export function buildPublishedBook() {
@@ -136,11 +137,12 @@ export function Ajustes() {
         <h3>Cómo se ve</h3>
         <div class="card">
           <Field label="Colores"><Seg value={setting('theme')} onChange={(v) => setSetting('theme', v)} options={[{ v: 'light', label: 'Claro' }, { v: 'dark', label: 'Oscuro' }, { v: 'auto', label: 'Automático' }]} label="Colores" /></Field>
-          <Field label="Tamaño de la letra para cantar" hint="100 % = lo más grande que entra a lo ancho"><Stepper value={setting('lyricScale')} min={0.7} max={2.4} step={0.1} onChange={(v) => setSetting('lyricScale', v)} format={(v) => Math.round(v * 100) + ' %'} label="tamaño" /></Field>
+          <Field label="Tamaño de la letra para cantar" hint="100 % = el tamaño normal de la hoja"><Stepper value={setting('lyricScale')} min={0.7} max={2.4} step={0.1} onChange={(v) => setSetting('lyricScale', v)} format={(v) => Math.round(v * 100) + ' %'} label="tamaño" /></Field>
           <Switch checked={setting('keepAwake')} onChange={(v) => setSetting('keepAwake', v)} label="Pantalla siempre encendida al cantar" />
           <InstrumentPicker />
           <NotationPicker />
           <MenuItem icon="usb" title="Teclado, piano y micrófono" onClick={() => go('/practicar/equipo')} />
+          <div class="pad-sm"><VozCard /></div>
         </div>
       </section>
       <FichasSection />

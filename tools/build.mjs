@@ -75,6 +75,14 @@ copyDir(path.join(ROOT, 'src/public'), DIST);
 // licencias de las fuentes y bibliotecas
 fs.writeFileSync(path.join(DIST, 'LICENCIAS.txt'), fs.readFileSync(path.join(ROOT, 'src/LICENCIAS.txt'), 'utf8'));
 
+// 3b) oído de la voz (sin internet): la biblioteca de Vosk y el modelo en castellano (no van en la lista del service
+//     worker: se bajan solo si la persona lo activa; el modelo queda guardado aparte por vosk-browser)
+fs.mkdirSync(path.join(DIST, 'oido'), { recursive: true });
+fs.copyFileSync(path.join(ROOT, 'node_modules/vosk-browser/dist/vosk.js'), path.join(DIST, 'oido/vosk.js'));
+const MODELO = path.join(ROOT, '.cache/oido/modelo-es.tar.gz');
+if (!fs.existsSync(MODELO)) execSync(path.join(ROOT, 'tools/oido/modelo.sh'), { stdio: 'inherit' });
+fs.copyFileSync(MODELO, path.join(DIST, 'oido/modelo-es.tar.gz'));
+
 // 4) canciones: el cancionero oficial (los equipos lo ponen al día solos cuando hay una versión nueva)
 const book = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/canciones.json'), 'utf8'));
 fs.writeFileSync(path.join(DIST, 'cancionero.json'), JSON.stringify(book));
@@ -91,7 +99,7 @@ fs.writeFileSync(path.join(DIST, 'index.html'), html);
 const files = [];
 const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else files.push(path.relative(DIST, p).split(path.sep).join('/')); } };
 walk(DIST);
-const shell = files.filter((f) => !/^(sw\.js|LICENCIAS\.txt|cancionero\.json)$/.test(f) && !/^imagenes\/(captura|og)/.test(f) && !f.startsWith('anterior/'));
+const shell = files.filter((f) => !/^(sw\.js|LICENCIAS\.txt|cancionero\.json)$/.test(f) && !/^imagenes\/(captura|og)/.test(f) && !f.startsWith('anterior/') && !f.startsWith('oido/'));
 const swTpl = fs.readFileSync(path.join(ROOT, 'src/sw.js'), 'utf8');
 fs.writeFileSync(path.join(DIST, 'sw.js'), swTpl.replace('%BUILD%', BUILD).replace('%FILES%', JSON.stringify(['./', ...shell])));
 fs.writeFileSync(path.join(DIST, 'version.json'), JSON.stringify({ build: BUILD, app: APPV, songs: book.version }));

@@ -3,3 +3,4 @@ dist/
 test/out/
 *.wav
 __pycache__/
+.cache/

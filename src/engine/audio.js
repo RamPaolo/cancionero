@@ -79,5 +79,7 @@ export async function makeHearer() {
   return C.hearCreate({ sr: ac.sampleRate, nfft: 8192 });
 }
 export const micFrameRaw = () => (E ? read() : null);
+/** la entrada del micrófono abierto (para el oído de la voz, que la toma también) */
+export const micSource = () => (E ? E.src : null);
 /** el sonido del micrófono abierto (para grabarlo) */
 export const micStream = () => (E ? E.ms : null);
