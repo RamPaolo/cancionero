@@ -33,6 +33,16 @@ effect(() => {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 });
 
+/* ---------------- Quién manda: el encargado (Paolo) y los demás ----------------
+   El encargado es el equipo que tiene la clave de GitHub del repositorio (comprobada). Solo él cambia el cancionero
+   para todos; los demás leen, cantan, practican y proponen. */
+export const admin = persisted('admin', null);             // {owner, repo, branch, token, login, ok, auto, at}
+export const isAdmin = computed(() => !!(admin.value && admin.value.ok && admin.value.token));
+export function deviceId() {
+  let d = load('dev', null);
+  if (!d) { d = 'd' + uid(10); save('dev', d); }
+  return d;
+}
 /* ---------------- Cancionero ---------------- */
 export const book = signal(load('book', null));          // cancionero oficial (copia guardada)
 export const userSongs = persisted('songs', {});        // id → canción editada o nueva en este equipo ({deleted:true} = oculta)
@@ -44,7 +54,8 @@ export const massParts = computed(() => (book.value && book.value.mass) || []);
 
 export const songs = computed(() => {
   const base = (book.value && book.value.songs) || [];
-  const over = userSongs.value;
+  // solo el encargado tiene cambios propios; en los demás celulares se ve siempre el cancionero oficial
+  const over = isAdmin.value ? userSongs.value : {};
   const out = [];
   const seen = new Set();
   for (const s of base) {
@@ -113,7 +124,29 @@ export function saveSetlist(sl) {
   setlists.value = [clean, ...list];
   return id;
 }
-export function deleteSetlist(id) { setlists.value = setlists.value.filter((x) => x.id !== id); }
+export function deleteSetlist(id) {
+  setlists.value = setlists.value.filter((x) => x.id !== id);
+  // para que tampoco vuelva desde otro equipo del encargado (se avisa en el cancionero publicado)
+  setsGone.value = [{ id, at: Date.now() }, ...setsGone.value.filter((g) => g.id !== id)].slice(0, 80);
+}
+export const setsGone = persisted('setsGone', []);
+
+/** repertorios del grupo (los que publicó el encargado) */
+export const bookSets = computed(() => (book.value && book.value.sets) || []);
+/** lo que se ve en «Misas y repertorios»: el encargado ve los suyos; los demás, los del grupo (y los que ya tenían) */
+export const visibleSets = computed(() => {
+  if (isAdmin.value) return setlists.value;
+  const own = setlists.value.filter((x) => !bookSets.value.some((b) => b.id === x.id)).map((x) => ({ ...x, local: true }));
+  return [...bookSets.value.map((x) => ({ ...x, official: true })), ...own];
+});
+export const findSet = (id) => visibleSets.value.find((x) => x.id === id) || setlists.value.find((x) => x.id === id) || null;
+
+/* ---------------- Propuestas y lista del grupo ---------------- */
+export const myProps = persisted('myprops', []);           // lo que este equipo propuso (con su estado)
+export const inbox = persisted('inbox', {});              // encargado: propuestas recibidas (id → propuesta)
+export const decisions = persisted('decisions', {});      // encargado: id → {ok, note, at, title, by, kind, songId}
+export const members = persisted('members', {});          // encargado: equipo → {n, i, first, last, ver, inst, os}
+export const pendingInbox = computed(() => Object.values(inbox.value).filter((p) => !decisions.value[p.id]).sort((a, b) => (b.at || 0) - (a.at || 0)));
 
 /* ---------------- Quién practica (varias personas en un mismo equipo: cada una con su avance) ---------------- */
 export const profiles = persisted('profiles', []);

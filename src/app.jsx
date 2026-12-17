@@ -6,7 +6,7 @@ import { updateReady, applyUpdate } from './lib/update.js';
 import { Home } from './screens/Home.jsx';
 import { CantarHome, CantarSong, SharedList } from './screens/Cantar.jsx';
 import { FollowRoom } from './screens/Follow.jsx';
-import { book } from './state/store.js';
+import { book, isAdmin } from './state/store.js';
 
 // entornos más pesados: se cargan cuando se abren
 const lazy = (loader, name) => {
@@ -29,6 +29,10 @@ const SetlistEditor = lazy(() => import('./screens/Setlists.jsx'), 'SetlistEdito
 const Ajustes = lazy(() => import('./screens/Ajustes.jsx'), 'Ajustes');
 const Componer = lazy(() => import('./screens/Componer.jsx'), 'Componer');
 const Tiempo = lazy(() => import('./screens/Tiempo.jsx'), 'Tiempo');
+const Ayuda = lazy(() => import('./screens/Ayuda.jsx'), 'Ayuda');
+const GrupoHome = lazy(() => import('./screens/Grupo.jsx'), 'GrupoHome');
+const PropuestaView = lazy(() => import('./screens/Grupo.jsx'), 'PropuestaView');
+const EncargadoSetup = lazy(() => import('./screens/Grupo.jsx'), 'EncargadoSetup');
 
 function Router() {
   const r = route.value;
@@ -44,12 +48,16 @@ function Router() {
     case 'vivo': return b === 'dirigir' ? <Tocar key={'v' + (c || 'libre')} setId={c || 'libre'} share /> : <VivoHome />;
     case 'tocar': return <Tocar key={'t' + (b || 'libre')} setId={b || 'libre'} />;
     case 'lista': return <SharedList name={b} ids={c} />;
+    case 'ayuda': return <Ayuda />;
+    case 'encargado': return <EncargadoSetup />;
+    case 'grupo': return b === 'propuesta' ? <PropuestaView id={c} /> : <GrupoHome />;
     case 'crear':
       if (b === 'cancion') return <SongEditor id={c} />;
       if (b === 'repertorio') return <SetlistEditor id={c} />;
       if (b === 'ajustes') return <Ajustes section={c} />;
       if (b === 'componer') return <Componer />;
-      if (b === 'tiempo') return <Tiempo id={c} />;
+      if (b === 'tiempo') return isAdmin.value ? <Tiempo id={c} /> : <CrearHome tab="repertorios" />;
+      if (b === 'componer' && !isAdmin.value) return <CrearHome tab="repertorios" />;
       return <CrearHome tab={b} />;
     default: go('/', { replace: true }); return null;
   }

@@ -40,16 +40,18 @@
 .tap-lines .ln-ly { cursor: pointer; }
 .tap-lines .ln-ly:hover { background: color-mix(in srgb, var(--env) 8%, transparent); }
 
-/* lector (Cantar): la hoja de Paolo */
-.reader-paper { margin: -.75rem -.75rem 0; padding-bottom: 3.6rem; }
-@media (min-width: 600px) { .reader-paper { margin: 0 auto; } }
-.reader-nav {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(.6rem + var(--safe-b)); z-index: 20; display: flex; align-items: center; gap: .15rem;
-  background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-2); padding: .15rem;
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+/* lector (Cantar y En vivo): la hoja de Paolo ocupa la pantalla; la página no se desliza, la letra sí (dentro) */
+.page.reading { padding-bottom: 0; min-height: 0; }
+.reading .page-body { padding: 0; max-width: none; }
+.reader-paper { padding: 0; }
+@media (min-width: 600px) { .reader-paper { padding: .5rem 0 0; } }
+.pp-pager {
+  display: flex; align-items: center; gap: .1rem; padding: .1rem; border-radius: 999px;
+  background: color-mix(in srgb, #fff 92%, transparent); border: 1px solid #ddd8cf; box-shadow: 0 2px 10px rgba(40, 30, 20, .12);
 }
-.reader-nav .ibtn { width: 40px; height: 40px; border-radius: 50%; }
-.reader-pos { font: 600 .8rem var(--f-ui); color: var(--muted); min-width: 3.2rem; text-align: center; }
+.pp-pager .ibtn { width: 34px; height: 34px; border-radius: 50%; color: #2b2926; }
+.pp-pager .ibtn:disabled { opacity: .3; }
+.reader-pos { font: 600 .78rem var(--f-ui); color: #5d5a55; min-width: 2.6rem; text-align: center; }
 .preview-text { font-family: var(--f-song); text-align: center; margin: 1rem 0; }
 .sr-k { font: 600 .75rem var(--f-ui); color: var(--muted); }
 
@@ -86,9 +88,16 @@
 .follow-reader { max-width: var(--maxw); margin: 0 auto; }
 .follow-reader.pad-chords { padding-bottom: 11rem; }
 .follow-reader.pad-piano { padding-bottom: 14rem; }
-.follow-paper { margin: -.75rem -.75rem 0; padding-bottom: 4rem; }
-@media (min-width: 600px) { .follow-paper { margin: 0 auto; } }
+.follow-paper { padding: 0; }
+@media (min-width: 600px) { .follow-paper { padding: .5rem 0 0; } }
+.follow-slot { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
+.follow-slot .btn { box-shadow: 0 2px 10px rgba(40, 30, 20, .18); }
+.follow-slot .follow-next { white-space: normal; text-align: left; border-radius: 12px; max-width: 100%; font-size: .74rem; line-height: 1.25; padding: .3rem .55rem; }
 .follow-next { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .35rem .8rem; box-shadow: var(--shadow-1); max-width: 34rem; text-align: center; font-size: .85rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .follow-next small { color: var(--muted); font-weight: 700; }
 .follow-next span { color: var(--ink2); }
+/* la coma o el punto que va pegado a «(eco)» o «(x2)»: con el color normal */
+.song-sheet .pp-punct { color: var(--ink); font-weight: inherit; }
+.paper .song-sheet .pp-punct { color: var(--pp-ink); }
+.song-sheet .rep .pp-punct { font-size: 1.16em; }

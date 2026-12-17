@@ -1,10 +1,11 @@
 /* Editor de canciones: datos, letra con acordes (texto o visual: tocas la sílaba y eliges el acorde) y vista previa */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { go, back } from '../ui/router.js';
+import { go, back, route } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Field, Chip, Sheet, MenuItem, useConfirm, Empty } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
-import { songById, saveSong, deleteSong, revertSong, sections, massParts, notify, setting, book, displayTitle } from '../state/store.js';
+import { songById, saveSong, deleteSong, revertSong, sections, massParts, notify, setting, setSetting, book, displayTitle, isAdmin, inbox, decisions, credits } from '../state/store.js';
+import { propose } from '../sync/buzon.js';
 import { buildModel, segsOf, lineText } from '../lib/song.js';
 import { isChordTok, diatonic, chordOf, detectKey, keyName, parseKey, mod12 } from '../lib/music.js';
 
@@ -68,7 +69,17 @@ function joinParts({ prefix, text, chords }) {
 export function SongEditor({ id }) {
   const isNew = !id || id === 'nueva';
   const orig = isNew ? null : songById.value.get(id);
-  const [s, setS] = useState(() => orig ? { ...orig } : { title: '', author: '', section: '', src: '', refs: [], key: '' });
+  // los demás no editan: lo que cambian se le manda al encargado como propuesta
+  const lector = !isAdmin.value;
+  // el encargado puede abrir una propuesta para retocarla antes de aprobarla
+  const fromProp = isAdmin.value && route.value.q.propuesta ? inbox.value[route.value.q.propuesta] : null;
+  const [s, setS] = useState(() => {
+    const b = orig ? { ...orig } : { title: '', author: '', section: '', src: '', refs: [], key: '' };
+    return fromProp ? { ...b, ...fromProp.song, section: b.section || fromProp.song.section || '' } : b;
+  });
+  const [sendOpen, setSendOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [myName, setMyName] = useState(setting('name') || '');
   const [mode, setMode] = useState('visual');
   const [sel, setSel] = useState(null);           // {li, pos}
   const [paste, setPaste] = useState(false);
@@ -101,13 +112,29 @@ export function SongEditor({ id }) {
   const pick = (tok) => { if (!sel) return; setChordAt(sel.li, sel.pos, tok); setSel(null); };
   const save = () => {
     if (!s.title.trim()) { notify('Ponle un título a la canción', { kind: 'bad' }); return; }
-    const nid = saveSong({ ...s, title: s.title.trim() });
+    if (lector) { setSendOpen(true); return; }
+    const nid = saveSong({ ...s, title: s.title.trim(), ...(fromProp && fromProp.kind === 'new' ? { by: fromProp.by || 'alguien del grupo' } : {}) });
     setDirty(false);
-    notify('Canción guardada en este equipo', { kind: 'ok' });
+    if (fromProp) {
+      decisions.value = { ...decisions.value, [fromProp.id]: { ok: true, note: '', at: Date.now(), title: s.title, by: fromProp.by, kind: fromProp.kind, songId: nid } };
+      notify('Aprobada (con tus retoques): le llega a todos en un minuto', { kind: 'ok', ms: 4000 });
+      go('/grupo', { replace: true });
+      return;
+    }
+    notify('Guardado: le llega a todos en un minuto', { kind: 'ok' });
     if (isNew) go('/crear/cancion/' + nid, { replace: true });
   };
+  const send = () => {
+    if (!myName.trim()) { notify('Escribe tu nombre para que sepan quién lo propone', { kind: 'bad' }); return; }
+    if (myName.trim() !== (setting('name') || '')) setSetting('name', myName.trim());
+    propose({ kind: isNew ? 'new' : 'edit', songId: isNew ? null : id, song: { ...s, title: s.title.trim() }, note });
+    setDirty(false); setSendOpen(false);
+    notify('Enviado a ' + who + '. Te avisa en la app cuando lo revise.', { kind: 'ok', ms: 5000 });
+    go('/crear/propuestas', { replace: true });
+  };
+  const who = (credits.value.contact && credits.value.contact.name) || 'Paolo';
   const doDelete = async () => {
-    if (await confirm({ title: orig && orig.official ? '¿Ocultar esta canción?' : '¿Borrar esta canción?', text: orig && orig.official ? 'Se ocultará solo en este equipo. Puedes volver a mostrarla después.' : 'Se borrará de este equipo.', yes: orig && orig.official ? 'Ocultar' : 'Borrar', danger: true })) {
+    if (await confirm({ title: '¿Quitar esta canción del cancionero?', text: 'Se quita para todos (en un minuto). Puedes volver a agregarla después.', yes: 'Quitar', danger: true })) {
       deleteSong(id); go('/crear', { replace: true });
     }
   };
@@ -118,10 +145,12 @@ export function SongEditor({ id }) {
   };
   const toggleMass = (pid) => { const cur = s.mass || []; upd('mass', cur.includes(pid) ? cur.filter((x) => x !== pid) : [...cur, pid]); };
   return (
-    <Page env="crear" class="editor" title={isNew ? 'Nueva canción' : 'Editar: ' + displayTitle(s)} sub={dirty ? 'Sin guardar' : (orig && orig.edited ? 'Editada en este equipo' : orig && orig.official ? 'Del cancionero' : '')} backTo="/crear"
+    <Page env="crear" class="editor" title={lector ? (isNew ? 'Proponer una canción' : 'Proponer una corrección') : fromProp ? 'Retocar la propuesta' : isNew ? 'Nueva canción' : 'Editar: ' + displayTitle(s)}
+      sub={lector ? 'Se la mandas a ' + who + ' para que la revise' : fromProp ? 'De ' + (fromProp.by || 'alguien') + ' · al guardar queda aprobada' : dirty ? 'Sin guardar' : (orig && orig.edited ? 'Cambios sin publicar todavía' : orig && orig.official ? 'Del cancionero' : '')} backTo={lector ? '/crear' : fromProp ? '/grupo/propuesta/' + fromProp.id : '/crear'}
       actions={<>
-        <Btn kind="primary" size="sm" icon="check" onClick={save}>Guardar</Btn>
+        <Btn kind="primary" size="sm" icon={lector ? 'upload' : 'check'} onClick={save}>{lector ? 'Enviar' : 'Guardar'}</Btn>
       </>}>
+      {lector && <div class="tip"><Icon name="info" /><span>{isNew ? 'Escribe la canción como quieras que quede.' : 'Corrige lo que haga falta (letra, acordes, tono).'} Al tocar <b>Enviar</b>, le llega a {who} con tu nombre; si la aprueba, le llega a todos.</span></div>}
       <div class="ed-grid">
         <div>
           <div class="card">
@@ -185,12 +214,20 @@ export function SongEditor({ id }) {
           <SongSheet model={model} mode="chords" fmt={fmt} />
         </div>
       </div>
-      <div class="row gap wrap mt">
-        {!isNew && <Btn kind="ghost" icon="metronome" onClick={() => go('/crear/tiempo/' + id)}>Acordes en el tiempo</Btn>}
-        {!isNew && <Btn kind="ghost" icon="guitar" onClick={() => go('/practicar/' + id)}>Practicar</Btn>}
-        {orig && orig.edited && <Btn kind="ghost" icon="repeat" onClick={doRevert}>Volver a la del cancionero</Btn>}
-        {!isNew && <Btn kind="danger" icon="trash" onClick={doDelete}>{orig && orig.official ? 'Ocultar' : 'Borrar'}</Btn>}
-      </div>
+      {!lector && !fromProp && (
+        <div class="row gap wrap mt">
+          {!isNew && <Btn kind="ghost" icon="metronome" onClick={() => go('/crear/tiempo/' + id)}>Acordes en el tiempo</Btn>}
+          {!isNew && <Btn kind="ghost" icon="guitar" onClick={() => go('/practicar/' + id)}>Practicar</Btn>}
+          {orig && orig.edited && <Btn kind="ghost" icon="repeat" onClick={doRevert}>Deshacer mis cambios</Btn>}
+          {!isNew && <Btn kind="danger" icon="trash" onClick={doDelete}>Quitar del cancionero</Btn>}
+        </div>
+      )}
+      <Sheet open={sendOpen} onClose={() => setSendOpen(false)} title={'Enviar a ' + who}>
+        <Field label="Tu nombre" hint={who + ' verá quién lo propone'}><input value={myName} onInput={(e) => setMyName(e.currentTarget.value)} maxLength={40} /></Field>
+        <Field label="¿Qué cambiaste o por qué? (opcional)"><textarea rows={3} value={note} onInput={(e) => setNote(e.currentTarget.value)} placeholder={isNew ? 'La cantamos en el retiro…' : 'En el coro decía «…», es «…»'} /></Field>
+        <Btn kind="primary" block icon="upload" onClick={send}>Enviar la propuesta</Btn>
+        <p class="muted small mt-s">Necesita internet para llegar. Si ahora no hay, se manda sola cuando vuelvas a abrir la app con internet.</p>
+      </Sheet>
       <Sheet open={!!sel} onClose={() => setSel(null)} title={sel && sel.tok ? 'Cambiar «' + sel.tok + '»' : 'Poner un acorde'}>
         <p class="muted small mb">Acordes del tono {keyName(keyGuess, 'en')}:</p>
         <div class="palette mb">

@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'preact/hooks';
 import { go, appUrl } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
-import { Page, IconBtn, Seg, Btn, Field, Chip, Sheet, useConfirm, Empty, Stepper } from '../ui/kit.jsx';
-import { setlists, saveSetlist, deleteSetlist, songs, songById, massParts, displayTitle, notify, modelOf } from '../state/store.js';
+import { Page, IconBtn, Seg, Btn, Field, Chip, Sheet, useConfirm, Empty, Stepper, Switch } from '../ui/kit.jsx';
+import { setlists, saveSetlist, deleteSetlist, songs, songById, massParts, displayTitle, notify, modelOf, isAdmin, findSet, credits } from '../state/store.js';
 import { useSongSearch, SongRow } from './Cantar.jsx';
 import { season, nextWeekday } from '../lib/liturgy.js';
 import { fmtDate, todayISO, shareText } from '../lib/util.js';
@@ -29,6 +29,55 @@ export function suggestMass(kind, date) {
 }
 
 export function SetlistEditor({ id }) {
+  return isAdmin.value ? <SetlistEdit id={id} /> : <SetlistView id={id} />;
+}
+
+/** compartir las letras de un repertorio por WhatsApp (enlace con las canciones en orden) */
+export async function shareSet(sl) {
+  const lines = [sl.name + (sl.date ? ' — ' + fmtDate(sl.date + 'T12:00') : '')];
+  sl.items.forEach((it, k) => {
+    const so = it.songId ? songById.value.get(it.songId) : null;
+    const p = it.part ? (massParts.value.find((x) => x.id === it.part) || {}).name : null;
+    lines.push((p ? p + ': ' : (k + 1) + '. ') + (so ? displayTitle(so) : '(por elegir)'));
+  });
+  const ids = sl.items.map((it) => it.songId).filter(Boolean);
+  const r = await shareText({ title: sl.name, text: lines.join('\n') + '\n\nLas letras, en orden:', url: appUrl('/lista/' + encodeURIComponent(sl.name) + '/' + ids.join('.')) });
+  if (r === 'copied') notify('Copiado: pégalo en WhatsApp', { kind: 'ok' });
+}
+
+/** los demás: ver un repertorio del grupo (sin editar) y cantarlo o tocarlo */
+function SetlistView({ id }) {
+  const sl = findSet(id);
+  const who = (credits.value.contact && credits.value.contact.name) || 'Paolo';
+  if (!sl) return <Page env="crear" title="Repertorio" backTo="/crear/repertorios"><Empty title="No encontré este repertorio" text={'Puede que ' + who + ' lo haya quitado.'} /></Page>;
+  const items = sl.items.filter((it) => it.songId);
+  const de = 'l.' + items.map((it) => it.songId).join('.');
+  return (
+    <Page env="crear" title={sl.name} sub={(sl.date ? fmtDate(sl.date + 'T12:00') + ' · ' : '') + items.length + ' canciones'} backTo="/crear/repertorios">
+      <div class="list mb">
+        {sl.items.map((it, k) => {
+          const so = it.songId ? songById.value.get(it.songId) : null;
+          const p = it.part ? (massParts.value.find((x) => x.id === it.part) || {}).name : null;
+          return (
+            <button type="button" class="song-row" disabled={!so} onClick={() => so && go('/cantar/' + so.id + '?de=' + de)}>
+              <span class="sr-num">{sl.kind === 'misa' ? (p || '·').slice(0, 1) : k + 1}</span>
+              <span class="sr-t"><b>{so ? displayTitle(so) : '(sin canto)'}</b><small>{p || ''}{it.shift && so ? (p ? ' · ' : '') + 'tono ' + (it.shift > 0 ? '+' : '') + it.shift : ''}</small></span>
+              {so && <Icon name="next" size={18} class="mi-go" />}
+            </button>
+          );
+        })}
+      </div>
+      <div class="row gap wrap">
+        {items.length > 0 && <Btn kind="primary" icon="music" onClick={() => go('/cantar/' + items[0].songId + '?de=' + de)}>Cantar (solo letra)</Btn>}
+        {items.length > 0 && <Btn kind="soft" icon="play" onClick={() => go('/tocar/' + sl.id)}>Tocar con acordes</Btn>}
+        <Btn kind="ghost" icon="share" onClick={() => shareSet(sl)}>Compartir</Btn>
+      </div>
+      {sl.local && <p class="muted small mt">Este repertorio está solo en este celular (lo hiciste antes, en la versión anterior).</p>}
+    </Page>
+  );
+}
+
+function SetlistEdit({ id }) {
   const isNew = !id || id.startsWith('nuev');
   const saved = isNew ? null : setlists.value.find((x) => x.id === id);
   const [sl, setSl] = useState(() => {
@@ -46,20 +95,10 @@ export function SetlistEditor({ id }) {
   const setItem = (k, o) => upd({ items: sl.items.map((it, j) => (j === k ? { ...it, ...o } : it)) });
   const s = sl.date ? season(sl.date) : null;
   if (!isNew && !saved) return <Page env="crear" title="Repertorio" backTo="/crear/repertorios"><Empty title="No encontré este repertorio" /></Page>;
-  const save = () => { const nid = saveSetlist(sl); setDirty(false); notify('Guardado', { kind: 'ok' }); if (isNew) go('/crear/repertorio/' + nid, { replace: true }); return nid; };
+  const save = () => { const nid = saveSetlist(sl); setDirty(false); notify(sl.group === false ? 'Guardado (solo para ti)' : 'Guardado: en un minuto le aparece a todos', { kind: 'ok' }); if (isNew) go('/crear/repertorio/' + nid, { replace: true }); return nid; };
   const lead = () => { const nid = dirty || isNew ? save() : sl.id; go('/vivo/dirigir/' + nid); };
   const play = () => { const nid = dirty || isNew ? save() : sl.id; go('/tocar/' + nid); };
-  const share = async () => {
-    const lines = [sl.name + (sl.date ? ' — ' + fmtDate(sl.date + 'T12:00') : '')];
-    sl.items.forEach((it, k) => {
-      const so = it.songId ? songById.value.get(it.songId) : null;
-      const p = it.part ? (massParts.value.find((x) => x.id === it.part) || {}).name : null;
-      lines.push((p ? p + ': ' : (k + 1) + '. ') + (so ? displayTitle(so) : '(por elegir)'));
-    });
-    const ids = sl.items.map((it) => it.songId).filter(Boolean);
-    const r = await shareText({ title: sl.name, text: lines.join('\n') + '\n\nLas letras, en orden:', url: appUrl('/lista/' + encodeURIComponent(sl.name) + '/' + ids.join('.')) });
-    if (r === 'copied') notify('Copiado: pégalo en WhatsApp', { kind: 'ok' });
-  };
+  const share = () => shareSet(sl);
   const changeMisa = (kind) => upd({ misa: kind, name: sl.name.startsWith('Misa ') ? 'Misa ' + (kind === 'dominical' ? 'dominical' : 'diaria') : sl.name, items: mergeMass(sl.items, kind, sl.date) });
   const mergeMass = (items, kind, date) => {
     const sug = suggestMass(kind, date);
@@ -85,6 +124,7 @@ export function SetlistEditor({ id }) {
           </Field>
         )}
         {s && <p class="muted small"><Chip color={s.color}>{s.name}</Chip> {s.hint}</p>}
+        <Switch checked={sl.group !== false} onChange={(v) => upd({ group: v })} label="Que el grupo lo vea" hint="Aparece en el celular de todos (para leer las letras en orden o tocarlo). Si lo apagas, es solo para ti." />
       </div>
       {sl.kind === 'misa' ? (
         <div>

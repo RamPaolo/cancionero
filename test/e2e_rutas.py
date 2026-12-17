@@ -1,7 +1,9 @@
 # Recorre todas las pantallas (celular chico, letra normal y letra grande) y avisa errores y cosas que se salen
-import asyncio, subprocess, sys, time
+import asyncio, subprocess, sys, time, os
+# ADMIN=1: como el encargado (con las pantallas de editar)
+ADM = "localStorage.setItem('fdp3.admin', JSON.stringify({owner:'RamPaolo',repo:'cancionero',branch:'main',token:'github_pat_prueba',ok:true,auto:false}));" if os.environ.get('ADMIN') else ''
 from playwright.async_api import async_playwright
-R = ['/', '/cantar', '/cantar/s01', '/cantar/s24', '/lista/Prueba/s05.s06.s07', '/sala/abcdefgh', '/practicar', '/practicar?t=piezas', '/practicar/s01',
+R = ['/ayuda', '/encargado', '/grupo', '/crear/propuestas', '/', '/cantar', '/cantar/s01', '/cantar/s24', '/lista/Prueba/s05.s06.s07', '/sala/abcdefgh', '/practicar', '/practicar?t=piezas', '/practicar/s01',
      '/practicar/p_ac_pop', '/practicar/notas/p_in_boogie', '/practicar/equipo', '/vivo', '/tocar/libre', '/tocar/c-s05', '/crear', '/crear/repertorios',
      '/crear/repertorio/nueva-misa', '/crear/repertorio/nuevo', '/crear/cancion/s05', '/crear/cancion/nueva', '/crear/ajustes', '/crear/componer', '/crear/tiempo/s05']
 async def main():
@@ -12,7 +14,7 @@ async def main():
             b = await p.chromium.launch(args=['--use-fake-ui-for-media-stream'])
             for (w, fs) in [(360, 100), (320, 130)]:
                 ctx = await b.new_context(viewport={'width': w, 'height': 760}, locale='es-PE', device_scale_factor=2)
-                await ctx.add_init_script("localStorage.setItem('fdp3.settings', JSON.stringify({brokerOverride:['ws://localhost:1']}))")
+                await ctx.add_init_script("localStorage.setItem('fdp3.settings', JSON.stringify({brokerOverride:['ws://localhost:1']}));" + ADM)
                 pg = await ctx.new_page(); errs = []
                 pg.on('pageerror', lambda e: errs.append(str(e)))
                 pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' and 'WebSocket' not in m.text and 'youtube' not in m.text.lower() and 'ERR_' not in m.text else None)

@@ -3,6 +3,8 @@ import asyncio, subprocess, sys, time, json
 from playwright.async_api import async_playwright
 SET = json.dumps({'brokerOverride': ['ws://localhost:18831']})
 INIT = "localStorage.setItem('fdp3.settings', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('fdp3.settings')||'{}'), %s)));" % SET
+# quien dirige es el encargado (sin publicar en las pruebas)
+ADMIN = "localStorage.setItem('fdp3.admin', JSON.stringify({owner:'RamPaolo',repo:'cancionero',branch:'main',token:'github_pat_prueba',ok:true,auto:false}));"
 async def hold(page, sel):
     box = await page.locator(sel).first.bounding_box()
     await page.mouse.move(box['x'] + 20, box['y'] + box['height'] / 2)
@@ -22,7 +24,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             A = await b.new_context(viewport={'width': 412, 'height': 860}, locale='es-PE', has_touch=False)
-            await A.add_init_script(INIT)
+            await A.add_init_script(INIT + ADMIN)
             la = await A.new_page(); la.on('pageerror', lambda e: errs.append('A ' + str(e)))
             await la.goto('http://localhost:8765/?nosw#/vivo/dirigir/libre')
             await la.wait_for_selector('text=Elige la primera canción', timeout=10000)

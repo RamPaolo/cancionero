@@ -121,7 +121,7 @@ export function FollowRoom({ room, as }) {
     </div>
   );
   return (
-    <Page env="cantar" class="follow" title={song ? displayTitle(song) : 'En vivo'} sub={song ? [part, cur && m.blocks[cur.block] ? m.blocks[cur.block].name : null].filter(Boolean).join(' · ') : 'Sala ' + prettyRoom(r)} backTo="/cantar"
+    <Page env="cantar" class={'follow' + (st && st.live && song && mode === 'lyrics' ? ' reading' : '')} title={song ? displayTitle(song) : 'En vivo'} sub={song ? [part, cur && m.blocks[cur.block] ? m.blocks[cur.block].name : null].filter(Boolean).join(' · ') : 'Sala ' + prettyRoom(r)} backTo="/cantar"
       headerExtra={header}
       actions={<>
         {setItems.length > 0 && <IconBtn icon="list" label="Canciones de hoy" onClick={() => setSetOpen(true)} />}
@@ -142,7 +142,11 @@ export function FollowRoom({ room, as }) {
       {st && st.live && song && m && mode === 'lyrics' && (
         <div class="follow-paper">
           <Paper song={song} model={m} mode="lyrics" fmt={fmt} cur={cur} autoScroll={auto} scale={setting('lyricScale')} shift={shift} title={displayTitle(song)}
-            next={nextSong ? { title: nextSong.title } : null}>
+            next={nextSong ? { title: nextSong.title } : null}
+            slot={<div class="follow-slot">
+              {!auto && <Btn kind="primary" size="sm" icon="target" onClick={() => setAuto(true)}>Volver a lo que se canta</Btn>}
+              {auto && nextInfo && <p class="follow-next"><small>Sigue:</small> <b>{nextInfo.name}</b>{nextInfo.first && <span> «{nextInfo.first}»</span>}</p>}
+            </div>}>
             <PaperCredits compact />
           </Paper>
         </div>
@@ -154,7 +158,7 @@ export function FollowRoom({ room, as }) {
           <SongEnd compact />
         </div>
       )}
-      {st && st.live && song && (
+      {st && st.live && song && mode === 'chords' && (
         <div class={'follow-dock' + (showChords ? ' with-chords' : '')}>
           {!auto && <Btn kind="primary" icon="target" onClick={() => setAuto(true)}>Volver a lo que se canta</Btn>}
           {auto && !showChords && nextInfo && <p class="follow-next"><small>Sigue:</small> <b>{nextInfo.name}</b> {nextInfo.first && <span>«{nextInfo.first}»</span>}</p>}

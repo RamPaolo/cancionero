@@ -5,7 +5,7 @@ import { go, appUrl } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Btn, Sheet, Spinner } from '../ui/kit.jsx';
 import { QR } from '../ui/QR.jsx';
-import { setlists, notify } from '../state/store.js';
+import { setlists, notify, visibleSets, isAdmin, credits } from '../state/store.js';
 import { live, peersCount, prettyRoom, leaderKey } from '../sync/room.js';
 import { fmtDate, todayISO, shareText } from '../lib/util.js';
 
@@ -32,9 +32,11 @@ export function ShareRoom({ room, compact }) {
 export function VivoHome() {
   const [room, setRoom] = useState(null);
   const [qrOpen, setQrOpen] = useState(false);
-  useEffect(() => { leaderKey().then((k) => setRoom(k.room)).catch(() => setRoom(null)); }, []);
+  const boss = isAdmin.value;
+  useEffect(() => { if (boss) leaderKey().then((k) => setRoom(k.room)).catch(() => setRoom(null)); }, []);
   const today = todayISO();
-  const list = setlists.value.slice().sort((a, b) => {
+  const groupRoom = credits.value.liveRoom;
+  const list = visibleSets.value.slice().sort((a, b) => {
     const fa = a.date && a.date >= today, fb = b.date && b.date >= today;
     if (fa !== fb) return fa ? -1 : 1;
     return fa ? a.date.localeCompare(b.date) : (b.updated || 0) - (a.updated || 0);
@@ -45,29 +47,31 @@ export function VivoHome() {
       <span class="sr-num"><Icon name={icon} size={18} /></span>
       <span class="sr-t"><b>{title}</b><small>{sub}</small></span>
       <span class="rep-act">
-        <Btn kind="ghost" size="sm" icon="play" onClick={() => go('/tocar/' + id)}>Tocar</Btn>
-        <Btn kind="primary" size="sm" icon="radio" onClick={() => go('/vivo/dirigir/' + id)}>En vivo</Btn>
+        <Btn kind={boss ? 'ghost' : 'primary'} size="sm" icon="play" onClick={() => go('/tocar/' + id)}>Tocar</Btn>
+        {boss && <Btn kind="primary" size="sm" icon="radio" onClick={() => go('/vivo/dirigir/' + id)}>En vivo</Btn>}
       </span>
     </div>
   );
   return (
-    <Page env="vivo" class="vivo-start" title="En vivo" sub="Tocar y compartir con el grupo" backTo="/"
+    <Page env="vivo" class="vivo-start" title="En vivo" sub={boss ? 'Tocar y compartir con el grupo' : 'Tocar y seguir al grupo'} backTo="/"
       actions={room && <IconBtn icon="qr" label="Enlace y QR para el grupo" onClick={() => setQrOpen(true)} />}>
       {isLeading && (
         <button type="button" class="live-banner" onClick={() => history.back()}>
           <span class="live-dot" /><span class="lb-t"><b>Estás en vivo</b><small>{peersCount.value} conectados</small></span>
         </button>
       )}
-      <p class="lead-txt"><b>Tocar</b>: la letra con acordes, baja sola y pasa de canción al toque. <b>En vivo</b>: además todos siguen tu canción en su celular.</p>
+      {boss ? <p class="lead-txt"><b>Tocar</b>: la letra con acordes, baja sola y pasa de canción al toque. <b>En vivo</b>: además todos siguen tu canción en su celular.</p>
+        : <p class="lead-txt"><b>Tocar</b>: la letra con acordes de cada repertorio; baja sola y pasa de canción al toque.</p>}
+      {!boss && groupRoom && <Btn kind="primary" block icon="radio" class="mb" onClick={() => go('/sala/' + groupRoom)}>Seguir al grupo en vivo</Btn>}
       <div class="list mb">
         {list.map((sl) => <Row id={sl.id} icon={sl.kind === 'misa' ? 'church' : sl.kind === 'ensayo' ? 'guitar' : 'music'} title={sl.name}
           sub={(sl.date ? fmtDate(sl.date + 'T12:00') + ' · ' : '') + sl.items.filter((it) => it.songId).length + ' canciones'} />)}
         <Row id="libre" icon="plus" title="Sin repertorio" sub="Eliges cada canción en el momento (o la app la reconoce)" />
       </div>
-      <div class="row gap wrap">
+      {boss && <div class="row gap wrap">
         <Btn kind="soft" icon="church" onClick={() => go('/crear/repertorio/nueva-misa')}>Preparar una misa</Btn>
         <Btn kind="soft" icon="list" onClick={() => go('/crear/repertorio/nuevo')}>Preparar una reunión</Btn>
-      </div>
+      </div>}
       <Sheet open={qrOpen} onClose={() => setQrOpen(false)} title="Para que el grupo te siga">
         {room ? <ShareRoom room={room} /> : <Spinner />}
       </Sheet>

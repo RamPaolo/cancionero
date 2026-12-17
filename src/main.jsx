@@ -3,6 +3,10 @@ import { render } from 'preact';
 import { App } from './app.jsx';
 import { book, setBook, notify } from './state/store.js';
 import { startUpdates } from './lib/update.js';
+import { effect, untracked } from '@preact/signals';
+import { isAdmin } from './state/store.js';
+import { startCloud } from './state/admin.js';
+import { announce, applyDecisions, syncInbox } from './sync/buzon.js';
 
 async function loadBook() {
   try {
@@ -20,4 +24,9 @@ async function loadBook() {
   render(<App />, document.getElementById('app'));
   window.__appOk = true;
   startUpdates();
+  // el encargado: publicar solo y revisar el buzón; los demás: avisar que tienen la app y ver las respuestas
+  startCloud();
+  effect(() => { const b = book.value, boss = isAdmin.value; if (b && !boss) untracked(() => applyDecisions(b)); });
+  setTimeout(() => { if (isAdmin.value) syncInbox(); else announce(); }, 2500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (isAdmin.value) syncInbox(); else announce(); } });
 })();

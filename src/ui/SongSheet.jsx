@@ -23,7 +23,8 @@ export function chordFormatter({ shift = 0, notation = 'en', key, instrument, ke
   };
 }
 
-const REP = /(\(\s*[xX]\s*\d+\s*\)|\(\s*¡?[^)]*!?\s*\))/g;
+// «(x2)» y lo que va entre paréntesis (el eco), con la coma o el punto que lo siguen (para que no se separen)
+const REP = /(\(\s*[xX]\s*\d+\s*\)|\(\s*¡?[^)]*!?\s*\))([.,;:!?»”"]*)/g;
 function TextWithRepeats({ t }) {
   if (!t || !/\(/.test(t)) return t;
   const out = [];
@@ -31,7 +32,7 @@ function TextWithRepeats({ t }) {
   REP.lastIndex = 0;
   while ((m = REP.exec(t))) {
     if (m.index > last) out.push(t.slice(last, m.index));
-    out.push(<span class={/^\(\s*[xX]/.test(m[0]) ? 'rep' : 'paren'}>{m[0]}</span>);
+    out.push(<span class={/^\(\s*[xX]/.test(m[1]) ? 'rep' : 'paren'}>{m[1]}{m[2] ? <span class="pp-punct">{m[2]}</span> : null}</span>);
     last = REP.lastIndex;
   }
   if (last < t.length) out.push(t.slice(last));
@@ -131,6 +132,14 @@ export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMo
     const el = ref.current.querySelector('[data-i="' + cur.line + '"]');
     if (!el) return;
     const box = el.getBoundingClientRect();
+    // dentro de la hoja (la letra se desliza en su marco) o en la página
+    const sc = ref.current.closest('.pp-scroll');
+    if (sc) {
+      const r = sc.getBoundingClientRect(), h = r.height;
+      const top = box.top - r.top;
+      if (top < h * 0.12 || box.bottom - r.top > h * 0.7) sc.scrollTo({ top: Math.max(0, sc.scrollTop + top - h * 0.22), behavior: 'smooth' });
+      return;
+    }
     const vh = window.innerHeight;
     if (box.top < vh * 0.18 || box.bottom > vh * 0.62) {
       const y = window.scrollY + box.top - vh * 0.28;

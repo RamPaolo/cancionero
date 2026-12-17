@@ -1,12 +1,12 @@
-/* Colores y medidas: neutros y sobrios (fondo blanco suave que no cansa), un color por entorno sacado del dibujo
-   del cancionero (rojo de la banda, celeste de la cinta, verde de «Autor», naranja de las notas). Compacto. */
+/* Colores y medidas: sobrios, fondo crema muy suave (casi blanco, no cansa) y botones blancos; un color por entorno
+   sacado del dibujo del cancionero (rojo de la banda, celeste de la cinta, verde de «Autor», naranja de las notas). */
 :root {
-  --bg: #f3f3f0;
-  --bg2: #ebeae6;
-  --surface: #fdfdfb;
-  --surface2: #efeeea;
-  --line: #e1dfd9;
-  --line2: #cdcac2;
+  --bg: #fbf7ee;
+  --bg2: #f4efe3;
+  --surface: #fffefb;
+  --surface2: #f5f1e7;
+  --line: #e9e3d6;
+  --line2: #d5cebf;
   --ink: #1e2023;
   --ink2: #44484f;
   --muted: #6d7179;

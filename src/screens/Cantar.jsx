@@ -1,11 +1,11 @@
 /* Cantar: para todos. Lista sencilla de canciones y letra grande, con el aviso cuando el grupo está en vivo */
-import { useMemo, useState, useEffect } from 'preact/hooks';
+import { useMemo, useState, useEffect, useRef } from 'preact/hooks';
 import { go, back, appUrl, route } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Chip, Btn, Sheet, MenuItem, Empty, Stepper } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter, songAsText } from '../ui/SongSheet.jsx';
 import { Paper, PaperCredits } from '../ui/Paper.jsx';
-import { songs, songById, modelOf, displayTitle, sections, massParts, settings, setSetting, setting, searchIndex, favorites, toggleFav, pushRecent, recent, credits, notify } from '../state/store.js';
+import { songs, songById, modelOf, displayTitle, sections, massParts, settings, setSetting, setting, searchIndex, favorites, toggleFav, pushRecent, recent, credits, notify, isAdmin } from '../state/store.js';
 import { fold, firstLine } from '../lib/song.js';
 import { shareText, keepAwake } from '../lib/util.js';
 import { useGroupLive, LiveBanner } from './Follow.jsx';
@@ -35,8 +35,9 @@ export function groupedSongs({ includeDrafts } = {}) {
     const list = all.filter((s) => s.section === sec.id && !(s.mass && s.mass.length));
     if (list.length) groups.push({ id: sec.id, title: sec.name, kicker: sec.sub, color: sec.color, songs: list });
   }
-  const mine = all.filter((s) => s.mine && !(s.mass && s.mass.length) && !sections.value.some((x) => x.id === s.section));
-  if (mine.length) groups.push({ id: 'mias', title: 'Canciones nuevas', kicker: 'Agregadas en este equipo', songs: mine });
+  // las que no tienen sección del cancionero (nuevas, agregadas por el encargado o propuestas aprobadas)
+  const mine = all.filter((s) => !(s.mass && s.mass.length) && !sections.value.some((x) => x.id === s.section));
+  if (mine.length) groups.push({ id: 'mias', title: 'Canciones nuevas', kicker: 'Agregadas hace poco', songs: mine });
   return groups;
 }
 
@@ -130,6 +131,7 @@ export function CantarSong({ id, from }) {
   const s = songById.value.get(id);
   const [sizeOpen, setSizeOpen] = useState(false);
   const [more, setMore] = useState(false);
+  const sw = useRef(null);
   useEffect(() => { if (s) pushRecent(s.id); window.scrollTo(0, 0); }, [id]);
   useEffect(() => { if (setting('keepAwake')) { keepAwake.want = true; keepAwake(true); } return () => { keepAwake.want = false; keepAwake(false); }; }, []);
   const m = s ? modelOf(s) : null;
@@ -148,26 +150,35 @@ export function CantarSong({ id, from }) {
     const r = await shareText({ title: displayTitle(s), text, url: appUrl('/cantar/' + s.id) });
     if (r === 'copied') notify('Letra copiada: pégala en WhatsApp', { kind: 'ok' });
   };
+  const goTo = (sid) => sid && go('/cantar/' + sid + '?de=' + from, { replace: true });
+  // deslizar a los lados sobre la hoja: otra canción de la lista
+  const onTs = (e) => { const t = e.touches[0]; sw.current = { x: t.clientX, y: t.clientY, at: Date.now() }; };
+  const onTe = (e) => {
+    const a = sw.current; sw.current = null;
+    if (!a || !list) return;
+    const t = e.changedTouches[0], dx = t.clientX - a.x, dy = t.clientY - a.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - a.at < 700) goTo(dx < 0 ? next : prev);
+  };
+  const pager = (prev || next) ? (
+    <nav class="pp-pager" aria-label="Canciones">
+      <IconBtn icon="back" label="Canción anterior" disabled={!prev} onClick={() => goTo(prev)} />
+      <span class="reader-pos">{idx + 1} / {list.length}</span>
+      <IconBtn icon="next" label="Canción siguiente" disabled={!next} onClick={() => goTo(next)} />
+    </nav>
+  ) : null;
   return (
-    <Page env="cantar" title={displayTitle(s)} sub={[sec && sec.name, ...parts].filter(Boolean).join(' · ')} backTo={from === 'fav' ? '/cantar' : '/cantar'}
+    <Page env="cantar" class="reading" title={displayTitle(s)} sub={[sec && sec.name, ...parts].filter(Boolean).join(' · ')} backTo={from === 'fav' ? '/cantar' : '/cantar'}
       actions={<>
         <IconBtn icon="text" label="Tamaño de la letra" onClick={() => setSizeOpen(true)} />
         <IconBtn icon="heart" label={fav ? 'Quitar de favoritas' : 'Agregar a favoritas'} active={fav} onClick={() => toggleFav(id)} />
         <IconBtn icon="more" label="Más opciones" onClick={() => setMore(true)} />
       </>}>
-      <div class="reader-paper">
-        <Paper song={s} model={m} mode={withChords ? 'chords' : 'lyrics'} fmt={fmt} scale={setting('lyricScale')} title={displayTitle(s)}
-          next={next ? { title: displayTitle(songById.value.get(next)), go: () => go('/cantar/' + next + '?de=' + from, { replace: true }) } : null}>
+      <div class="reader-paper" onTouchStart={onTs} onTouchEnd={onTe}>
+        <Paper song={s} model={m} mode={withChords ? 'chords' : 'lyrics'} fmt={fmt} scale={setting('lyricScale')} title={displayTitle(s)} slot={pager}
+          next={next ? { title: displayTitle(songById.value.get(next)), go: () => goTo(next) } : null}>
           <PaperCredits />
         </Paper>
       </div>
-      {(prev || next) && (
-        <nav class="reader-nav" aria-label="Canciones">
-          <IconBtn icon="back" label="Canción anterior" disabled={!prev} onClick={() => go('/cantar/' + prev + '?de=' + from, { replace: true })} />
-          <span class="reader-pos">{idx + 1} / {list.length}</span>
-          <IconBtn icon="next" label="Canción siguiente" disabled={!next} onClick={() => go('/cantar/' + next + '?de=' + from, { replace: true })} />
-        </nav>
-      )}
       <TextSizeSheet open={sizeOpen} onClose={() => setSizeOpen(false)} />
       <Sheet open={more} onClose={() => setMore(false)} title={displayTitle(s)}>
         <MenuItem icon="share" title="Compartir la letra" hint="Por WhatsApp u otra app" onClick={() => { setMore(false); share(); }} />
@@ -175,6 +186,9 @@ export function CantarSong({ id, from }) {
         {(s.refs || []).filter((u) => /youtu/.test(u)).slice(0, 2).map((u, k) => <MenuItem icon="youtube" title={k ? 'Otra versión en YouTube' : 'Escuchar en YouTube'} hint="Para aprenderla en casa" href={u} />)}
         <MenuItem icon="play" title="Tocar con acordes" hint="Letra con acordes que baja sola" onClick={() => { setMore(false); go('/tocar/c-' + s.id); }} />
         <MenuItem icon="guitar" title="Practicar con mi instrumento" onClick={() => { setMore(false); go('/practicar/' + s.id); }} />
+        {isAdmin.value
+          ? <MenuItem icon="pencil" title="Editar esta canción" hint="Lo que cambies le llega a todos" onClick={() => { setMore(false); go('/crear/cancion/' + s.id); }} />
+          : <MenuItem icon="pencil" title="Proponer una corrección" hint={'Le llega a ' + ((credits.value.contact && credits.value.contact.name) || 'Paolo') + ' con tu nombre'} onClick={() => { setMore(false); go('/crear/cancion/' + s.id); }} />}
       </Sheet>
     </Page>
   );

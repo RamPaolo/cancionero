@@ -1,4 +1,4 @@
-# Cancionero «Fuego de Pentecostés» — versión 4 (17 dic 2026)
+# Cancionero «Fuego de Pentecostés» — versión 5 (17 dic 2026, tarde)
 
 Leer esto primero en cada chat nuevo sobre el cancionero. Con Ram (en el grupo, **Paolo**) se habla en español
 sencillo, sin palabras técnicas; quiere las cosas completas y probadas, no descripciones. Cuida sus créditos.
@@ -18,9 +18,59 @@ Ministerio de música: Paolo (guitarra y voz, dirige), su mamá (bombo), Diego (
 ahora) y una niña pequeña. Sirve para practicar y memorizar (la meta es soltar la app), tocar y que todos sigan la letra
 en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**, **En vivo**, **Crear y organizar**.
 
-## El pedido del 17 dic y cómo quedó (v4)
+## El pedido del 17 dic (tarde) y cómo quedó (v5)
 
-- **Diseño general**: neutro y sobrio, sin rosado (fondo blanco suave #f3f3f0, tarjetas #fdfdfb), compacto (letra de la
+- **Hoja de letras = tarjeta del alto de la pantalla** (`src/ui/Paper.jsx`, `paper.css`): banda arriba y Jesús con
+  «Sgte canción» abajo siempre a la vista; si la letra es larga **se desliza dentro del marco** (`.pp-scroll`, con
+  fundido arriba/abajo); si es corta queda centrada un poco arriba. Ancho máx. 560 px; en pantallas bajas se angosta
+  (alto ≥ 1,6 × ancho). La letra toma **el tamaño más grande que entra a lo ancho** (renglón del percentil 86 medido
+  con un div invisible, 17-30 px, `--fit-px` × tamaño del usuario `lyricScale`); si falta ≤ 20 % para que entre
+  entera, se achica para no deslizar (si igual no entra, vuelve). Lo que va entre paréntesis (eco, «(x2)») no se
+  parte (inline-block, con su coma). Créditos pequeños al final de la letra. En Cantar, ‹ 1/4 › va en el hueco al
+  lado de la cabeza de Jesús (`slot`) y se pasa de canción deslizando de costado; en «Seguir en vivo», ahí va «Sigue:
+  …» / «Volver a lo que se canta», y la letra sigue el renglón dentro de la hoja.
+- **Tira del marco derecho** (dibujo de Paolo «patrón de la tira», `Gemini_Generated_Image_aad02cefb3609cef.jpeg` en
+  su carpeta): `tools/art/hoja/tira.py` → `enredadera.webp` (la del dibujo + tramo de unión: la tira empieza corrida
+  53 px a la izquierda para seguir las dos líneas de la enredadera y vuelve a su sitio en 330 renglones; aguada que
+  se funde) y `tira.webp` (un período en bucle: unión renglón 108 ↔ 2410 del patrón, corrimiento −5 px en los últimos
+  260 renglones y fundido de 10). Va detrás de Jesús hasta la línea de abajo del marco (`.pp-right`).
+- **Cinta** (`tools/art/hoja/cinta.py`): se completó el borde de abajo de la cinta blanca (antes se cortaba en seco
+  arriba a la izquierda), volvió su sombreado celeste del dibujo y se quitaron dos puntitas de la «S» de ejemplo.
+  La imagen es más alta (188 px) y se monta sobre el cuerpo (margin-bottom −55u).
+- **Arriba a la derecha** solo el nombre corto del grupo (`book.tag`, «RCC Amén - Cusco», editable en Ajustes);
+  a la izquierda siempre el popurrí. Letrero, «Autor» y etiquetas: la letra se achica hasta que entra (`fitInBox`).
+- **Fondo crema** casi blanco: `--bg #fbf7ee`, tarjetas `#fffefb` (tokens.css, manifest, theme-color).
+- **Encargado y lectores** (`src/state/admin.js`, `store.js`): el equipo con la clave de GitHub comprobada
+  (`fdp3.admin`, `verifyToken`: lee el repo y crea un blob suelto) es el **encargado** (`isAdmin`). Los demás no
+  editan: Crear → «Repertorios y propuestas», editor en modo propuesta, sin «Acordes en el tiempo», sin dirigir en
+  vivo, sin componer; ven siempre el cancionero oficial (sus `userSongs` se ignoran). Activar: Ajustes → «¿Eres
+  Paolo?» → `#/encargado` (enlace a GitHub con la clave ya armada: `settings/personal-access-tokens/new?…&contents=write`;
+  falta marcar el repo). Reusa la clave guardada de la v4 (`fdp3.gh`) o la v2 (`ghpub.v1`) si existe.
+- **Publicar solo = copia en la nube**: 1 min después de cada cambio del encargado se sube `cancionero.json`
+  (`buildBook`: canciones + `sets` (repertorios con «Que el grupo lo vea») + `gone` + `decisions` + `admin.pub` +
+  datos del grupo, `version`, `pubBy`). Si en GitHub hay una versión más nueva de otro equipo, se trae primero.
+  Lo publicado pasa a ser la base y se vacían los «cambios en este equipo». Estado: `CloudStatus` («Todo guardado
+  en la nube…»). En las pruebas `publishDelay`.
+- **Copia privada** (opcional, clave que elige Paolo, PBKDF2 250k + AES-GCM): `respaldo/encargado.json` en el mismo
+  repo: favoritas, quién practica/avance, ajustes, `leaderKey` (misma sala en vivo), `buzon`, lista del grupo,
+  propuestas y repertorios privados. Al activar el encargado en otro equipo se ofrece recuperarla.
+- **Buzón** (`src/sync/buzon.js`): cada celular (no encargado) avisa al abrir (cada 12 h o si algo cambió) que
+  tiene la app (nombre que puso en la tarjeta «¿Cómo te llamas?», rol, instalada o navegador, sistema, versión) y
+  deja sus propuestas pendientes: mensajes **retenidos** en los servidores MQTT públicos de «En vivo», **cifrados**
+  para el encargado (ECDH P-256 efímera + AES-GCM con `book.admin.pub`), temas `fdp3/g/<gid>/m|p/<equipo>`.
+  El encargado se conecta al abrir la app y en `#/grupo`: lista «Quiénes tienen la app» y propuestas
+  (`#/grupo/propuesta/<id>`: lo que cambió renglón por renglón, cómo queda, Aprobar / Aprobar y retocar / No por
+  ahora con mensaje). Las respuestas van en `book.decisions`; el celular que propuso las ve en «Mis propuestas»
+  y un aviso en el inicio. Canción nueva aprobada lleva `by` («Agregada por …»).
+- **Guía** `#/ayuda` («¿Cómo se usa?», botón ? en el inicio y en Ajustes).
+- De la v2 **no se pasó** (a propósito): voz sin internet y PDF/videos en la biblioteca (hay pedal, botones,
+  deslizar y la voz con internet; los videos de YouTube ya van en cada canción). Siguen en `anterior/`.
+- Pruebas nuevas: `test/e2e_grupo.py` (GitHub simulado + MQTT local: activar, publicar, repertorio, propuesta
+  cifrada, aprobar, respuesta, copia privada y celular nuevo), `ADMIN=1 python3 test/e2e_rutas.py`.
+
+## El pedido del 17 dic (mañana) y cómo quedó (v4)
+
+- **Diseño general**: neutro y sobrio, sin rosado (en la v5 el fondo pasó a crema #fbf7ee), compacto (letra de la
   interfaz del sistema, 15 px; botones de 38 px). Un color por entorno sacado de su dibujo: Cantar rojo, Practicar
   celeste/azul, En vivo naranja, Crear verde. Probado a 320-360 px de ancho con la letra al 130 % (su Poco X7 Pro tiene
   la letra del sistema al 125-150 %): `test/e2e_rutas.py`. No se usa `<meta name="text-scale">` (agrandaría todo).
@@ -67,15 +117,17 @@ en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**
 ```
 src/main.jsx, app.jsx (rutas)  ·  sw.js (sin internet, «Hay una versión nueva»)  ·  index.html
 src/screens/ Home, Cantar (+SharedList), Follow, Practicar (+WhoBar, PiecesList), Notas, Vivo, Tocar, Crear, Editor,
-             Setlists, Componer, Tiempo, Ajustes (+fichas), shared
+             Setlists, Componer, Tiempo, Ajustes (+fichas), Grupo (encargado, nube, propuestas, lista), Ayuda, shared
 src/ui/ kit, Paper (hoja de Paolo), SongSheet, instruments, InstrumentDock, PianoRoll, art, QR, icons, router
 src/engine/ tracker (seguidor), audio (micrófono), legacy-core (oído 4 de la v2), midi, synth, judge, steps,
             voice, recorder, prac-core (MIDI/MusicXML/piezas)
 src/lib/ music, song, voicings, liturgy, util, update, idb, media (YouTube/audio/reloj), zip
-src/state/ store (ajustes, cancionero, repertorios, avance por persona), library (ejercicios y piezas)
-src/sync/ mqtt, room (salas firmadas)   ·   src/styles/ tokens, base, components, screens, song, paper, instruments, print
+src/state/ store (ajustes, cancionero, repertorios, avance por persona, encargado, propuestas), library (ejercicios y
+            piezas), admin (GitHub: comprobar clave, publicar solo, copia privada)
+src/sync/ mqtt, room (salas firmadas), buzon (avisos y propuestas cifradas para el encargado)   ·   src/styles/ tokens, base, components, screens, song, paper, instruments, print
 data/canciones.json  (el cancionero; en el sitio = cancionero.json)  ·  anterior/ (v2)
-tools/build.mjs  ·  tools/pdf/ (del PDF al cancionero)  ·  tools/art/ (íconos, og, hoja.py = piezas del dibujo)
+tools/build.mjs  ·  tools/pdf/ (del PDF al cancionero)  ·  tools/art/ (íconos, og; hoja/: piezas del dibujo, tira.py,
+cinta.py)
 test/ unit.test.mjs, sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar, e2e_rutas, shots.py
 ```
 
@@ -88,17 +140,22 @@ Micrófono con audio real: `python3 test/bajar_muestras.py` (a /tmp/muest), `nod
 ## Formato de canciones, en vivo y publicar
 
 Igual que en la v3 (ver la rama `codigo`, historial): `Ale[D]luya`, `# CORO`, `> nota`, `! [D] [G]`, `(x2)`; `song.timing`
-nuevo (acordes en el tiempo). Sala en vivo por MQTT (emqx, hivemq; firmada por quien dirige). Publicar canciones desde la
-app: Crear › Ajustes › Publicar (clave «fine-grained» de su repositorio, solo en su equipo).
+(acordes en el tiempo), `song.by` (quién la propuso). Sala en vivo por MQTT (emqx, hivemq; firmada por quien dirige).
+Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una versión nueva en `main`, no pisar el
+`cancionero.json` de `main` si es más nuevo que `data/canciones.json` (Paolo publica desde la app): traerlo primero a
+`data/canciones.json`.** `respaldo/encargado.json` en `main` es su copia privada cifrada: no borrarla.
 
 ## Pendiente / ideas
 
-- Número de WhatsApp de Paolo en Ajustes (para el botón de contacto). «Cordero de Dios (borrador)» sin letra.
+- Paolo tiene que activar el modo encargado en su celular (clave de GitHub) para editar y para que funcionen el
+  buzón y la lista del grupo. Número de WhatsApp en Ajustes. «Cordero de Dios (borrador)» sin letra.
 - Probar en su celular y un sábado: hoja de letras, Tocar con pedal o baja sola, En vivo con el grupo, reconocimiento.
 - Si quiere: propuestas entre celulares, voz sin internet, PDF/videos en la biblioteca.
 
 ## Historial
 
 - 24 sep – 18 oct 2026: v2 (`anterior/`). 10-12 dic: v3 (cuatro entornos, PDF de dic, sala firmada, seguidor nuevo).
-- 17 dic: v4 (este archivo): diseño neutro y compacto, hoja de letras con su dibujo, Tocar, funciones de la v2 dentro,
+- 17 dic: v4: diseño neutro y compacto, hoja de letras con su dibujo, Tocar, funciones de la v2 dentro,
   reconocimiento estable; código en la rama `codigo`.
+- 17 dic (tarde): v5: hoja a pantalla completa con la letra que se desliza, tira del marco en bucle, cinta completa,
+  fondo crema, encargado/lectores, publicar solo, copia privada, buzón de propuestas y lista del grupo, guía.

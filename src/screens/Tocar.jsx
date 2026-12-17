@@ -6,7 +6,7 @@ import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Sheet, MenuItem, Empty, Switch, Field, Stepper, useConfirm, Spinner } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
-import { songs, songById, modelOf, displayTitle, setting, setSetting, settings, setlists, massParts, credits, notify, sections, saveSetlist, prefOf, setPref } from '../state/store.js';
+import { songs, songById, modelOf, displayTitle, setting, setSetting, settings, setlists, massParts, credits, notify, sections, saveSetlist, prefOf, setPref, findSet, isAdmin } from '../state/store.js';
 import { live, peersCount, startLeading, leadState, leadSong, leadSet, stopLeading } from '../sync/room.js';
 import { KeyControl } from './shared.jsx';
 import { useSongSearch, SongRow } from './Cantar.jsx';
@@ -27,7 +27,8 @@ const firstLineOf = (m, b) => { const bl = m.blocks[b]; return bl && bl.lines.le
 
 /** setId: id de un repertorio, 'libre', o 'c-<id de canción>' (una sola canción) */
 export function Tocar({ setId, share: shareStart }) {
-  const saved = setlists.value.find((x) => x.id === setId);
+  const saved = findSet(setId);
+  const boss = isAdmin.value;
   const single = setId && setId.startsWith('c-') ? setId.slice(2) : null;
   const [set, setSet] = useState(() => saved ? { ...saved, items: saved.items.filter((it) => it.songId).map((it) => ({ ...it })) }
     : single ? { id: null, name: 'Tocar', kind: 'ensayo', items: [{ songId: single }] } : { id: null, name: 'En vivo', kind: 'reunion', items: [] });
@@ -43,7 +44,7 @@ export function Tocar({ setId, share: shareStart }) {
   const [listening, setListening] = useState(false);
   const [src, setSrc] = useState(midi.value.status === 'on' ? 'midi' : 'mic');
   const [heard, setHeard] = useState(null);
-  const [sharing, setSharing] = useState(!!shareStart);
+  const [sharing, setSharing] = useState(!!shareStart && isAdmin.value);
   const [sheet, setSheet] = useState(null);             // 'lista' | 'tono' | 'mas' | 'qr' | 'buscar'
   const [q, setQ] = useState('');
   const [atEnd, setAtEnd] = useState(false);
@@ -337,7 +338,7 @@ export function Tocar({ setId, share: shareStart }) {
       onBack={exit}
       actions={<>
         {m && m.hasChords && <button type="button" class="key-pill" onClick={() => setSheet('tono')} aria-label="Cambiar el tono">{fmt(m.key ? keyTok(m) : '') || 'Tono'}</button>}
-        <IconBtn icon="radio" label={sharing ? 'Compartiendo en vivo' : 'Compartir en vivo con el grupo'} active={sharing} onClick={toggleShare} badge={sharing ? peersCount.value : null} />
+        {boss && <IconBtn icon="radio" label={sharing ? 'Compartiendo en vivo' : 'Compartir en vivo con el grupo'} active={sharing} onClick={toggleShare} badge={sharing ? peersCount.value : null} />}
         <IconBtn icon="list" label="Canciones" onClick={() => setSheet('lista')} />
         <IconBtn icon="more" label="Más" onClick={() => setSheet('mas')} />
       </>}>
@@ -427,9 +428,9 @@ export function Tocar({ setId, share: shareStart }) {
         </Field>
         <Switch checked={setting('liveAutoSwitch') !== false} onChange={(v) => setSetting('liveAutoSwitch', v)} label="Cambiar de canción sola" hint="Cuando está segura de que tocan otra. Si lo apagas, pregunta." />
         {song && song.timing && <Switch checked={setting('playTimed') !== false} onChange={(v) => setSetting('playTimed', v)} label="Bajar con los acordes en el tiempo" hint="Esta canción tiene el tiempo marcado: la pantalla va al ritmo de esa grabación (− / + para más lento o más rápido)." />}
-        {song && <MenuItem icon="metronome" title="Marcar los acordes en el tiempo" hint="Con el video o una grabación del ensayo" onClick={() => { setSheet(null); go('/crear/tiempo/' + song.id); }} />}
+        {song && boss && <MenuItem icon="metronome" title="Marcar los acordes en el tiempo" hint="Con el video o una grabación del ensayo" onClick={() => { setSheet(null); go('/crear/tiempo/' + song.id); }} />}
         <MenuItem icon="wave" title={rec.current ? 'Terminar y guardar lo que oyó' : 'Guardar lo que oyó'} hint="Graba lo que escucha y lo que la app entendió, para mejorar el reconocimiento" onClick={toggleRec} />
-        <MenuItem icon="list" title="Guardar este repertorio" hint="Para la próxima vez" onClick={() => { saveRep(); setSheet(null); }} />
+        {boss && <MenuItem icon="list" title="Guardar este repertorio" hint="Para la próxima vez (y que el grupo lo vea)" onClick={() => { saveRep(); setSheet(null); }} />}
         {sharing && <MenuItem icon="qr" title="Enlace y QR para el grupo" onClick={() => setSheet('qr')} />}
         {song && <MenuItem icon="music" title="Ver como letra para todos" onClick={() => { setSheet(null); go('/cantar/' + song.id); }} />}
       </Sheet>
