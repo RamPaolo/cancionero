@@ -23,9 +23,10 @@ export function Ayuda() {
       <Part icon="music" title="Cantar: la hoja con la letra" open>
         <ul>
           <li>Busca la canción (o una frase de la letra) o elígela de su grupo: Alabanzas, Misa o Favoritas.</li>
-          <li>La hoja ocupa la pantalla. Si la letra es larga, <b>desliza la letra con el dedo</b>: arriba el título y abajo Jesús con la siguiente canción se quedan quietos.</li>
-          <li><b>T</b>: tamaño de la letra (100 % es lo más grande que entra a lo ancho). <b>♥</b>: favoritas.</li>
-          <li>Para pasar de canción: toca el letrero de <b>«Sgte canción»</b>, los botones <b>‹ 1/4 ›</b> o desliza la hoja hacia un costado.</li>
+          <li>La hoja es una página larga: <b>bájala con el dedo</b>. Mientras bajas, la letra usa toda la pantalla (solo se ven los bordes del dibujo) y al final aparece Jesús con el corderito y la siguiente canción. Si la canción es corta, entra entera.</li>
+          <li>La letra es la de tu cancionero en PDF. Todos los renglones van del mismo tamaño; solo los muy largos se achican un poquito, y si ni así entran, se parten en dos.</li>
+          <li><b>T</b>: tamaño de la letra. <b>♥</b>: favoritas.</li>
+          <li>Para pasar de canción: toca el letrero de <b>«Sgte canción»</b> (al final), los botones <b>‹ 1/4 ›</b> (debajo de la hoja) o desliza la hoja hacia un costado.</li>
           <li><b>⋯</b>: compartir la letra por WhatsApp, ver los acordes, escucharla en YouTube, tocarla o practicarla{boss ? ', y editarla' : ', y proponer una corrección'}.</li>
         </ul>
       </Part>
@@ -33,8 +34,8 @@ export function Ayuda() {
       <Part icon="radio" title="Seguir al grupo en vivo">
         <ul>
           <li>Cuando {who} toca en vivo, en el inicio aparece <b>«El grupo está en vivo → Seguir»</b>. También se puede abrir con el enlace o el QR que comparte.</li>
-          <li>La letra baja sola por donde se está cantando y cambia sola de canción.</li>
-          <li>Si mueves la letra con el dedo, deja de seguir; toca <b>«Volver a lo que se canta»</b>.</li>
+          <li>La hoja baja sola por donde se está cantando y cambia sola de canción.</li>
+          <li>Si la mueves con el dedo, deja de seguir; toca el botón <b>«Volver a lo que se canta»</b> que aparece abajo.</li>
           <li>En <b>⋯</b> puedes ver la letra con acordes (para los que tocan).</li>
         </ul>
       </Part>

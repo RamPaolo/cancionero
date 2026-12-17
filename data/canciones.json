@@ -1,22 +1,21 @@
 {
  "format": "cancionero-fdp/3",
- "version": "2026-12-17T18:03:18Z",
  "source": "PDF «Cancionero - Renovación Carismática Católica» (10-12-2026), 33 páginas",
  "book": {
   "name": "Fuego de Pentecostés",
   "kind": "Cancionero",
   "subtitle": "Renovación Carismática Católica",
-  "tag": "RCC Amén - Cusco",
+  "tag": "RCC - Cusco",
   "by": "Paolo",
-  "group": "Grupo de oración de la Renovación Carismática Católica",
-  "place": "Cusco, Perú",
-  "meeting": "Sábados, 6:00 p. m.",
+  "group": "G.O. Amén - Renovación Carismática Católica",
+  "place": "Costado de la Parroquia de Ttio - Wanchaq",
+  "meeting": "Sábados, 7:00 p. m.",
   "contact": {
-   "name": "Paolo",
-   "whatsapp": "",
+   "name": "Ram Paolo",
+   "whatsapp": "+51952321313",
    "note": ""
   },
-  "invite": "Si estas canciones te ayudan a alabar a Dios, ven a cantarlas con nosotros."
+  "invite": "Si estas canciones te ayudan a alabar y unirte a Dios, ven a cantarlas con nosotros y descubre el nuevo bautismo en el Espíritu Santo."
  },
  "sections": [
   {
@@ -1096,5 +1095,48 @@
     "final"
    ]
   }
- ]
+ ],
+ "sets": [
+  {
+   "id": "rii8tguaq",
+   "name": "Reunión de oración",
+   "kind": "reunion",
+   "date": "2026-12-12",
+   "items": [
+    {
+     "songId": "s15",
+     "shift": 0
+    },
+    {
+     "songId": "s16",
+     "shift": 0
+    },
+    {
+     "songId": "s09",
+     "shift": -2
+    },
+    {
+     "songId": "s31",
+     "shift": 1
+    },
+    {
+     "songId": "s28",
+     "shift": 0
+    }
+   ],
+   "updated": 1797120729457
+  }
+ ],
+ "gone": [],
+ "decisions": {},
+ "admin": {
+  "pub": "BEWtS7tnka2w6g0el7yGlqZUOCB3ATAT4ekgwps7T7r2bHzArZ0WTEprx+aQuVQ7F6gZvbVIdQWRUwL2jvnjSeQ=",
+  "repo": {
+   "owner": "rampaolo",
+   "repo": "cancionero"
+  },
+  "name": "Ram Paolo"
+ },
+ "version": "2026-12-17T21:58:13Z",
+ "pubBy": "d2k76fdi3yg"
 }
