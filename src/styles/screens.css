@@ -185,14 +185,14 @@
 .ed-help { font-size: .75rem; color: var(--muted); }
 .ed-help code { background: var(--surface2); border-radius: 5px; padding: .05rem .3rem; color: var(--ink2); }
 .ed-preview { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); padding: .8rem .5rem; }
-.vis-line { font-family: var(--f-song); font-weight: 600; font-size: 1.0625rem; line-height: 2.5; padding: .05rem .25rem; border-radius: 8px; text-align: left; position: relative; }
+.vis-line { font-family: var(--f-song); font-weight: 400; font-size: 1.0625rem; line-height: 2.5; padding: .05rem .25rem; border-radius: 8px; text-align: left; position: relative; }
 .vis-line.sel { background: var(--env-soft); }
 .vis-ch { position: relative; cursor: pointer; border-radius: 4px; }
 .vis-ch:hover { background: color-mix(in srgb, var(--env) 12%, transparent); }
 .vis-ch.pick { background: var(--now); }
 .vis-ch > b { position: absolute; left: 0; top: -1.2em; font: 700 .85em/1 var(--f-chord); color: var(--chord); white-space: nowrap; background: var(--chord-bg); border-radius: 4px; padding: 0 .2em; }
 .vis-label { font: 700 .7rem var(--f-ui); color: var(--brand); text-transform: uppercase; letter-spacing: .05em; margin: .7rem 0 0; }
-.vis-note { font: italic 600 .85rem var(--f-song); color: var(--muted); }
+.vis-note { font: italic 700 .82rem var(--f-song); color: var(--muted); }
 .palette { display: flex; flex-wrap: wrap; gap: .3rem; }
 .palette button { min-width: 2.6rem; padding: .35rem .5rem; border-radius: 9px; border: 1px solid var(--line2); background: var(--surface); font: 700 1rem var(--f-chord); color: var(--chord); }
 .palette button small { display: block; font: 700 .58rem var(--f-ui); color: var(--muted); }
@@ -238,7 +238,7 @@
 .tm-ch small { font-size: .62rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
 .tm-ch b { font: 700 1.9rem/1 var(--f-chord); color: var(--chord); }
 .tm-ch.next b { font-size: 1.25rem; color: var(--ink2); }
-.tm-line { font: 600 .95rem/1.3 var(--f-song); text-align: center; color: var(--ink); }
+.tm-line { font: 400 .95rem/1.3 var(--f-song); text-align: center; color: var(--ink); }
 .tm-strip { overflow-x: auto; margin: .6rem -.75rem; padding: 0 .75rem; scrollbar-width: thin; }
 .tm-track { position: relative; height: 46px; }
 .tm-b { position: absolute; top: 4px; height: 38px; border: 1px solid color-mix(in srgb, var(--chord) 35%, transparent); background: var(--chord-bg); color: var(--chord);

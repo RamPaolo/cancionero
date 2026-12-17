@@ -45,6 +45,10 @@ const FONTS = [
   ['Barlow Condensed', 'normal', 700, '@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'],
   ['Fredoka', 'normal', 500, '@fontsource/fredoka/files/fredoka-latin-500-normal.woff2'],
   ['Fredoka', 'normal', 600, '@fontsource/fredoka/files/fredoka-latin-600-normal.woff2'],
+  // la letra de su cancionero en PDF (hoja de letras, v6)
+  ['Balsamiq Sans', 'normal', 400, '@fontsource/balsamiq-sans/files/balsamiq-sans-latin-400-normal.woff2'],
+  ['Balsamiq Sans', 'normal', 700, '@fontsource/balsamiq-sans/files/balsamiq-sans-latin-700-normal.woff2'],
+  ['Balsamiq Sans', 'italic', 700, '@fontsource/balsamiq-sans/files/balsamiq-sans-latin-700-italic.woff2'],
 ];
 fs.mkdirSync(path.join(DIST, 'fuentes'));
 let fontCss = '';

@@ -142,13 +142,11 @@ export function FollowRoom({ room, as }) {
       {st && st.live && song && m && mode === 'lyrics' && (
         <div class="follow-paper">
           <Paper song={song} model={m} mode="lyrics" fmt={fmt} cur={cur} autoScroll={auto} scale={setting('lyricScale')} shift={shift} title={displayTitle(song)}
-            next={nextSong ? { title: nextSong.title } : null}
-            slot={<div class="follow-slot">
-              {!auto && <Btn kind="primary" size="sm" icon="target" onClick={() => setAuto(true)}>Volver a lo que se canta</Btn>}
-              {auto && nextInfo && <p class="follow-next"><small>Sigue:</small> <b>{nextInfo.name}</b>{nextInfo.first && <span> «{nextInfo.first}»</span>}</p>}
-            </div>}>
+            next={nextSong ? { title: nextSong.title } : null}>
             <PaperCredits compact />
           </Paper>
+          {/* la hoja se desliza entera: si la persona se fue con el dedo, un botón flotante la trae de vuelta */}
+          {!auto && <div class="follow-float"><Btn kind="primary" icon="target" onClick={() => setAuto(true)}>Volver a lo que se canta</Btn></div>}
         </div>
       )}
       {st && st.live && song && m && mode === 'chords' && (

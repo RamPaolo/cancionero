@@ -23,7 +23,8 @@ export function chordFormatter({ shift = 0, notation = 'en', key, instrument, ke
   };
 }
 
-// «(x2)» y lo que va entre paréntesis (el eco), con la coma o el punto que lo siguen (para que no se separen)
+// «(x2)» y lo que va entre paréntesis (el eco), con la coma o el punto que lo siguen (para que no se separen).
+// «(x2)» va pegado a la última palabra (nunca baja solo al renglón de abajo, como en su cancionero en PDF).
 const REP = /(\(\s*[xX]\s*\d+\s*\)|\(\s*¡?[^)]*!?\s*\))([.,;:!?»”"]*)/g;
 function TextWithRepeats({ t }) {
   if (!t || !/\(/.test(t)) return t;
@@ -31,8 +32,18 @@ function TextWithRepeats({ t }) {
   let last = 0, m;
   REP.lastIndex = 0;
   while ((m = REP.exec(t))) {
-    if (m.index > last) out.push(t.slice(last, m.index));
-    out.push(<span class={/^\(\s*[xX]/.test(m[1]) ? 'rep' : 'paren'}>{m[1]}{m[2] ? <span class="pp-punct">{m[2]}</span> : null}</span>);
+    const isRep = /^\(\s*[xX]/.test(m[1]);
+    const before = t.slice(last, m.index);
+    const node = <span class={isRep ? 'rep' : 'paren'}>{m[1]}{m[2] ? <span class="pp-punct">{m[2]}</span> : null}</span>;
+    // «(x2)»: la última palabra (con su puntuación) + espacio + «(x2)» en un solo bloque que no se parte
+    const w = isRep ? /(\S+)(\s*)$/.exec(before) : null;
+    if (w) {
+      if (w.index > 0) out.push(before.slice(0, w.index));
+      out.push(<span class="nw">{w[1]}{w[2] ? '\u00a0' : ''}{node}</span>);
+    } else {
+      if (before) out.push(before);
+      out.push(node);
+    }
     last = REP.lastIndex;
   }
   if (last < t.length) out.push(t.slice(last));
@@ -56,18 +67,24 @@ const LyricLine = memo(function LyricLine({ l, fmt, showChords, chordMode, cur, 
     );
   }
   const has = l.segs.some((s) => s.c != null);
+  // lo que va después de la última palabra (acordes sueltos y «(x2)») no se separa de ella
+  const letter = (t) => /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ¡¿]/.test(String(t || '').replace(/\(\s*[xX]\s*\d+\s*\)/g, ''));
+  let lw = -1;
+  l.segs.forEach((s, k) => { if (letter(s.t)) lw = k; });
+  const glue = lw >= 0 && lw < l.segs.length - 1;
+  const seg = (s, k) => {
+    const isCh = s.c != null && chordOf(s.c);
+    const label = s.c != null ? (isCh ? fmt(s.c) : s.c) : null;
+    return (
+      <span class={'sg' + (s.t ? '' : ' sg-empty')} key={k}>
+        {label != null && <b class={'ch' + (isCh ? '' : ' ch-mark') + (cur && curSeg === k ? ' now' : '') + (chordMode === 'dots' && isCh ? ' dot' : '')} data-k={k}>{chordMode === 'dots' && isCh ? '•' : label}</b>}
+        {s.t ? <TextWithRepeats t={s.t} /> : '\u200b'}
+      </span>
+    );
+  };
   return (
     <div class={'ln ln-ly ln-ch' + (has ? '' : ' noch') + voiceClass(text) + (cur ? ' cur' : '') + (done ? ' done' : '')} data-i={l.i} onClick={onTap && (() => onTap(l.i))}>
-      {l.segs.map((s, k) => {
-        const isCh = s.c != null && chordOf(s.c);
-        const label = s.c != null ? (isCh ? fmt(s.c) : s.c) : null;
-        return (
-          <span class={'sg' + (s.t ? '' : ' sg-empty')} key={k}>
-            {label != null && <b class={'ch' + (isCh ? '' : ' ch-mark') + (cur && curSeg === k ? ' now' : '') + (chordMode === 'dots' && isCh ? ' dot' : '')} data-k={k}>{chordMode === 'dots' && isCh ? '•' : label}</b>}
-            {s.t ? <TextWithRepeats t={s.t} /> : '\u200b'}
-          </span>
-        );
-      })}
+      {glue ? <>{l.segs.slice(0, lw).map(seg)}<span class="nw">{l.segs.slice(lw).map((s, k) => seg(s, lw + k))}</span></> : l.segs.map(seg)}
     </div>
   );
 });
@@ -87,7 +104,7 @@ function InstrLine({ l, fmt, chordMode }) {
 
 /** separa los acordes que se pisan (acorde más ancho que su sílaba): primero corre un poquito el acorde; si no
     alcanza, abre espacio en la letra (solo donde hace falta) */
-function fixCollisions(root) {
+export function fixCollisions(root) {
   if (!root) return;
   const lines = root.querySelectorAll('.ln-ch');
   for (const ln of lines) {
