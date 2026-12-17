@@ -1,0 +1,40 @@
+/* diagramas de acordes y teclado */
+.dgm { --dgm: 1; display: flex; flex-direction: column; align-items: center; margin: 0; }
+.dgm figcaption { font: 700 1.05rem/1 var(--f-chord); color: var(--chord); margin-bottom: .2rem; }
+.dgm figcaption small { font: 600 .8rem var(--f-ui); color: var(--muted); }
+.dgm svg { overflow: visible; }
+.dgm .str, .dgm .fret { stroke: var(--ink2); stroke-width: 1.2; opacity: .55; }
+.dgm .nut { fill: var(--ink); }
+.dgm .nut-v { stroke: var(--ink); stroke-width: 4; }
+.dgm .dot { fill: var(--chord); }
+.dgm .barre { fill: var(--chord); opacity: .9; }
+.dgm .open { fill: none; stroke: var(--chord); stroke-width: 1.8; }
+.dgm .mute { fill: var(--muted); font: 700 13px var(--f-ui); }
+.dgm .fretno { fill: var(--muted); font: 700 10px var(--f-ui); }
+.dgm .sname { fill: var(--muted); font: 700 9px var(--f-ui); }
+.dgm.muted { opacity: .55; transform: scale(.9); }
+.dgm-none { padding: .5rem; color: var(--muted); }
+.dgm-bass .bd-root { fill: var(--chord); }
+.dgm-bass .bd-fifth { fill: color-mix(in srgb, var(--chord) 45%, var(--surface)); }
+.dgm-bass .bd-octave { fill: none; stroke: var(--chord); stroke-width: 1.6; stroke-dasharray: 2 2; }
+.dgm-bass .bd-t { fill: #fff; font: 800 9px var(--f-ui); }
+.piano { position: relative; width: 100%; height: 92px; user-select: none; touch-action: none; }
+.piano.big { height: 132px; }
+.piano.compact { height: 64px; }
+.piano .wk { position: absolute; top: 0; bottom: 0; background: #fff; border: 1px solid #c9b8bc; border-radius: 0 0 7px 7px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; }
+.piano .bk { position: absolute; top: 0; height: 60%; background: #2a2224; border-radius: 0 0 5px 5px; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; box-shadow: inset 0 -3px 0 rgba(255,255,255,.08); }
+.piano .wk span, .piano .bk span { font: 800 .72rem var(--f-ui); color: #fff; background: rgba(0,0,0,.2); border-radius: 6px; padding: 0 .25rem; }
+.piano .wk i { font: 700 .62rem var(--f-ui); color: #a08a90; font-style: normal; }
+.piano .wk.r { background: linear-gradient(#ffffff, #cfdcff); }
+.piano .wk.r span { background: var(--chord); }
+.piano .bk.r { background: #2c56c9; }
+.piano .wk.l { background: linear-gradient(#ffffff, #ffd6b3); }
+.piano .wk.l span { background: #e07b22; }
+.piano .bk.l { background: #c8620c; }
+.piano .wk.down { background: #8fe0b0 !important; }
+.piano .bk.down { background: #1f9a55 !important; }
+.piano .wk.wrong { background: #ffb3b3 !important; }
+.piano .bk.wrong { background: #c62828 !important; }
+:root[data-theme='dark'] .piano .wk { background: #e9e1e3; border-color: #6b5a5f; }
+.roll { position: relative; width: 100%; height: 220px; background: linear-gradient(#1c1418, #2a1f24); border-radius: 14px 14px 0 0; overflow: hidden; }
+.roll canvas { width: 100%; height: 100%; display: block; }

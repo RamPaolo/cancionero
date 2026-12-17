@@ -1,0 +1,51 @@
+/* «Guardar lo que oyó»: graba el sonido del micrófono mientras la app escucha, junto con lo que la app entendió
+   (canción, parte, seguridad) momento a momento. Se entrega en un .zip para mandarlo y mejorar el reconocimiento. */
+import { micStream } from './audio.js';
+import { makeZip } from '../lib/zip.js';
+
+export class Recorder {
+  constructor(meta = {}) {
+    this.meta = { ...meta, inicio: new Date().toISOString(), app: typeof __APPV__ !== 'undefined' ? __APPV__ : '', equipo: navigator.userAgent };
+    this.events = []; this.chunks = []; this.t0 = performance.now(); this.last = '';
+    this.tryStart();
+  }
+  tryStart(n = 0) {
+    const ms = micStream();
+    if (!ms) { if (n < 40) this.tm = setTimeout(() => this.tryStart(n + 1), 250); return; }
+    const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    const type = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+    try {
+      this.mr = new MediaRecorder(ms, type ? { mimeType: type, audioBitsPerSecond: 96000 } : undefined);
+      this.mr.ondataavailable = (e) => { if (e.data && e.data.size) this.chunks.push(e.data); };
+      this.mr.start(1000);
+      this.t0 = performance.now();
+    } catch (e) { this.error = String(e && e.message || e); }
+  }
+  log(r) {
+    if (!r) return;
+    const k = [r.status, r.song && r.song.id, r.pos && r.pos.block, r.pos && r.pos.line, r.pos && r.pos.oi].join('|');
+    if (k === this.last) return;
+    this.last = k;
+    this.events.push({ t: +((performance.now() - this.t0) / 1000).toFixed(2), estado: r.status, cancion: r.song ? r.song.id : null, tono: r.song ? r.song.tr || 0 : 0,
+      parte: r.pos ? r.pos.block : null, renglon: r.pos ? r.pos.line : null, vez: r.pos ? r.pos.oi : null, seguridad: r.fit != null ? +r.fit.toFixed(2) : null });
+  }
+  mark(text) { this.events.push({ t: +((performance.now() - this.t0) / 1000).toFixed(2), nota: text }); }
+  async finish(name = 'grabacion') {
+    clearTimeout(this.tm);
+    if (this.mr && this.mr.state !== 'inactive') {
+      await new Promise((res) => { this.mr.onstop = res; try { this.mr.stop(); } catch (e) { res(); } });
+    }
+    const mime = (this.mr && this.mr.mimeType) || 'audio/webm';
+    const ext = /mp4/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm';
+    const audio = new Uint8Array(await new Blob(this.chunks, { type: mime }).arrayBuffer());
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    const safe = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').slice(0, 40);
+    const files = [{ name: 'registro.json', data: JSON.stringify({ ...this.meta, fin: new Date().toISOString(), error: this.error || null, eventos: this.events }, null, 1) }];
+    if (audio.length) files.unshift({ name: 'sonido.' + ext, data: audio });
+    const blob = makeZip(files);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'lo-que-oyo-' + safe + '-' + stamp + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+}

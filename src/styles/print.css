@@ -1,0 +1,9 @@
+/* imprimir: como una hoja del cancionero, con el Buen Pastor y los créditos */
+@media print {
+  .topbar, .reader-nav, .follow-dock, .pr-dock, .lc-dock, .update-bar, .toast, .ibtn, .btn { display: none !important; }
+  body { background: #fff; }
+  .page { padding: 0; }
+  .song-sheet .blk { break-inside: avoid; }
+  .song-end { break-inside: avoid; }
+  :root { --bg: #fff; --surface: #fff; }
+}

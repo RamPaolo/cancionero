@@ -1,0 +1,82 @@
+/* Colores y medidas: neutros y sobrios (fondo blanco suave que no cansa), un color por entorno sacado del dibujo
+   del cancionero (rojo de la banda, celeste de la cinta, verde de «Autor», naranja de las notas). Compacto. */
+:root {
+  --bg: #f3f3f0;
+  --bg2: #ebeae6;
+  --surface: #fdfdfb;
+  --surface2: #efeeea;
+  --line: #e1dfd9;
+  --line2: #cdcac2;
+  --ink: #1e2023;
+  --ink2: #44484f;
+  --muted: #6d7179;
+  --brand: #a3322a;
+  --blue: #2a63ad;
+  --chord: #1f55c6;
+  --chord-bg: #e7edfb;
+  --now: #fff0bd;
+  --now-ink: #4d3300;
+  --ok: #1d7a45;
+  --ok-bg: #e2f2e8;
+  --bad: #b42318;
+  --bad-bg: #fbe4e1;
+  --gold: #c9912e;
+  --cantar: #b23b34;
+  --practicar: #2a63ad;
+  --vivo: #c2560f;
+  --crear: #2b7652;
+  --env: var(--cantar);
+  --env-ink: #ffffff;
+  --env-soft: color-mix(in srgb, var(--env) 10%, var(--surface));
+  --shadow-1: 0 1px 2px rgba(20, 20, 30, .06);
+  --shadow-2: 0 6px 24px rgba(20, 20, 30, .14);
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --f-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --f-song: 'Nunito', system-ui, sans-serif;
+  --f-title: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --f-chord: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --maxw: 760px;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #121315;
+  --bg2: #17181b;
+  --surface: #1c1d21;
+  --surface2: #25272c;
+  --line: #2d3036;
+  --line2: #3c4047;
+  --ink: #ebecef;
+  --ink2: #c4c7cd;
+  --muted: #8d919a;
+  --brand: #ef8a80;
+  --blue: #7aa7ec;
+  --chord: #8db2ff;
+  --chord-bg: #1d2640;
+  --now: #3b3214;
+  --now-ink: #ffe9a8;
+  --ok: #6fd39b;
+  --ok-bg: #12301f;
+  --bad: #ff8c80;
+  --bad-bg: #3a1714;
+  --cantar: #e27a71;
+  --practicar: #6fa2ec;
+  --vivo: #ee9752;
+  --crear: #61bd8f;
+  --env-ink: #121315;
+  --env-soft: color-mix(in srgb, var(--env) 16%, var(--surface));
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-2: 0 8px 30px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+.env-cantar, body[data-env='cantar'] { --env: var(--cantar); }
+.env-practicar, body[data-env='practicar'] { --env: var(--practicar); }
+.env-vivo, body[data-env='vivo'] { --env: var(--vivo); }
+.env-crear, body[data-env='crear'] { --env: var(--crear); }
+.env-home, body[data-env='home'] { --env: var(--brand); }
+/* el tono suave se calcula con el color de cada entorno (si no, quedaría el del inicio) */
+:is(.env-cantar, .env-practicar, .env-vivo, .env-crear, .env-home, body[data-env]) { --env-soft: color-mix(in srgb, var(--env) 10%, var(--surface)); }
+:root[data-theme='dark'] :is(.env-cantar, .env-practicar, .env-vivo, .env-crear, .env-home, body[data-env]) { --env-soft: color-mix(in srgb, var(--env) 16%, var(--surface)); }

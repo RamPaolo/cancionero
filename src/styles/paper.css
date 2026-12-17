@@ -1,0 +1,109 @@
+/* Hoja de letras (dibujo de Paolo). Medidas en unidades del dibujo: 1568 de ancho = 100cqw */
+.paper {
+  --u: calc(100cqw / 1568);
+  --paper: #fbfbf9;
+  --pp-ink: #1d1c1b;
+  --pp-label: #7b2335;
+  container-type: inline-size;
+  position: relative; max-width: 560px; margin: 0 auto; background: var(--paper); color: var(--pp-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 6px 24px rgba(0, 0, 0, .06); overflow: hidden;
+}
+@media (max-width: 600px) { .paper { box-shadow: none; } }
+:root[data-theme='dark'] .paper { filter: brightness(.84) contrast(1.04); }
+
+/* --- arriba: banda roja, título y cinta --- */
+.pp-head {
+  position: relative; background: url(../imagenes/hoja/banda.webp) 0 0 / 100% 100% no-repeat, #e8746c;
+  padding-top: calc(var(--u) * 10);
+}
+.pp-top {
+  display: flex; justify-content: space-between; align-items: center; gap: 2cqw;
+  padding: 0 calc(var(--u) * 150) 0 calc(var(--u) * 170);
+  font: 500 calc(var(--u) * 60)/1.1 'Fredoka', 'Nunito', system-ui, sans-serif; color: var(--pp-ink); min-height: calc(var(--u) * 72);
+}
+.pp-sec { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-num {
+  display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; border: calc(var(--u) * 6) solid var(--pp-ink);
+  background: #fff; font: 600 .78em/1 'Fredoka', sans-serif;
+}
+.pp-grp { white-space: nowrap; }
+.pp-title {
+  margin: 0; padding: 0 calc(var(--u) * 46); text-align: center; color: #fff; font-family: 'Fredoka', 'Nunito', system-ui, sans-serif; font-weight: 600;
+  line-height: 1.04; letter-spacing: .005em; -webkit-text-stroke: calc(var(--u) * 11) #1c1a19; paint-order: stroke fill;
+  text-shadow: 0 calc(var(--u) * 5) 0 rgba(60, 10, 10, .18); text-wrap: balance; overflow-wrap: anywhere;
+}
+.pp-title.two { padding: 0 calc(var(--u) * 70); }
+.pp-ribbon { position: relative; margin-top: calc(var(--u) * -30); }
+.pp-ribbon > img { display: block; width: 100%; height: auto; }
+.pp-author, .pp-key {
+  position: absolute; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif; color: var(--pp-ink); line-height: 1.05; overflow: hidden;
+}
+.pp-author {
+  left: calc(var(--u) * 168); top: calc(var(--u) * 44); width: calc(var(--u) * 408); height: calc(var(--u) * 94);
+  flex-direction: column; font-weight: 500;
+}
+.pp-author small { font-size: calc(var(--u) * 46); font-weight: 500; }
+.pp-author span { font-weight: 600; max-width: 100%; overflow-wrap: anywhere; }
+.pp-key {
+  left: calc(var(--u) * 1080); top: calc(var(--u) * 88); width: calc(var(--u) * 420); height: calc(var(--u) * 80);
+  font-size: calc(var(--u) * 62); font-weight: 600; white-space: nowrap;
+}
+
+/* --- el cuerpo: franja del marco a la izquierda, enredadera a la derecha, letra al centro --- */
+.pp-body { position: relative; padding-top: calc(var(--u) * 16); }
+.pp-body::before {
+  content: ''; position: absolute; left: calc(var(--u) * 24); width: calc(var(--u) * 44); top: 0; bottom: calc(var(--u) * 84);
+  background: url(../imagenes/hoja/franja.webp) 0 0 / 100% auto repeat-y;
+}
+.pp-vine {
+  position: absolute; right: 0; top: 0; width: calc(var(--u) * 286); pointer-events: none;
+  height: min(calc(var(--u) * 1364), calc(100% - var(--u) * 900)); overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 3cqw), transparent); mask-image: linear-gradient(#000 calc(100% - 3cqw), transparent);
+}
+.pp-vine img { display: block; width: 100%; height: auto; }
+.pp-lyrics { position: relative; margin: 0 calc(var(--u) * 200) 0 calc(var(--u) * 100); min-height: calc(var(--u) * 200); }
+
+/* la letra (SongSheet dentro de la hoja) */
+.paper .song-sheet { font-family: 'Nunito', system-ui, sans-serif; font-weight: 600; font-size: calc(1.19rem * var(--lyric-scale, 1)); line-height: 1.32; text-align: center; color: var(--pp-ink); }
+.paper .song-sheet .blk { margin: 0 0 .62em; padding: .06em .2em; border-radius: 10px; transition: background .25s, opacity .25s; }
+.paper .song-sheet .blk-label { margin: .1em 0 .05em; }
+.paper .song-sheet .blk-label span { font: 500 1em/1.15 'Fredoka', 'Nunito', sans-serif; color: var(--pp-label); letter-spacing: .01em; background: none; padding: 0; text-transform: none; border: 0; }
+.paper .song-sheet .blk-label span::after { content: ':'; }
+.paper .song-sheet .ln { padding: 0; }
+.paper .song-sheet .ln-ly { text-wrap: balance; }
+.paper .song-sheet .rep { color: #9a6a70; font-weight: 700; font-size: .86em; }
+.paper .song-sheet .paren { color: #6b5a5c; }
+.paper .song-sheet .ln-note { font: italic 600 .8em/1.3 'Nunito', sans-serif; color: #7d6a6c; margin: .15em 0; text-align: center; background: none; }
+.paper .song-sheet .ln-note.head { margin-bottom: .5em; }
+.paper .song-sheet .v-mujeres { color: #a0244a; }
+.paper .song-sheet .v-hombres { color: #1f4f8f; }
+.paper .song-sheet .blk-cur { background: #fff3c2; box-shadow: 0 0 0 .25em #fff3c2; }
+.paper .song-sheet .blk-done { opacity: .5; }
+.paper .song-sheet .ln.cur { background: none; }
+.paper.paper-ch .song-sheet { text-align: left; font-size: calc(1.05rem * var(--lyric-scale, 1)); }
+
+/* --- abajo: «Sgte canción», letrero y Jesús con el cordero sobre el marco --- */
+.pp-foot { position: relative; margin-top: calc(var(--u) * 10); }
+.pp-foot > img { display: block; width: 100%; height: auto; }
+.pp-next-l {
+  position: absolute; left: calc(var(--u) * 46); top: calc(var(--u) * 594); width: calc(var(--u) * 400); height: calc(var(--u) * 102);
+  display: flex; align-items: center; justify-content: center; font: 500 calc(var(--u) * 62)/1 'Fredoka', 'Nunito', sans-serif; color: var(--pp-ink);
+}
+.pp-next {
+  position: absolute; left: calc(var(--u) * 58); top: calc(var(--u) * 740); width: calc(var(--u) * 460); height: calc(var(--u) * 176);
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 calc(var(--u) * 14); border: 0; background: none;
+  font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 600; line-height: 1.05; color: #ffe7a1; text-wrap: balance;
+  -webkit-text-stroke: calc(var(--u) * 9) #4b1c16; paint-order: stroke fill; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+span.pp-next { cursor: default; }
+button.pp-next:active { transform: scale(.97); }
+
+/* créditos debajo */
+.pp-credits { padding: calc(var(--u) * 20) calc(var(--u) * 90) calc(var(--u) * 70); text-align: center; font: 500 .78rem/1.45 system-ui, sans-serif; color: #5c5a57; }
+.pp-credits p { margin: 0; }
+.pp-credits b { color: #2a2826; }
+.pp-inv { margin-top: .3em !important; font-style: italic; }
+.pp-wa { display: inline-flex; align-items: center; gap: .35rem; margin: .5rem 0 .2rem; padding: .35rem .8rem; border-radius: 999px; background: #e7f6ec; color: #1b6b3b; font-weight: 700; text-decoration: none; }
+.pp-by { margin-top: .3em !important; font-size: .72rem; color: #8a8783; }
+.pp-fullauthor { margin: calc(var(--u) * 16) calc(var(--u) * 90) 0; text-align: center; font: 600 .75rem/1.4 system-ui, sans-serif; color: #5c5a57; }

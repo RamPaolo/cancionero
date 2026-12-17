@@ -1,0 +1,94 @@
+/* Hoja de canción para quien toca: compacta, alineada a la izquierda, acordes en azul sobre su sílaba */
+.song-sheet { --sheet-scale: 1; font-family: var(--f-song); font-weight: 600; color: var(--ink); text-align: left; }
+.song-sheet .blk { margin: 0 0 .7em; padding: .12em .35em; border-radius: 8px; transition: background .25s ease, opacity .25s ease; }
+.song-sheet .ln { font-size: calc(1.0625rem * var(--sheet-scale)); line-height: 1.38; padding: .02em .25em; border-radius: 6px; overflow-wrap: anywhere; }
+.mode-lyrics .ln-ly { font-size: calc(1.125rem * var(--sheet-scale)); line-height: 1.42; }
+.song-sheet.with-ch .ln-ch { line-height: 2.25; padding-top: .3em; }
+.song-sheet.with-ch .ln-ch.noch { line-height: 1.45; padding-top: 0; }
+.sg { position: relative; white-space: pre-wrap; }
+.sg-empty { white-space: pre; }
+.ch {
+  position: absolute; left: -.04em; top: -1.1em; font: 700 .9em/1 var(--f-chord); color: var(--chord); white-space: nowrap;
+  letter-spacing: .01em; pointer-events: none; padding: .06em .1em; border-radius: 5px;
+}
+.ch-mark { color: var(--muted); font-weight: 600; }
+.ch.now { background: var(--chord); color: #fff; }
+:root[data-theme='dark'] .ch.now { color: #0d1424; }
+.ch.dot { color: var(--muted); }
+.ln-in { font: 600 1rem/1.6 var(--f-chord); color: var(--ink2); }
+.ch-in { color: var(--chord); font-weight: 700; margin-right: .3em; }
+.ln-note { font: italic 600 .85rem/1.4 var(--f-song); color: var(--muted); margin: .2em 0; }
+.ln-note.head { font-style: normal; font-weight: 600; font-size: .8rem; }
+.ln-note.fin { color: var(--brand); }
+.ln-note.again { color: var(--brand); }
+.rep { color: var(--muted); font-size: .84em; white-space: nowrap; }
+.paren { color: var(--ink2); }
+.v-mujeres { color: #a3244a; }
+.v-hombres { color: var(--blue); }
+:root[data-theme='dark'] .v-mujeres { color: #f08fb0; }
+.blk-label { margin: .1em 0 .1em; }
+.blk-label span { display: inline-block; font: 700 .68rem/1.3 var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.k-coro { background: color-mix(in srgb, var(--brand) 4%, transparent); }
+.blk-cur { background: color-mix(in srgb, var(--env) 8%, transparent); box-shadow: inset 3px 0 0 var(--env); }
+.blk-done { opacity: .55; }
+.ln.cur { background: var(--now); color: var(--now-ink); }
+.ln.done { opacity: .62; }
+.cm-near .ln-ch:not(.cur) .ch:not(.now) { opacity: .25; }
+.cm-near .ln-ch.cur + .ln-ch .ch { opacity: 1; }
+.cm-dots .ch { font-size: 1.1em; top: -1.05em; }
+.song-sheet .ln[data-i] { cursor: default; }
+.tap-lines .ln-ly { cursor: pointer; }
+.tap-lines .ln-ly:hover { background: color-mix(in srgb, var(--env) 8%, transparent); }
+
+/* lector (Cantar): la hoja de Paolo */
+.reader-paper { margin: -.75rem -.75rem 0; padding-bottom: 3.6rem; }
+@media (min-width: 600px) { .reader-paper { margin: 0 auto; } }
+.reader-nav {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(.6rem + var(--safe-b)); z-index: 20; display: flex; align-items: center; gap: .15rem;
+  background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-2); padding: .15rem;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.reader-nav .ibtn { width: 40px; height: 40px; border-radius: 50%; }
+.reader-pos { font: 600 .8rem var(--f-ui); color: var(--muted); min-width: 3.2rem; text-align: center; }
+.preview-text { font-family: var(--f-song); text-align: center; margin: 1rem 0; }
+.sr-k { font: 600 .75rem var(--f-ui); color: var(--muted); }
+
+/* final de cada canción (fuera de la hoja): Jesús con el corderito y los créditos */
+.song-end { display: flex; align-items: flex-end; gap: .8rem; justify-content: center; margin: 1.6rem auto .8rem; max-width: 32rem; padding: 0 .5rem; }
+.song-end.compact { margin-top: 1rem; }
+.shepherd { flex: none; height: auto; }
+.shepherd-center { margin: 0 auto .8rem; }
+.credits { text-align: left; flex: 1; min-width: 0; padding-bottom: .4rem; font-size: .8125rem; color: var(--ink2); }
+.credits p { margin: 0; }
+.credits-k { font: 600 .72rem var(--f-ui); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.credits-n { font: 600 1rem/1.25 var(--f-title); color: var(--brand); }
+.credits-s { font-weight: 600; margin-bottom: .3rem !important; }
+.credits-g, .credits-i { margin-bottom: .25rem !important; }
+.credits-by { font-size: .72rem; color: var(--muted); margin-top: .35rem !important; }
+.credits .btn { margin-top: .3rem; }
+
+/* seguir en vivo */
+.follow-status { width: 100%; display: flex; align-items: center; gap: .5rem; padding: 0 .4rem .1rem 2.9rem; font-size: .75rem; }
+.conn { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; color: var(--muted); }
+.conn-live { color: #d9362b; }
+.conn-error { color: var(--bad); }
+.follow-wait, .follow-off { text-align: center; padding: 2.4rem 1rem; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.follow-off h2 { font: 700 1.05rem var(--f-ui); }
+.follow-key { text-align: center; margin-bottom: .5rem; }
+.follow-dock { position: fixed; left: 0; right: 0; bottom: 0; padding: .5rem .75rem calc(.55rem + var(--safe-b)); display: flex; justify-content: center; pointer-events: none; z-index: 20;
+  background: linear-gradient(to top, var(--bg) 55%, transparent); }
+.follow-dock > * { pointer-events: auto; }
+.follow-dock.with-chords { flex-direction: column; align-items: center; gap: .35rem; background: linear-gradient(to top, var(--bg) 80%, transparent); }
+.follow-chords { width: 100%; max-width: 32rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .4rem .6rem; box-shadow: var(--shadow-1); }
+.follow-chords .pr-chord b { font-size: 1.7rem; }
+.follow-chords .pr-chord.next b { font-size: 1.15rem; }
+.follow-chords .pr-chord.next small { text-transform: none; letter-spacing: 0; }
+.follow-reader { max-width: var(--maxw); margin: 0 auto; }
+.follow-reader.pad-chords { padding-bottom: 11rem; }
+.follow-reader.pad-piano { padding-bottom: 14rem; }
+.follow-paper { margin: -.75rem -.75rem 0; padding-bottom: 4rem; }
+@media (min-width: 600px) { .follow-paper { margin: 0 auto; } }
+.follow-next { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .35rem .8rem; box-shadow: var(--shadow-1); max-width: 34rem; text-align: center; font-size: .85rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.follow-next small { color: var(--muted); font-weight: 700; }
+.follow-next span { color: var(--ink2); }

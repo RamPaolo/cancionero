@@ -1,0 +1,444 @@
+/* Tocar: la canción con acordes para quien toca (compacta). Baja sola a la velocidad que elijas, o siguiendo lo
+   que escucha el micrófono / el teclado por cable; pasa de canción al toque (botones, deslizando, pedal o teclado,
+   y con la voz). Si se comparte en vivo, todos los celulares del grupo siguen la misma canción y el mismo renglón. */
+import { useEffect, useMemo, useRef, useState, useCallback } from 'preact/hooks';
+import { go } from '../ui/router.js';
+import { Icon } from '../ui/icons.jsx';
+import { Page, IconBtn, Seg, Btn, Sheet, MenuItem, Empty, Switch, Field, Stepper, useConfirm, Spinner } from '../ui/kit.jsx';
+import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
+import { songs, songById, modelOf, displayTitle, setting, setSetting, settings, setlists, massParts, credits, notify, sections, saveSetlist, prefOf, setPref } from '../state/store.js';
+import { live, peersCount, startLeading, leadState, leadSong, leadSet, stopLeading } from '../sync/room.js';
+import { KeyControl } from './shared.jsx';
+import { useSongSearch, SongRow } from './Cantar.jsx';
+import { ShareRoom } from './Vivo.jsx';
+import { SongTracker, obsFromMidi, obsFromEar } from '../engine/tracker.js';
+import { midi, enableMidi, sounding, onMidi } from '../engine/midi.js';
+import { mic, listen } from '../engine/audio.js';
+import { pianoOn, pianoOff } from '../engine/synth.js';
+import { keepAwake, todayISO } from '../lib/util.js';
+import { lineText } from '../lib/song.js';
+import { voiceCommands, voice } from '../engine/voice.js';
+import { Recorder } from '../engine/recorder.js';
+import { practiceSteps } from '../engine/steps.js';
+
+const SPEEDS = [3, 4.5, 6, 8, 10.5, 13.5, 17, 22, 28, 36, 46];      // px por segundo (nivel 1 a 11)
+const partName = (id) => { if (!id) return ''; const p = massParts.value.find((x) => x.id === id); return p ? p.name : id; };
+const firstLineOf = (m, b) => { const bl = m.blocks[b]; return bl && bl.lines.length ? bl.lines[0] : null; };
+
+/** setId: id de un repertorio, 'libre', o 'c-<id de canción>' (una sola canción) */
+export function Tocar({ setId, share: shareStart }) {
+  const saved = setlists.value.find((x) => x.id === setId);
+  const single = setId && setId.startsWith('c-') ? setId.slice(2) : null;
+  const [set, setSet] = useState(() => saved ? { ...saved, items: saved.items.filter((it) => it.songId).map((it) => ({ ...it })) }
+    : single ? { id: null, name: 'Tocar', kind: 'ensayo', items: [{ songId: single }] } : { id: null, name: 'En vivo', kind: 'reunion', items: [] });
+  const [idx, setIdx] = useState(0);
+  const item = set.items[idx] || null;
+  const song = item ? songById.value.get(item.songId) : null;
+  const m = song ? modelOf(song) : null;
+  const [shiftMap, setShiftMap] = useState(() => Object.fromEntries(set.items.map((it) => [it.songId, it.shift || prefOf(it.songId).shift || 0])));
+  const shift = (song && shiftMap[song.id]) || 0;
+  const [pos, setPos] = useState(null);                 // {block, line, seg, oi}
+  const [auto, setAuto] = useState(false);              // bajar sola
+  const [speed, setSpeed] = useState(5);
+  const [listening, setListening] = useState(false);
+  const [src, setSrc] = useState(midi.value.status === 'on' ? 'midi' : 'mic');
+  const [heard, setHeard] = useState(null);
+  const [sharing, setSharing] = useState(!!shareStart);
+  const [sheet, setSheet] = useState(null);             // 'lista' | 'tono' | 'mas' | 'qr' | 'buscar'
+  const [q, setQ] = useState('');
+  const [atEnd, setAtEnd] = useState(false);
+  const [confirm, confirmUi] = useConfirm();
+  const found = useSongSearch(q);
+  const scale = setting('playScale') || 1;
+  const fmt = useMemo(() => chordFormatter({ shift, notation: setting('notation'), key: m && m.key, instrument: setting('instrument') === 'bajo' ? 'bajo' : null }), [m, shift, settings.value.notation, settings.value.instrument]);
+  const tapPage = setting('tapPage') !== false;
+  // si la canción tiene «acordes en el tiempo», la pantalla puede bajar siguiendo ese tiempo
+  const steps = useMemo(() => (m ? practiceSteps(m) : []), [m]);
+  const timed = !!(song && song.timing && song.timing.n === steps.length && setting('playTimed') !== false);
+  const [tf, setTf] = useState(0);              // más lento / más rápido que la grabación (con tiempo marcado)
+  const factor = Math.pow(1.07, tf);
+  const elapsed = useRef(0);
+
+  /* ---------- canción nueva: arriba, velocidad guardada ---------- */
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    setAtEnd(false);
+    elapsed.current = 0;
+    if (song) { setSpeed(prefOf(song.id).vel || setting('playSpeed') || 5); setTf(prefOf(song.id).tf || 0); }
+    const first = m && m.order.length ? { block: m.order[0], line: firstLineOf(m, m.order[0]), oi: 0, seg: null } : null;
+    setPos(first);
+    if (sharingRef.current) sendSong();
+  }, [song && song.id]);
+
+  /* ---------- compartir en vivo ---------- */
+  const sharingRef = useRef(sharing);
+  sharingRef.current = sharing;
+  const setForGroup = () => ({ ...set, items: set.items.map((it) => ({ ...it, title: songById.value.get(it.songId) ? displayTitle(songById.value.get(it.songId)) : '', part: partName(it.part) })) });
+  const sendSong = () => {
+    if (!song) { leadState({ songId: null }); return; }
+    leadSong(song);
+    const first = m && m.order.length ? { block: m.order[0], line: firstLineOf(m, m.order[0]) } : null;
+    leadState({ songId: song.id, shift, block: first ? first.block : null, line: first ? first.line : null, oi: 0, seg: null, idx }, true);
+  };
+  useEffect(() => {
+    if (!sharing) return;
+    let alive = true;
+    startLeading({ name: (credits.value.contact && credits.value.contact.name) || setting('name') || '', mode: set.kind || 'reunion' }).then(() => {
+      if (!alive) return;
+      leadSet(setForGroup());
+      leadState({ live: true, mode: set.kind || 'reunion' }, true);
+      sendSong();
+    }).catch(() => notify('No se pudo conectar para compartir en vivo', { kind: 'bad' }));
+    return () => { alive = false; };
+  }, [sharing]);
+  useEffect(() => { if (sharing) leadState({ shift }, true); }, [shift]);
+  useEffect(() => { keepAwake.want = true; keepAwake(true); return () => { keepAwake.want = false; keepAwake(false); }; }, []);
+
+  const sendPos = useCallback((p) => { if (sharingRef.current && p) leadState({ block: p.block, line: p.line, seg: p.seg != null ? p.seg : null, oi: p.oi != null ? p.oi : null }); }, []);
+
+  /* ---------- bajar sola ---------- */
+  const userTouch = useRef(0);
+  useEffect(() => {
+    if (!auto || listening || !timed) return;
+    // con el tiempo marcado: cada acorde llega cuando le toca (más rápido o más lento con − / +)
+    const T = song.timing.T;
+    let raf = 0, last = performance.now(), k = -1;
+    const tick = (t) => {
+      const dt = Math.min(0.1, (t - last) / 1000); last = t;
+      if (Date.now() - userTouch.current > 1200) elapsed.current += dt * factor;
+      const el = elapsed.current;
+      let nk = 0; while (nk + 1 < steps.length && T[nk + 1] <= el) nk++;
+      if (el > T[steps.length] + 0.5) { setAuto(false); return; }
+      if (nk !== k) {
+        k = nk;
+        const s2 = steps[nk];
+        const np = { block: s2.block, line: s2.line, seg: s2.seg, oi: s2.oi };
+        setPos(np); sendPos(np);
+        const ln = document.querySelector('.play-sheet .ln[data-i="' + s2.line + '"]');
+        if (ln && Date.now() - userTouch.current > 2500) { const r = ln.getBoundingClientRect(), vh = window.innerHeight; if (r.top < vh * 0.14 || r.top > vh * 0.4) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - vh * 0.24), behavior: 'smooth' }); }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [auto, listening, timed, factor, song && song.id]);
+  useEffect(() => {
+    if (!auto || listening || timed) return;
+    let raf = 0, last = performance.now(), acc = 0;
+    const tick = (t) => {
+      const dt = Math.min(0.1, (t - last) / 1000); last = t;
+      if (Date.now() - userTouch.current > 1200) {
+        acc += SPEEDS[speed - 1] * scale * dt;
+        if (acc >= 1) { const d = Math.floor(acc); acc -= d; window.scrollBy(0, d); }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [auto, speed, listening, scale]);
+  // fin de la canción / renglón a la vista (para el grupo, si no está escuchando)
+  useEffect(() => {
+    let tm = 0;
+    const onScroll = () => {
+      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 6;
+      setAtEnd(end);
+      if (end && auto) setAuto(false);
+      if (!sharingRef.current || listening) return;
+      clearTimeout(tm);
+      tm = setTimeout(() => {
+        const y = window.innerHeight * 0.3;
+        const els = document.querySelectorAll('.play-sheet .ln[data-i]');
+        let best = null;
+        for (const el of els) { const r = el.getBoundingClientRect(); if (r.bottom >= y) { best = el; break; } }
+        if (best && m) {
+          const li = +best.dataset.i, b = m.lines[li].block;
+          setPos((p) => {
+            if (p && p.line === li) return p;
+            let oi = p && p.oi != null ? p.oi : 0;
+            const ks = m.order.map((x, k) => (x === b ? k : -1)).filter((k) => k >= 0);
+            oi = ks.find((k) => k >= oi) ?? ks[ks.length - 1] ?? oi;
+            const np = { block: b, line: li, oi, seg: null };
+            sendPos(np);
+            return np;
+          });
+        }
+      }, 250);
+    };
+    const mark = () => { userTouch.current = Date.now(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchmove', mark, { passive: true });
+    window.addEventListener('wheel', mark, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('touchmove', mark); window.removeEventListener('wheel', mark); clearTimeout(tm); };
+  }, [auto, listening, m]);
+
+  /* ---------- pasar de página y de canción ---------- */
+  const choose = (k) => { if (k < 0 || k >= set.items.length) return; setIdx(k); if (sharingRef.current) setTimeout(() => leadState({ idx: k }), 0); };
+  const nextSong = () => choose(idx + 1);
+  const prevSong = () => choose(idx - 1);
+  const page = (dir) => {
+    const doc = document.documentElement;
+    const atBottom = window.innerHeight + window.scrollY >= doc.scrollHeight - 6;
+    if (dir > 0 && atBottom) { if (idx < set.items.length - 1) nextSong(); return; }
+    if (dir < 0 && window.scrollY <= 2) { if (idx > 0) prevSong(); return; }
+    window.scrollBy({ top: dir * window.innerHeight * 0.62, behavior: 'smooth' });
+  };
+  useEffect(() => {
+    const k = (e) => {
+      if (sheet || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
+      if (['PageDown', 'ArrowDown', 'ArrowRight', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); page(1); }
+      else if (['PageUp', 'ArrowUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); page(-1); }
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  });
+  // deslizar a los lados: otra canción; tocar abajo/arriba: bajar/subir
+  const touch = useRef(null);
+  const onTouchStart = (e) => { const t = e.touches[0]; touch.current = { x: t.clientX, y: t.clientY, at: Date.now() }; };
+  const onTouchEnd = (e) => {
+    const s = touch.current; touch.current = null;
+    if (!s) return;
+    const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - s.at < 700) { dx < 0 ? nextSong() : prevSong(); }
+  };
+  const onSheetClick = (e) => {
+    if (!tapPage || e.target.closest('button, a, input')) return;
+    if (holdUsed.current) { holdUsed.current = false; return; }
+    page(e.clientY > window.innerHeight * 0.45 ? 1 : -1);
+  };
+  // mantener presionado un renglón: «aquí estamos» (para el grupo y para el que escucha)
+  const holdT = useRef(0), holdUsed = useRef(false);
+  const onPointerDown = (e) => {
+    const ln = e.target.closest('.ln[data-i]');
+    clearTimeout(holdT.current);
+    if (!ln || !m) return;
+    holdT.current = setTimeout(() => { holdUsed.current = true; setLine(+ln.dataset.i); if (navigator.vibrate) navigator.vibrate(18); }, 480);
+  };
+  const cancelHold = () => clearTimeout(holdT.current);
+  const setLine = (li) => {
+    const b = m.lines[li].block;
+    let oi = pos && pos.oi != null ? pos.oi : 0;
+    const ks = m.order.map((x, k) => (x === b ? k : -1)).filter((k) => k >= 0);
+    oi = ks.find((k) => k >= oi) ?? ks[ks.length - 1] ?? oi;
+    const np = { block: b, line: li, oi, seg: null };
+    setPos(np); sendPos(np);
+    if (trk.current) trk.current.anchor(b, li);
+  };
+
+  /* ---------- escuchar (micrófono o teclado por cable) ---------- */
+  const trk = useRef(null);
+  const rec = useRef(null);
+  useEffect(() => {
+    if (!listening) { trk.current = null; setHeard(null); return; }
+    const lib = songs.value.filter((s) => !s.draft).map((s) => ({ id: s.id, model: modelOf(s), section: s.section }));
+    const medleys = {};
+    for (const sec of sections.value.filter((x) => x.medley)) {
+      const ids = songs.value.filter((s) => s.section === sec.id).map((s) => s.id);
+      ids.forEach((id, k) => { if (ids[k + 1]) medleys[id] = ids[k + 1]; });
+    }
+    const t = new SongTracker({ library: lib, setlist: set.items.map((it) => it.songId), medleys, opts: { autoSwitch: setting('liveAutoSwitch') !== false } });
+    if (song) { t.setCurrent(song.id, shift); if (pos) t.anchor(pos.block, pos.line); }
+    trk.current = t;
+    let stop = null, iv = 0, alive = true, lastSong = song && song.id;
+    const apply = (r) => {
+      if (!alive) return;
+      setHeard(r);
+      if (rec.current) rec.current.log(r);
+      if (r.song && r.song.id !== lastSong) {
+        lastSong = r.song.id;
+        let k = set.items.findIndex((it) => it.songId === r.song.id);
+        if (r.song.tr) setShiftMap((mp) => ({ ...mp, [r.song.id]: r.song.tr }));
+        if (k < 0) { k = addSong(r.song.id); }
+        setIdx(k);
+        return;
+      }
+      if (r.pos && (r.status === 'following' || r.status === 'unsure')) {
+        setPos((p) => {
+          if (p && p.block === r.pos.block && p.line === r.pos.line && p.seg === r.pos.seg) return p;
+          const np = { block: r.pos.block, line: r.pos.line, seg: r.pos.seg, oi: r.pos.oi };
+          sendPos(np);
+          return np;
+        });
+      }
+    };
+    if (src === 'midi') {
+      enableMidi();
+      iv = setInterval(() => apply(t.push(obsFromMidi(sounding()))), 50);
+    } else {
+      listen(({ lf, raw }) => apply(t.push(obsFromEar(lf, raw))))
+        .then((s2) => { stop = s2; }).catch(() => { notify(mic.value.error || 'No se pudo usar el micrófono', { kind: 'bad' }); setListening(false); });
+    }
+    return () => { alive = false; clearInterval(iv); stop && stop(); };
+  }, [listening, src]);
+  useEffect(() => { if (trk.current && song && (!trk.current.cur || trk.current.cur.id !== song.id || trk.current.cur.tr !== shift)) trk.current.setCurrent(song.id, shift, pos); }, [song && song.id, shift]);
+  useEffect(() => onMidi((e) => { if (setting('appSound') && listening && src === 'midi') { if (e.type === 'on') pianoOn(e.note, e.vel); if (e.type === 'off') pianoOff(e.note); } }), [listening, src]);
+  // mientras escucha, la pantalla sigue al renglón que suena (con calma: el renglón arriba, a un tercio)
+  useEffect(() => {
+    if (!listening || !pos || pos.line == null) return;
+    const el = document.querySelector('.play-sheet .ln[data-i="' + pos.line + '"]');
+    if (!el || Date.now() - userTouch.current < 2500) return;
+    const r = el.getBoundingClientRect(), vh = window.innerHeight;
+    if (r.top < vh * 0.14 || r.top > vh * 0.42) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - vh * 0.24), behavior: 'smooth' });
+  }, [pos && pos.line, listening]);
+
+  /* ---------- voz: «siguiente», «anterior», «baja», «sube», «pausa», «dale», «otra vez» ---------- */
+  useEffect(() => {
+    if (!voice.value.on) return;
+    return voiceCommands((cmd) => {
+      if (cmd === 'siguiente') nextSong();
+      else if (cmd === 'anterior') prevSong();
+      else if (cmd === 'baja') page(1);
+      else if (cmd === 'sube') page(-1);
+      else if (cmd === 'pausa') setAuto(false);
+      else if (cmd === 'dale') setAuto(true);
+      else if (cmd === 'otra') window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }, [voice.value.on, idx, set.items.length]);
+
+  /* ---------- repertorio ---------- */
+  function addSong(id) {
+    const items = set.items.slice();
+    const k = Math.min(items.length, idx + 1);
+    items.splice(k, 0, { songId: id });
+    const ns = { ...set, items };
+    setSet(ns);
+    if (sharingRef.current) leadSet({ ...ns, items: ns.items.map((it) => ({ ...it, title: songById.value.get(it.songId) ? displayTitle(songById.value.get(it.songId)) : '', part: partName(it.part) })) });
+    return k;
+  }
+  const pickSong = (s) => { const k = set.items.findIndex((it) => it.songId === s.id); setSheet(null); setQ(''); if (k >= 0) choose(k); else { const nk = addSong(s.id); setTimeout(() => setIdx(nk), 0); } };
+  const changeShift = (v) => { setShiftMap((mp) => ({ ...mp, [song.id]: v })); setPref(song.id, 'shift', v); };
+  const changeSpeed = (v) => { setSpeed(v); if (song) setPref(song.id, 'vel', v); setSetting('playSpeed', v); };
+  const slower = () => (timed ? (setTf(Math.max(-6, tf - 1)), song && setPref(song.id, 'tf', Math.max(-6, tf - 1))) : changeSpeed(Math.max(1, speed - 1)));
+  const faster = () => (timed ? (setTf(Math.min(6, tf + 1)), song && setPref(song.id, 'tf', Math.min(6, tf + 1))) : changeSpeed(Math.min(SPEEDS.length, speed + 1)));
+  const toggleShare = async () => {
+    if (sharing) {
+      if (await confirm({ title: '¿Dejar de compartir en vivo?', text: 'Las pantallas del grupo dirán que ya no están en vivo.', yes: 'Dejar de compartir' })) { setSharing(false); await stopLeading(); }
+    } else { setSharing(true); setSheet('qr'); }
+  };
+  const exit = async () => {
+    if (sharing && !(await confirm({ title: '¿Terminar el en vivo?', text: 'Las pantallas del grupo dirán que ya no están en vivo.', yes: 'Terminar', danger: true }))) return;
+    setListening(false); if (sharing) await stopLeading();
+    go(saved ? '/vivo' : single ? '/cantar/' + single : '/vivo', { replace: true });
+  };
+  const saveRep = () => { const id = saveSetlist({ ...set, id: set.id || undefined, name: set.name === 'En vivo' || set.name === 'Tocar' ? 'Repertorio ' + todayISO() : set.name, date: set.date || todayISO() }); setSet({ ...set, id }); notify('Repertorio guardado', { kind: 'ok' }); };
+  const toggleRec = () => {
+    if (rec.current) { rec.current.finish(song ? displayTitle(song) : 'en-vivo'); rec.current = null; notify('Listo: se descargó lo que oyó (archivo .zip)', { kind: 'ok' }); }
+    else { if (!listening || src !== 'mic') { setSrc('mic'); setListening(true); } rec.current = new Recorder({ song: song && song.id, setlist: set.items.map((it) => it.songId) }); notify('Grabando lo que oye… vuelve a tocar «Guardar lo que oyó» para terminar'); }
+    setSheet(null);
+  };
+
+  const nextItem = set.items[idx + 1] ? songById.value.get(set.items[idx + 1].songId) : null;
+  const curBlock = m && pos && m.blocks[pos.block];
+  const st = heard;
+  const sug = st && st.suggest ? songById.value.get(st.suggest.id) : null;
+  const statusTxt = !listening ? null : !st ? 'Escuchando…' : st.status === 'following' ? 'Siguiendo' : st.status === 'unsure' ? 'Dudando…' : st.status === 'waiting' ? 'Espera (silencio)' : st.status === 'end' ? 'Terminó' : 'Buscando la canción…';
+  return (
+    <Page env="vivo" class={'play' + (sharing ? ' is-live' : '')} title={song ? displayTitle(song) : set.name}
+      sub={song ? [set.items.length > 1 ? (idx + 1) + ' de ' + set.items.length : null, partName(item.part) || null, curBlock ? curBlock.name : null].filter(Boolean).join(' · ') : 'Elige una canción'}
+      onBack={exit}
+      actions={<>
+        {m && m.hasChords && <button type="button" class="key-pill" onClick={() => setSheet('tono')} aria-label="Cambiar el tono">{fmt(m.key ? keyTok(m) : '') || 'Tono'}</button>}
+        <IconBtn icon="radio" label={sharing ? 'Compartiendo en vivo' : 'Compartir en vivo con el grupo'} active={sharing} onClick={toggleShare} badge={sharing ? peersCount.value : null} />
+        <IconBtn icon="list" label="Canciones" onClick={() => setSheet('lista')} />
+        <IconBtn icon="more" label="Más" onClick={() => setSheet('mas')} />
+      </>}>
+      {sug && (
+        <div class="suggest mb">
+          <span>¿Están tocando «{displayTitle(sug)}»?</span>
+          <Btn kind="dark" size="sm" onClick={() => { if (st.suggest.tr) setShiftMap((mp) => ({ ...mp, [sug.id]: st.suggest.tr })); pickSong(sug); }}>Sí</Btn>
+        </div>
+      )}
+      {!sug && st && st.options && (
+        <div class="suggest mb">
+          <span>¿Cuál están tocando?</span>
+          {st.options.map((o) => { const so = songById.value.get(o.id); return so && <Btn kind="dark" size="sm" onClick={() => { if (o.tr) setShiftMap((mp) => ({ ...mp, [so.id]: o.tr })); pickSong(so); }}>{displayTitle(so)}</Btn>; })}
+        </div>
+      )}
+      {song && m ? (
+        <div class="play-sheet" style={{ '--play-scale': scale }} onClick={onSheetClick} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
+          onPointerDown={onPointerDown} onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerMove={cancelHold}>
+          {song.author && <p class="play-author">{song.author}</p>}
+          <SongSheet model={m} mode="chords" fmt={fmt} cur={pos && (listening || sharing || (auto && timed)) ? { block: pos.block, line: pos.line, seg: pos.seg } : null} scale={scale} chordMode={setting('playChords') || 'all'} />
+          <div class="play-end">
+            {nextItem ? <Btn kind="primary" size="lg" onClick={nextSong}>Sigue: {displayTitle(nextItem)} <Icon name="next" /></Btn>
+              : <p class="muted small">Fin del repertorio · <button type="button" class="linkish" onClick={() => setSheet('buscar')}>Agregar otra canción</button></p>}
+          </div>
+        </div>
+      ) : (
+        <Empty icon="music" title="Elige la primera canción" text="Búscala y se agrega a la lista de hoy. También puedes activar «Escuchar» y empezar a tocar: la app la reconoce.">
+          <Btn kind="primary" icon="search" onClick={() => setSheet('buscar')}>Buscar canción</Btn>
+        </Empty>
+      )}
+      <div class="play-dock">
+        <div class="play-dock-in">
+          <IconBtn icon="back" label="Canción anterior" onClick={prevSong} disabled={idx <= 0} />
+          <div class="play-scroll">
+            <IconBtn icon={auto ? 'pause' : 'play'} label={auto ? 'Parar' : 'Bajar sola'} active={auto} onClick={() => { userTouch.current = 0; setAuto(!auto); }} disabled={listening} />
+            <button type="button" class="spd" onClick={slower} disabled={timed ? tf <= -6 : speed <= 1} aria-label="Más lento"><Icon name="minus" size={16} /></button>
+            <span class="spd-v" title={timed ? 'Con el tiempo marcado' : 'Velocidad'}>{listening ? 'oído' : timed ? '×' + factor.toFixed(2).replace(/0$/, '').replace('.', ',') : speed}</span>
+            <button type="button" class="spd" onClick={faster} disabled={timed ? tf >= 6 : speed >= SPEEDS.length} aria-label="Más rápido"><Icon name="plus" size={16} /></button>
+          </div>
+          <IconBtn icon={listening ? 'mic' : 'micOff'} label={listening ? 'Dejar de escuchar' : 'Escuchar (la app sigue la canción)'} active={listening} onClick={() => setListening(!listening)} />
+          <button type="button" class={'play-next' + (atEnd && nextItem ? ' glow' : '')} onClick={nextSong} disabled={!nextItem} aria-label="Canción siguiente">
+            <small>{nextItem ? 'Sigue' : 'Fin'}</small>
+            <b>{nextItem ? displayTitle(nextItem) : '—'}</b>
+            <Icon name="next" size={18} />
+          </button>
+        </div>
+        {listening && <div class="play-ear"><span class={'dot ' + (st && st.status === 'following' ? 'ok' : 'wait')} />{statusTxt}{st && st.fit != null ? ' · seguridad ' + Math.max(0, Math.min(99, Math.round(st.fit * 8))) + '%' : ''}{src === 'mic' && <span class="meter"><i style={{ width: Math.max(0, Math.min(100, (mic.value.level + 90) * 1.4)) + '%' }} /></span>}</div>}
+      </div>
+
+      <Sheet open={sheet === 'lista'} onClose={() => setSheet(null)} title={set.name}>
+        <div class="list mb">
+          {set.items.map((it, k) => {
+            const so = songById.value.get(it.songId);
+            return (
+              <button type="button" class={'song-row' + (k === idx ? ' cur' : '')} onClick={() => { setSheet(null); choose(k); }}>
+                <span class="sr-num">{k + 1}</span>
+                <span class="sr-t"><b>{so ? displayTitle(so) : '¿?'}</b><small>{partName(it.part) || (k === idx ? 'Ahora' : k < idx ? 'Ya se cantó' : '')}</small></span>
+              </button>
+            );
+          })}
+        </div>
+        <Btn kind="soft" icon="plus" onClick={() => setSheet('buscar')}>Agregar canción</Btn>
+      </Sheet>
+      <Sheet open={sheet === 'buscar'} onClose={() => setSheet(null)} title="Agregar canción" wide>
+        <div class="search"><Icon name="search" /><input type="search" placeholder="Buscar canción o frase" value={q} onInput={(e) => setQ(e.currentTarget.value)} autofocus aria-label="Buscar" /></div>
+        <div class="list">{(found || songs.value.filter((s) => !s.draft)).slice(0, 80).map((s) => <SongRow s={s} onClick={() => pickSong(s)} />)}</div>
+      </Sheet>
+      <Sheet open={sheet === 'tono'} onClose={() => setSheet(null)} title="Tono de esta canción">
+        {m && <KeyControl model={m} shift={shift} onChange={changeShift} label="Tono" />}
+        <p class="muted small mt">{sharing ? 'El grupo también ve los acordes en este tono.' : 'Se guarda para la próxima vez.'}</p>
+      </Sheet>
+      <Sheet open={sheet === 'qr'} onClose={() => setSheet(null)} title="Para que el grupo te siga">
+        {live.value.room ? <ShareRoom room={live.value.room} /> : <Spinner />}
+        <p class="muted small mt">{peersCount.value ? peersCount.value + ' conectados ahora' : 'Todavía no hay nadie conectado.'}</p>
+      </Sheet>
+      <Sheet open={sheet === 'mas'} onClose={() => setSheet(null)} title="Opciones">
+        <Field label="Tamaño de la letra">
+          <Stepper value={scale} min={0.7} max={1.8} step={0.1} onChange={(v) => setSetting('playScale', v)} format={(v) => Math.round(v * 100) + ' %'} label="tamaño" />
+        </Field>
+        <Field label="Acordes">
+          <Seg value={setting('playChords') || 'all'} onChange={(v) => setSetting('playChords', v)} options={[{ v: 'all', label: 'Todos' }, { v: 'near', label: 'Solo los de ahora' }, { v: 'none', label: 'Solo letra' }]} label="Acordes" />
+        </Field>
+        <Switch checked={tapPage} onChange={(v) => setSetting('tapPage', v)} label="Tocar la pantalla para bajar o subir" hint="Abajo de la pantalla baja; arriba sube. Mantén presionado un renglón para decir «aquí estamos»." />
+        <Switch checked={voice.value.on} onChange={(v) => voice.value = { ...voice.value, on: v }} label="Mandar con la voz" hint="Di «siguiente», «anterior», «baja», «sube», «pausa», «dale» u «otra vez»." />
+        <Field label="La app escucha por">
+          <Seg value={src} onChange={(v) => { setSrc(v); if (v === 'midi') enableMidi(); }} options={[{ v: 'mic', label: 'Micrófono', icon: 'mic' }, { v: 'midi', label: 'Teclado por cable', icon: 'usb' }]} label="Entrada" />
+        </Field>
+        <Switch checked={setting('liveAutoSwitch') !== false} onChange={(v) => setSetting('liveAutoSwitch', v)} label="Cambiar de canción sola" hint="Cuando está segura de que tocan otra. Si lo apagas, pregunta." />
+        {song && song.timing && <Switch checked={setting('playTimed') !== false} onChange={(v) => setSetting('playTimed', v)} label="Bajar con los acordes en el tiempo" hint="Esta canción tiene el tiempo marcado: la pantalla va al ritmo de esa grabación (− / + para más lento o más rápido)." />}
+        {song && <MenuItem icon="metronome" title="Marcar los acordes en el tiempo" hint="Con el video o una grabación del ensayo" onClick={() => { setSheet(null); go('/crear/tiempo/' + song.id); }} />}
+        <MenuItem icon="wave" title={rec.current ? 'Terminar y guardar lo que oyó' : 'Guardar lo que oyó'} hint="Graba lo que escucha y lo que la app entendió, para mejorar el reconocimiento" onClick={toggleRec} />
+        <MenuItem icon="list" title="Guardar este repertorio" hint="Para la próxima vez" onClick={() => { saveRep(); setSheet(null); }} />
+        {sharing && <MenuItem icon="qr" title="Enlace y QR para el grupo" onClick={() => setSheet('qr')} />}
+        {song && <MenuItem icon="music" title="Ver como letra para todos" onClick={() => { setSheet(null); go('/cantar/' + song.id); }} />}
+      </Sheet>
+      {confirmUi}
+    </Page>
+  );
+}
+function keyTok(m) {
+  const SH = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  return SH[m.key.pc] + (m.key.minor ? 'm' : '');
+}
+export { lineText };

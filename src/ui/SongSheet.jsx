@@ -1,0 +1,202 @@
+/* Hoja de una canción: letra con los acordes encima de su sílaba (nunca se corren al cambiar de tono),
+   solo letra para cantar, parte que suena resaltada, y niveles de memoria para practicar. */
+import { useLayoutEffect, useRef, useEffect } from 'preact/hooks';
+import { memo } from 'preact/compat';
+import { transposeTok, spellForKey, chordOf, mod12, noteName } from '../lib/music.js';
+import { lineText } from '../lib/song.js';
+
+/** formateador de acordes según tono, notación e instrumento */
+export function chordFormatter({ shift = 0, notation = 'en', key, instrument, keepSpelling }) {
+  const k = key ? { pc: mod12(key.pc + shift), minor: key.minor } : null;
+  const spell = k ? spellForKey(k.pc, k.minor) : 'sharp';
+  return (tok) => {
+    if (tok == null) return '';
+    const c = chordOf(tok);
+    if (!c) return tok;
+    if (instrument === 'bajo') {
+      // el bajo toca la nota de abajo: la fundamental, o la que va después de la barra
+      const pre = /^\(/.test(tok) ? '(' : '', post = /\)$/.test(tok) ? ')' : '';
+      const pc = mod12((c.bass != null ? c.bass : c.root) + shift);
+      return pre + noteName(pc, spell, notation === 'deg' ? 'en' : notation) + post;
+    }
+    return transposeTok(tok, { shift, spell, notation, key, keep: keepSpelling && shift === 0 });
+  };
+}
+
+const REP = /(\(\s*[xX]\s*\d+\s*\)|\(\s*¡?[^)]*!?\s*\))/g;
+function TextWithRepeats({ t }) {
+  if (!t || !/\(/.test(t)) return t;
+  const out = [];
+  let last = 0, m;
+  REP.lastIndex = 0;
+  while ((m = REP.exec(t))) {
+    if (m.index > last) out.push(t.slice(last, m.index));
+    out.push(<span class={/^\(\s*[xX]/.test(m[0]) ? 'rep' : 'paren'}>{m[0]}</span>);
+    last = REP.lastIndex;
+  }
+  if (last < t.length) out.push(t.slice(last));
+  return out;
+}
+
+function voiceClass(text) {
+  if (/^\s*mujeres\s*:/i.test(text)) return ' v-mujeres';
+  if (/^\s*hombres\s*:/i.test(text)) return ' v-hombres';
+  if (/^\s*todos\s*:/i.test(text)) return ' v-todos';
+  return '';
+}
+
+const LyricLine = memo(function LyricLine({ l, fmt, showChords, chordMode, cur, done, curSeg, onTap }) {
+  const text = lineText(l);
+  if (!showChords) {
+    return (
+      <div class={'ln ln-ly' + voiceClass(text) + (cur ? ' cur' : '') + (done ? ' done' : '')} data-i={l.i} onClick={onTap && (() => onTap(l.i))}>
+        <TextWithRepeats t={text.replace(/\s+$/, '') || ' '} />
+      </div>
+    );
+  }
+  const has = l.segs.some((s) => s.c != null);
+  return (
+    <div class={'ln ln-ly ln-ch' + (has ? '' : ' noch') + voiceClass(text) + (cur ? ' cur' : '') + (done ? ' done' : '')} data-i={l.i} onClick={onTap && (() => onTap(l.i))}>
+      {l.segs.map((s, k) => {
+        const isCh = s.c != null && chordOf(s.c);
+        const label = s.c != null ? (isCh ? fmt(s.c) : s.c) : null;
+        return (
+          <span class={'sg' + (s.t ? '' : ' sg-empty')} key={k}>
+            {label != null && <b class={'ch' + (isCh ? '' : ' ch-mark') + (cur && curSeg === k ? ' now' : '') + (chordMode === 'dots' && isCh ? ' dot' : '')} data-k={k}>{chordMode === 'dots' && isCh ? '•' : label}</b>}
+            {s.t ? <TextWithRepeats t={s.t} /> : '\u200b'}
+          </span>
+        );
+      })}
+    </div>
+  );
+});
+
+function InstrLine({ l, fmt, chordMode }) {
+  return (
+    <div class="ln ln-in" data-i={l.i}>
+      {l.segs.map((s, k) => (
+        <span key={k}>
+          {s.c != null && <b class="ch-in">{chordOf(s.c) ? (chordMode === 'dots' ? '•' : fmt(s.c)) : s.c}</b>}
+          {s.t}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** separa los acordes que se pisan (acorde más ancho que su sílaba): primero corre un poquito el acorde; si no
+    alcanza, abre espacio en la letra (solo donde hace falta) */
+function fixCollisions(root) {
+  if (!root) return;
+  const lines = root.querySelectorAll('.ln-ch');
+  for (const ln of lines) {
+    const segs = ln.querySelectorAll('.sg');
+    for (const sg of segs) { sg.style.paddingRight = ''; const b = sg.firstElementChild; if (b && b.tagName === 'B') b.style.transform = ''; }
+    let prevRight = -1e9, prevTop = null, prevSeg = null;
+    for (const sg of segs) {
+      const ch = sg.firstElementChild && sg.firstElementChild.tagName === 'B' ? sg.firstElementChild : null;
+      if (!ch) continue;
+      let r = ch.getBoundingClientRect();
+      if (prevSeg && prevTop != null && Math.abs(r.top - prevTop) < 6 && r.left < prevRight + 4) {
+        const need = prevRight + 4 - r.left;
+        const em = parseFloat(getComputedStyle(ch).fontSize) || 14;
+        if (need <= em * 0.9) ch.style.transform = 'translateX(' + need + 'px)';
+        else prevSeg.style.paddingRight = need + 'px';
+        r = ch.getBoundingClientRect();
+      }
+      prevRight = r.right; prevTop = r.top; prevSeg = sg;
+    }
+  }
+}
+
+/**
+ * props: model, mode ('chords'|'lyrics'), fmt, cur {block, line, seg}, onLineTap, chordMode ('all'|'near'|'dots'|'none'),
+ *        showLabels, autoScroll, scale, compact, title (bool)
+ */
+export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMode = 'all', showLabels = true, autoScroll = false, scale = 1, class: cls, hideNotes }) {
+  const ref = useRef(null);
+  const showChords = mode === 'chords' && chordMode !== 'none';
+  useLayoutEffect(() => {
+    if (!showChords) return;
+    const el = ref.current;
+    fixCollisions(el);
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fixCollisions(el)); });
+    ro.observe(el);
+    document.fonts && document.fonts.ready.then(() => fixCollisions(el));
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
+  }, [model, fmt, showChords, scale, chordMode]);
+  useEffect(() => {
+    if (!autoScroll || !cur || cur.line == null || !ref.current) return;
+    const el = ref.current.querySelector('[data-i="' + cur.line + '"]');
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const vh = window.innerHeight;
+    if (box.top < vh * 0.18 || box.bottom > vh * 0.62) {
+      const y = window.scrollY + box.top - vh * 0.28;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+  }, [cur && cur.line, cur && cur.block, autoScroll]);
+  if (!model) return null;
+  const { lines, blocks } = model;
+  const curLine = cur ? cur.line : null;
+  const curBlock = cur ? cur.block : null;
+  let passed = true;
+  return (
+    <div ref={ref} class={'song-sheet mode-' + mode + (showChords ? ' with-ch' : '') + ' cm-' + chordMode + ' ' + (cls || '')} style={{ '--sheet-scale': scale }}>
+      {!hideNotes && model.head.map((i) => <div class="ln ln-note head" key={'h' + i}>{lines[i].text}</div>)}
+      {blocks.map((b) => {
+        const isCur = curBlock === b.id;
+        if (isCur) passed = false;
+        const onlyInstr = b.lines.length && b.lines.every((i) => lines[i].type === 'instr');
+        if (mode === 'lyrics' && onlyInstr && !b.notes.length) return null;
+        const blockDone = curBlock != null && passed && !isCur;
+        return (
+          <section class={'blk k-' + b.kind + (isCur ? ' blk-cur' : '') + (blockDone ? ' blk-done' : '')} data-b={b.id} key={b.id}>
+            {showLabels && b.label && <div class="blk-label"><span>{b.name}</span></div>}
+            {b.lines.map((i) => {
+              const l = lines[i];
+              if (l.type === 'instr') return mode === 'lyrics' ? null : <InstrLine key={i} l={l} fmt={fmt} chordMode={chordMode} />;
+              const isCurLine = curLine === i;
+              return <LyricLine key={i} l={l} fmt={fmt} showChords={showChords} chordMode={chordMode} cur={isCurLine}
+                done={isCur && curLine != null && i < curLine} curSeg={isCurLine ? cur.seg : null} onTap={onLineTap} />;
+            })}
+            {!hideNotes && b.notes.map((i) => {
+              const t = lines[i].text;
+              const fin = /^FIN\b/i.test(t);
+              return <div class={'ln ln-note' + (fin ? ' fin' : '') + (/^\(?\s*(DE NUEVO|X\d)/i.test(t) ? ' again' : '')} key={i}>{t}</div>;
+            })}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** texto plano para compartir (acordes encima o solo letra) */
+export function songAsText(model, fmt, withChords) {
+  const out = [];
+  for (const b of model.blocks) {
+    if (b.label) out.push('[' + b.name + ']');
+    for (const i of b.lines) {
+      const l = model.lines[i];
+      if (l.type === 'instr') { if (withChords) out.push(l.segs.map((s) => (s.c != null ? fmt(s.c) + ' ' : '') + s.t).join('').replace(/\s+/g, ' ').trim()); continue; }
+      if (!withChords) { out.push(lineText(l).trim()); continue; }
+      let lyric = '', row = '';
+      for (const s of l.segs) {
+        if (s.c != null) {
+          const ch = chordOf(s.c) ? fmt(s.c) : s.c;
+          let col = lyric.length;
+          if (row.length && col < row.length + 1) col = row.length + 1;
+          row = row.padEnd(col, ' ') + ch;
+        }
+        lyric += s.t;
+      }
+      if (row.trim()) out.push(row.replace(/\s+$/, ''));
+      out.push(lyric.replace(/\s+$/, ''));
+    }
+    for (const i of b.notes) out.push(model.lines[i].text);
+    out.push('');
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
