@@ -66,7 +66,8 @@ export function loadVoz() {
       const V = await loadLib();
       if (!hasModel()) { await prefetch((p) => patch({ progress: p })); vozVocab(); }
       patch({ status: 'preparing', progress: 1 });
-      const m = await V.createModel(MODEL_URL, -1);
+      // dirección completa: el reconocedor corre en un worker que no sabe en qué carpeta está la app (/cancionero/)
+      const m = await V.createModel(new URL(MODEL_URL, document.baseURI).href, -1);
       model = m;
       localStorage.setItem(FLAG, JSON.stringify({ ok: true, at: Date.now() }));
       patch({ status: 'ready', ready: true });

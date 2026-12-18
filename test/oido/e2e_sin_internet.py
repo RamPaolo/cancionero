@@ -5,7 +5,10 @@ import asyncio, subprocess, sys, time, os
 from playwright.async_api import async_playwright
 P = os.environ.get('PRUEBA', 'T1'); WAV = f"{os.environ.get('DIR', '/tmp/ear/set')}/{P}.wav"
 async def main():
-    srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8769', '-d', 'dist'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # servida en una carpeta (/cancionero/), como en GitHub Pages
+    raiz = '/tmp/sitio_prueba'; os.makedirs(raiz, exist_ok=True)
+    if not os.path.exists(raiz + '/cancionero'): os.symlink(os.path.abspath('dist'), raiz + '/cancionero')
+    srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8769', '-d', raiz], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.8); errs = []; ok = True
     try:
         async with async_playwright() as p:
@@ -14,13 +17,13 @@ async def main():
             ctx = await b.new_context(viewport={'width': 400, 'height': 800}, locale='es-PE', permissions=['microphone'])
             await ctx.add_init_script("localStorage.setItem('fdp3.settings', JSON.stringify({brokerOverride:['ws://localhost:1'], instrument:'guitarra'}));")
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto('http://localhost:8769/#/crear/ajustes')
+            await pg.goto('http://localhost:8769/cancionero/#/crear/ajustes')
             await pg.wait_for_function('!!navigator.serviceWorker.controller', timeout=20000)
             await pg.click('.voz-card button')
             await pg.wait_for_selector('text=Seguir la letra cantada', timeout=120000)
             print('ok   se descargó el oído de la voz')
             await ctx.set_offline(True)
-            await pg.goto('http://localhost:8769/#/vivo/dirigir/libre')
+            await pg.goto('http://localhost:8769/cancionero/#/vivo/dirigir/libre')
             await pg.wait_for_selector('text=Elige la primera canción', timeout=15000)
             print('ok   la app abre sin internet')
             await pg.click('.play-dock .ibtn[aria-label^="Escuchar"]')
