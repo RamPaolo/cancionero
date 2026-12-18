@@ -82,6 +82,7 @@ fs.copyFileSync(path.join(ROOT, 'node_modules/vosk-browser/dist/vosk.js'), path.
 const MODELO = path.join(ROOT, '.cache/oido/modelo-es.tar.gz');
 if (!fs.existsSync(MODELO)) execSync(path.join(ROOT, 'tools/oido/modelo.sh'), { stdio: 'inherit' });
 fs.copyFileSync(MODELO, path.join(DIST, 'oido/modelo-es.tar.gz'));
+fs.copyFileSync(path.join(ROOT, 'tools/oido/palabras.txt'), path.join(DIST, 'oido/palabras.txt'));
 
 // 4) canciones: el cancionero oficial (los equipos lo ponen al día solos cuando hay una versión nueva)
 const book = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/canciones.json'), 'utf8'));

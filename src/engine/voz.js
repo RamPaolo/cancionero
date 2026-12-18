@@ -11,6 +11,7 @@ import { micSource } from './audio.js';
 export const MODEL_URL = 'oido/modelo-es.tar.gz';
 export const MODEL_MB = 40;
 const LIB_URL = 'oido/vosk.js';
+const VOCAB_URL = 'oido/palabras.txt';      // palabras que conoce el reconocedor (de la más usada a la menos usada)
 const FLAG = 'fdp3.voz';
 export const voz = signal({ status: 'off', progress: 0, error: null, ready: hasModel(), heard: '' });
 const patch = (o) => { voz.value = { ...voz.value, ...o }; };
@@ -48,6 +49,13 @@ async function prefetch(onProgress) {
     onProgress && onProgress(Math.min(0.99, got / total));
   }
 }
+/** las palabras que conoce el reconocedor (para cantar con piezas conocidas las que no conoce). null si no se pudo. */
+let vocabP = null;
+export function vozVocab() {
+  if (!vocabP) vocabP = fetch(VOCAB_URL).then((r) => (r.ok ? r.text() : null)).then((t) => (t ? new Set(t.split('\n').filter(Boolean)) : null)).catch(() => null)
+    .then((v) => { if (!v) vocabP = null; return v; });
+  return vocabP;
+}
 /** prepara el oído de la voz (descarga la primera vez). Devuelve el modelo listo. */
 export function loadVoz() {
   if (model) return Promise.resolve(model);
@@ -56,7 +64,7 @@ export function loadVoz() {
     patch({ status: 'loading', error: null, progress: 0 });
     try {
       const V = await loadLib();
-      if (!hasModel()) await prefetch((p) => patch({ progress: p }));
+      if (!hasModel()) { await prefetch((p) => patch({ progress: p })); vozVocab(); }
       patch({ status: 'preparing', progress: 1 });
       const m = await V.createModel(MODEL_URL, -1);
       model = m;

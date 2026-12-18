@@ -55,7 +55,9 @@ export function Ayuda() {
           <li><b>«Sigue»</b> (abajo a la derecha) pasa a la siguiente canción; <b>‹</b> vuelve a la anterior. También deslizando de costado.</li>
           <li>Tocar la parte de abajo de la pantalla baja una página; la de arriba, sube. Con un <b>pedal</b> o teclado: Re Pág, flechas o espacio.</li>
           <li>Mantener presionado un renglón: «aquí estamos».</li>
-          <li><b>🎤</b>: la app escucha (micrófono o teclado por cable) y sigue la canción sola.</li>
+          <li><b>🎤</b>: la app escucha (micrófono o teclado por cable) y sigue la canción sola, aunque nadie la elija.</li>
+          <li><b>Oído de la voz</b> (⋯ o Ajustes, se descarga una vez, 40 MB, después funciona sin internet): la app entiende la letra que cantan. Así sigue también <b>a capela</b> (solo voces), y con instrumentos distingue estrofas que tienen los mismos acordes. Sin instrumentos se guía solo por la letra; cuando entran la guitarra o el piano, por los dos.</li>
+          <li>Para que entienda bien: el celular <b>cerca de quien canta</b> (más cerca de la voz que de la guitarra o del parlante) y cantar claro. Abajo se ve lo último que entendió, entre «comillas».</li>
           <li><b>La nota de arriba</b> (por ejemplo «E»): cambiar el tono. <b>⋯</b>: tamaño, acordes, mandar con la voz («siguiente», «anterior», «baja», «sube», «pausa», «dale»; necesita internet).</li>
         </ul>
       </Part>

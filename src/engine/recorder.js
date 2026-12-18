@@ -23,11 +23,12 @@ export class Recorder {
   }
   log(r) {
     if (!r) return;
-    const k = [r.status, r.song && r.song.id, r.pos && r.pos.block, r.pos && r.pos.line, r.pos && r.pos.oi].join('|');
+    const k = [r.status, r.song && r.song.id, r.pos && r.pos.block, r.pos && r.pos.line, r.pos && r.pos.oi, r.src, r.voz, r.heardText].join('|');
     if (k === this.last) return;
     this.last = k;
     this.events.push({ t: +((performance.now() - this.t0) / 1000).toFixed(2), estado: r.status, cancion: r.song ? r.song.id : null, tono: r.song ? r.song.tr || 0 : 0,
-      parte: r.pos ? r.pos.block : null, renglon: r.pos ? r.pos.line : null, vez: r.pos ? r.pos.oi : null, seguridad: r.fit != null ? +r.fit.toFixed(2) : null });
+      parte: r.pos ? r.pos.block : null, renglon: r.pos ? r.pos.line : null, vez: r.pos ? r.pos.oi : null, seguridad: r.fit != null ? +r.fit.toFixed(2) : null,
+      guia: r.src || null, vocesSolas: !!r.voz, entendio: r.heardText || '' });
   }
   mark(text) { this.events.push({ t: +((performance.now() - this.t0) / 1000).toFixed(2), nota: text }); }
   async finish(name = 'grabacion') {

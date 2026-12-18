@@ -12,6 +12,7 @@ const LIB = book.songs.filter((s) => !s.draft).map((s) => ({ id: s.id, model: bu
 const OPTS = process.env.OPTS ? JSON.parse(process.env.OPTS) : {};
 export function evaluate(plan, evs, { known = false, verbose = false } = {}) {
   const f = new LyricFollower({ library: LIB, setlist: process.env.SETLIST ? plan.songs.map((s) => s.id) : [], opts: OPTS });
+  if (process.env.JOIN) f.setJoin(JSON.parse(fs.readFileSync(process.env.JOIN, 'utf8')));
   const T = plan.truth.filter((x) => !x.intro);
   if (known) f.setCurrent(plan.songs[0].id);
   let k = 0, out = null, n = 0, okLine = 0, okSong = 0, wrong = 0, back = 0, prevKey = null;

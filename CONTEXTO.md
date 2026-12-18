@@ -1,4 +1,4 @@
-# Cancionero «Fuego de Pentecostés» — versión 5 (17 dic 2026, tarde)
+# Cancionero «Fuego de Pentecostés» — versión 6 (17 dic 2026, noche)
 
 Leer esto primero en cada chat nuevo sobre el cancionero. Con Ram (en el grupo, **Paolo**) se habla en español
 sencillo, sin palabras técnicas; quiere las cosas completas y probadas, no descripciones. Cuida sus créditos.
@@ -17,6 +17,50 @@ App web instalable (PWA) para el grupo de oración de la Renovación Carismátic
 Ministerio de música: Paolo (guitarra y voz, dirige), su mamá (bombo), Diego (piano con números 1-7, Do = 1; viene poco
 ahora) y una niña pequeña. Sirve para practicar y memorizar (la meta es soltar la app), tocar y que todos sigan la letra
 en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**, **En vivo**, **Crear y organizar**.
+
+## El pedido del 17 dic (noche) y cómo quedó (v6)
+
+**Hoja de letras** (`src/ui/Paper.jsx`, `paper-shapes.js`, `paper.css`). Paolo NO quería la letra deslizándose dentro
+del marco (v5): ahora la **página entera se desliza** (como los logros de Plantas vs. Zombies): banda arriba, la letra,
+y al final Jesús con el Cordero y «Sgte canción». Mientras se baja solo se ven la línea del borde izquierdo y la tira
+de nubes y música a la derecha (la enredadera y la tira se repiten). Canción corta: entra en una pantalla con Jesús abajo.
+- Letra como en su PDF: **Balsamiq Sans** (títulos y etiquetas en negrita, color vino), un renglón de la hoja = un
+  renglón del PDF; «(x2)» pegado a la última palabra (nunca baja solo).
+- Tamaño base grande (5,2 % a 8 % del ancho); solo se achica el renglón largo, de a uno, **hasta 85 %**; si con 85 % no
+  entra, se parte en dos (o tres) partes parejas. La letra rodea la tira y la cabeza de Jesús (`shape-outside` con los
+  perfiles medidos de su dibujo, `tools/art/hoja/perfiles.py`), usando el espacio a la izquierda de su cabeza.
+- Acordes en la hoja: renglón más alto, acordes que no se enciman (`fixCollisions`), ninguno debajo de la tira.
+- Prueba: `python3 test/hoja_todas.py` (todas las canciones, 360/412 px, 100 % y 130 %, letra y acordes; busca choques
+  con la tira, el marco, Jesús y «Sgte canción»). Resultado: sin choques; ~10 % de renglones partidos, ~22 % achicados.
+
+**Oído de la voz** (sin internet): Paolo canta mucho a capela y la app no lo seguía; con guitarra o piano tampoco
+distinguía estrofas iguales. Ahora:
+- `src/engine/voz.js`: reconocedor de voz **Vosk** (Kaldi en WebAssembly, `vosk-browser` 0.0.8, Apache 2.0) con el
+  modelo pequeño de castellano (`vosk-model-small-es-0.42`, 40 MB, Apache 2.0) en `dist/oido/` (no entra al precache:
+  se descarga una vez desde la tarjeta «Oído de la voz» en Ajustes o en ⋯ de Tocar, y vosk-browser lo guarda en IndexedDB).
+  Limitado a las palabras y renglones del cancionero (gramática). Micrófono → AudioWorklet → 16 kHz.
+- Palabras que el modelo no conoce (71 de 887: «lléname», «alábale», «danzaré», quechua…) se escriben con piezas que sí
+  conoce y suenan igual («llena me», «alaba le»); el seguidor las vuelve a juntar. Usa `oido/palabras.txt` (las palabras
+  del modelo ordenadas por frecuencia: `node tools/oido/palabras.mjs && python3 tools/oido/ordenar.py`).
+- `src/engine/lyrics.js`: **seguidor de letra** (como una persona que conoce las canciones): cada canción es la fila de
+  sus palabras en el orden en que se cantan (coros, (x2), «DE NUEVO»); con cada palabra entendida avanza, salta o
+  reconoce otra canción (palabras raras pesan más), y entre palabra y palabra se adelanta al ritmo del grupo.
+- `src/engine/oido.js`: **junta acordes y letra**. Mira cuántas notas suenan a la vez: voz sola ≈ 1 nota (sus
+  armónicos engañan al oído de acordes), con guitarra/piano ≥ 3. **Solo voces → manda la letra** (los acordes esperan y
+  luego siguen desde ahí). **Con instrumentos → mandan los acordes**, y la letra solo cuando lo que entendió es reciente
+  y seguro (con instrumentos el reconocedor a veces «oye» palabras que no son). Tocar muestra «Siguiendo la letra»,
+  «Siguiendo los acordes» o «Voces solas…» y lo último que entendió entre «comillas».
+- Pruebas (`test/oido/`): `plan_canto.mjs` + `cantar.py` (canto sintético: voces Piper es_MX/es_AR + melodía con
+  WORLD, guitarra/piano de muestras reales, sala), `vosk_eventos.py` (audio → lo que entiende Vosk), `eval_canto.mjs`
+  (solo letra), `eval_fusion.mjs` (acordes / letra / juntos), `eval_jamendo.mjs` (canciones reales del Jamendo
+  dataset), `e2e_voz.py` (en Chrome con micrófono falso, de punta a punta). Datos en `/tmp/ear` (no se guardan).
+- Resultados (sin elegir canción): a capela (voz sintética de hombre, 2 canciones) renglón correcto 65–68 % del tiempo,
+  canción 82–85 %, la reconoce en 8 s; canciones reales grabadas (Jamendo, con banda): ~70 % renglón exacto, ~86 % ±1,
+  canción ~98 %. Voz + guitarra: si la voz llega igual de fuerte que la guitarra al celular, el reconocedor casi no
+  entiende (manda el oído de acordes, ~46 % renglón, ~96 % canción); con la voz 6 dB más fuerte, juntos ~54 %. Por eso:
+  **celular cerca de quien canta**. El canto sintético se entiende peor que una voz real: falta calibrar con
+  grabaciones suyas («Guardar lo que oyó»).
+- Antes de la v6, a capela el oído de acordes se iba a otra canción el 90 % del tiempo.
 
 ## El pedido del 17 dic (tarde) y cómo quedó (v5)
 
@@ -118,17 +162,19 @@ en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**
 src/main.jsx, app.jsx (rutas)  ·  sw.js (sin internet, «Hay una versión nueva»)  ·  index.html
 src/screens/ Home, Cantar (+SharedList), Follow, Practicar (+WhoBar, PiecesList), Notas, Vivo, Tocar, Crear, Editor,
              Setlists, Componer, Tiempo, Ajustes (+fichas), Grupo (encargado, nube, propuestas, lista), Ayuda, shared
-src/ui/ kit, Paper (hoja de Paolo), SongSheet, instruments, InstrumentDock, PianoRoll, art, QR, icons, router
-src/engine/ tracker (seguidor), audio (micrófono), legacy-core (oído 4 de la v2), midi, synth, judge, steps,
-            voice, recorder, prac-core (MIDI/MusicXML/piezas)
+src/ui/ kit, Paper (hoja de Paolo) + paper-shapes, SongSheet, VozCard, instruments, InstrumentDock, PianoRoll, art, QR,
+        icons, router
+src/engine/ tracker (seguidor de acordes), oido (junta acordes y letra), lyrics (seguidor de letra), voz (Vosk),
+            audio (micrófono), legacy-core (oído 4 de la v2), midi, synth, judge, steps, voice, recorder, prac-core
 src/lib/ music, song, voicings, liturgy, util, update, idb, media (YouTube/audio/reloj), zip
 src/state/ store (ajustes, cancionero, repertorios, avance por persona, encargado, propuestas), library (ejercicios y
             piezas), admin (GitHub: comprobar clave, publicar solo, copia privada)
 src/sync/ mqtt, room (salas firmadas), buzon (avisos y propuestas cifradas para el encargado)   ·   src/styles/ tokens, base, components, screens, song, paper, instruments, print
 data/canciones.json  (el cancionero; en el sitio = cancionero.json)  ·  anterior/ (v2)
 tools/build.mjs  ·  tools/pdf/ (del PDF al cancionero)  ·  tools/art/ (íconos, og; hoja/: piezas del dibujo, tira.py,
-cinta.py)
-test/ unit.test.mjs, sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar, e2e_rutas, shots.py
+cinta.py, perfiles.py)  ·  tools/oido/ (modelo.sh baja el modelo a .cache/oido; palabras.mjs, ordenar.py, palabras.txt)
+test/ unit.test.mjs, sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar, e2e_rutas,
+      hoja_todas.py, shots.py, oido/ (ver v6)
 ```
 
 Construir: `npm install` → `node tools/build.mjs` (`--dev` sin minificar). Probar con Playwright:
@@ -150,7 +196,11 @@ Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una 
 - Paolo tiene que activar el modo encargado en su celular (clave de GitHub) para editar y para que funcionen el
   buzón y la lista del grupo. Número de WhatsApp en Ajustes. «Cordero de Dios (borrador)» sin letra.
 - Probar en su celular y un sábado: hoja de letras, Tocar con pedal o baja sola, En vivo con el grupo, reconocimiento.
-- Si quiere: propuestas entre celulares, voz sin internet, PDF/videos en la biblioteca.
+- Oído de la voz: calibrar con grabaciones reales de Paolo (a capela, con guitarra, con el grupo) hechas con «Guardar
+  lo que oyó»; ideas: realzar la voz antes del reconocedor (seguir la melodía y bajar la guitarra: en pruebas ayudó con
+  la voz 3–6 dB más fuerte, empeoró con voz y guitarra iguales), juntar mejor las dos opiniones renglón por renglón
+  (cuando una acierta y la otra no: hasta ~72 % posible), usarlo también en Practicar → Seguir.
+- Si quiere: propuestas entre celulares, PDF/videos en la biblioteca.
 
 ## Historial
 
@@ -159,3 +209,5 @@ Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una 
   reconocimiento estable; código en la rama `codigo`.
 - 17 dic (tarde): v5: hoja a pantalla completa con la letra que se desliza, tira del marco en bucle, cinta completa,
   fondo crema, encargado/lectores, publicar solo, copia privada, buzón de propuestas y lista del grupo, guía.
+- 17 dic (noche): v6: hoja que se desliza entera con Jesús al final, letra como en su PDF (Balsamiq Sans, (x2) pegado,
+  achicar hasta 85 % o partir parejo); oído de la voz sin internet (a capela) junto con el de acordes.

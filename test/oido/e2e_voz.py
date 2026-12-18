@@ -28,9 +28,6 @@ async def main():
             pg.on('console', lambda m: errs.append('console ' + m.text) if m.type == 'error' and 'WebSocket' not in m.text else None)
             await pg.goto('http://localhost:8765/?nosw#/vivo/dirigir/libre')
             await pg.wait_for_selector('text=Elige la primera canción', timeout=10000)
-            if VOZ:
-                # que el modelo ya esté cargado antes de empezar (la primera vez tarda unos segundos)
-                await pg.evaluate("import('./js/' + [...document.scripts].map(s => s.src).find(s => /app-/.test(s)).split('/js/')[1])")
             await pg.click('.play-dock .ibtn[aria-label^="Escuchar"]')
             await pg.wait_for_selector('.play-ear', timeout=10000)
             t0 = time.time()

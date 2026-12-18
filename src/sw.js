@@ -43,8 +43,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (p.startsWith(ROOT + 'oido/')) {
-    // el modelo (40 MB) lo guarda vosk-browser aparte; aquí solo la biblioteca (vosk.js), para usarla sin internet
-    if (!p.endsWith('/vosk.js')) return;
+    // el modelo (40 MB) lo guarda vosk-browser aparte; aquí la biblioteca (vosk.js) y la lista de palabras, para usarlas
+    // sin internet
+    if (!p.endsWith('/vosk.js') && !p.endsWith('/palabras.txt')) return;
     e.respondWith((async () => {
       const c = await caches.open(OIDO);
       const hit = await c.match(e.request, { ignoreSearch: true });

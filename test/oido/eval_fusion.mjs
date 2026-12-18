@@ -33,7 +33,8 @@ export function runAll(name, { known = false, setlist = true } = {}) {
   const { x, sr } = readWav(`${DIR}/${name}.wav`);
   const ids = plan.songs.map((s) => s.id);
   const mk = () => ({ library: LIB, setlist: setlist ? ids : [] });
-  const tr = new SongTracker(mk()), ly = new LyricFollower(mk()), od = new Oido(mk());
+  const tr = new SongTracker(mk()), ly = new LyricFollower(mk()), od = new Oido({ ...mk(), opts: process.env.FOPTS ? JSON.parse(process.env.FOPTS) : {} });
+  if (process.env.JOIN) { const j = JSON.parse(fs.readFileSync(process.env.JOIN, 'utf8')); ly.setJoin(j); od.setJoin(j); }
   if (known) { tr.setCurrent(ids[0], 0); ly.setCurrent(ids[0]); od.setCurrent(ids[0], 0); }
   const oT = [], oL = [], oF = [];
   let k = 0, rL = null;

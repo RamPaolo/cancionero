@@ -14,8 +14,11 @@ export function startUpdates() {
     setInterval(() => r.update().catch(() => {}), 30 * 60e3);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); });
   }).catch((e) => console.warn('sin service worker', e));
+  // se recarga solo si es una versión nueva (la primera vez que se abre, el service worker toma la página sin recargar:
+  // así no se pierde lo que se estaba haciendo, por ejemplo la descarga del oído de la voz)
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  const hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && hadCtl) { reloaded = true; location.reload(); } });
 }
 export function applyUpdate() {
   if (reg && reg.waiting) reg.waiting.postMessage('activar'); else location.reload();

@@ -87,20 +87,66 @@ export function sungWords(model) {
   return { words: out, inst };
 }
 
-/** gramática para el reconocedor: renglones (en orden de las palabras) y palabras sueltas, + «[unk]» */
-export function grammarFor(models) {
-  const lines = new Set(), words = new Set();
+/* palabras que el reconocedor no conoce («lléname», «alábale», «Ruah», palabras en quechua): se escriben con piezas
+   que sí conoce y que suenan igual («llena me», «alaba le»); el seguidor las vuelve a juntar (joinWords) */
+let vIx = null, vFor = null;
+/** vocab: Set de palabras del reconocedor, de la más usada a la menos usada (así viene oido/palabras.txt) */
+function vocabIndex(vocab) {
+  if (vFor === vocab) return vIx;
+  const m = new Map();
+  let r = 0;
+  for (const v of vocab) {
+    r++;
+    if (v.includes("'")) continue;
+    const k = wordKey(v);
+    // la más usada de las que suenan así; las piezas de una o dos letras, solo si son muy comunes («me», «le», «a»)
+    if (k && !m.has(k) && (k.length > 2 || r <= 3000)) m.set(k, { v, c: 2 + Math.log10(r + 10) });
+  }
+  vIx = m; vFor = vocab;
+  return m;
+}
+/** piezas conocidas y comunes que, juntas, suenan como la palabra (o null) */
+export function splitWord(w, vocab) {
+  const ix = vocabIndex(vocab);
+  const k = wordKey(w), n = k.length;
+  if (n < 3) return null;
+  const best = new Array(n + 1).fill(null);
+  best[0] = { p: [], c: 0 };
+  for (let i = 1; i <= n; i++) {
+    for (let j = Math.max(0, i - 16); j < i; j++) {
+      if (!best[j] || best[j].p.length >= 4) continue;
+      const sub = k.slice(j, i);
+      if (sub.length < 2 && !/^[aeoy]$/.test(sub)) continue;
+      const x = ix.get(sub);
+      if (!x) continue;
+      const c = best[j].c + x.c;
+      if (!best[i] || c < best[i].c) best[i] = { p: best[j].p.concat(x.v), c };
+    }
+  }
+  const r = best[n];
+  return r && r.p.length >= 2 ? r.p : null;
+}
+/** gramática para el reconocedor: renglones (en orden de las palabras) y palabras sueltas, + «[unk]».
+    Con la lista de palabras del reconocedor (vocab, un Set), las que no conoce van en piezas; join dice cómo juntarlas. */
+export function grammarParts(models, vocab) {
+  const lines = new Set(), words = new Set(), join = {}, memo = new Map();
+  const conv = (w) => {
+    if (!vocab || vocab.has(w)) return [w];
+    if (!memo.has(w)) { const p = splitWord(w, vocab); memo.set(w, p); if (p) join[p.join(' ')] = w; }
+    return memo.get(w) || [w];
+  };
   for (const m of models) {
     for (const l of m.lines) {
       if (!l.segs || l.type === 'instr') continue;
-      const ws = lyricWords(lineText(l)).map(grammarWord).filter(Boolean);
+      const ws = lyricWords(lineText(l)).map(grammarWord).filter(Boolean).flatMap(conv);
       if (!ws.length) continue;
       lines.add(ws.join(' '));
       for (const w of ws) words.add(w);
     }
   }
-  return [...words].sort().concat([...lines].sort(), ['[unk]']);
+  return { grammar: [...words].sort().concat([...lines].sort(), ['[unk]']), join };
 }
+export function grammarFor(models, vocab) { return grammarParts(models, vocab).grammar; }
 
 /* ---------- el seguidor ---------- */
 const DEF = {
@@ -147,6 +193,22 @@ export class LyricFollower {
     for (let i = 0; i < S.N; i++) S.b[i] += rest / S.N;
   }
   setSetlist(ids) { this.setlist = ids.slice(); }
+  /** palabras que el reconocedor no conoce y se cantan con piezas que sí conoce («llena me» → «lléname») */
+  setJoin(join) { this.join = join && Object.keys(join).length ? join : null; }
+  joinWords(ws) {
+    const J = this.join;
+    if (!J || ws.length < 2) return ws;
+    const out = [];
+    for (let i = 0; i < ws.length; i++) {
+      let hit = 0;
+      for (let n = Math.min(4, ws.length - i); n >= 2 && !hit; n--) {
+        const k = ws.slice(i, i + n).map((x) => (typeof x === 'string' ? x : x.w)).join(' ');
+        if (J[k]) { const last = ws[i + n - 1]; out.push(typeof last === 'string' ? J[k] : { ...last, w: J[k] }); hit = n; }
+      }
+      if (hit) i += hit - 1; else out.push(ws[i]);
+    }
+    return out;
+  }
   /** quien dirige eligió la canción */
   setCurrent(id, pos) {
     const S = this.byId.get(id);
@@ -272,7 +334,7 @@ export class LyricFollower {
   }
   /** resultado parcial del reconocedor (el texto que va entendiendo de la frase actual) */
   partial(text, t) {
-    const ws = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const ws = this.joinWords(String(text || '').trim().split(/\s+/).filter(Boolean));
     // cada palabra nueva se cuenta apenas aparece (la última también: así no se atrasa); si el reconocedor corrige la
     // última que ya se contó, se cuenta la corregida
     const fed = this.utt.fed || (this.utt.fed = []);
@@ -294,7 +356,7 @@ export class LyricFollower {
   }
   /** resultado final de una frase: las palabras con sus tiempos */
   result(words, t) {
-    const ws = (words || []).map((x) => (typeof x === 'string' ? { w: x, e: t } : { w: x.w || x.word, e: x.e != null ? x.e : x.end }));
+    const ws = this.joinWords((words || []).map((x) => (typeof x === 'string' ? { w: x, e: t } : { w: x.w || x.word, e: x.e != null ? x.e : x.end })));
     const fed = this.utt.fed || [];
     for (let i = this.utt.n; i < ws.length; i++) this.word(ws[i].w, ws[i].e != null ? ws[i].e : t);
     // si la frase final corrigió la última palabra contada, se cuenta la corregida

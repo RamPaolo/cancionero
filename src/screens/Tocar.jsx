@@ -13,8 +13,8 @@ import { useSongSearch, SongRow } from './Cantar.jsx';
 import { ShareRoom } from './Vivo.jsx';
 import { SongTracker, obsFromMidi, obsFromEar } from '../engine/tracker.js';
 import { Oido } from '../engine/oido.js';
-import { grammarFor } from '../engine/lyrics.js';
-import { startVoz, hasModel, voz } from '../engine/voz.js';
+import { grammarParts } from '../engine/lyrics.js';
+import { startVoz, hasModel, voz, vozVocab } from '../engine/voz.js';
 import { VozCard } from '../ui/VozCard.jsx';
 import { midi, enableMidi, sounding, onMidi } from '../engine/midi.js';
 import { mic, listen } from '../engine/audio.js';
@@ -275,8 +275,9 @@ export function Tocar({ setId, share: shareStart }) {
           stop = s2;
           if (!alive || setting('vozOido') === false || !hasModel()) return;
           try {
-            const g = grammarFor(lib.map((x) => x.model));
-            const sv = await startVoz({ grammar: g, onPartial: (p, tt) => apply(t.partial(p, tt)), onResult: (w, txt, tt) => apply(t.result(w, txt, tt)) });
+            const g = grammarParts(lib.map((x) => x.model), await vozVocab());
+            t.setJoin(g.join);
+            const sv = await startVoz({ grammar: g.grammar, onPartial: (p, tt) => apply(t.partial(p, tt)), onResult: (w, txt, tt) => apply(t.result(w, txt, tt)) });
             if (alive) stopV = sv; else sv();
           } catch (e) { notify('El oído de la voz no se pudo usar: ' + ((e && e.message) || ''), { kind: 'bad' }); }
         })
@@ -284,7 +285,14 @@ export function Tocar({ setId, share: shareStart }) {
     }
     return () => { alive = false; clearInterval(iv); stopV && stopV(); stop && stop(); };
   }, [listening, src]);
-  useEffect(() => { const c = trk.current && (trk.current.ch ? trk.current.ch.cur : trk.current.cur); if (trk.current && song && (!c || c.id !== song.id || c.tr !== shift)) trk.current.setCurrent(song.id, shift, pos); }, [song && song.id, shift]);
+  // quien dirige cambió la canción o el tono: el oído se pone ahí (con la posición solo si es de esta misma canción)
+  const trkSong = useRef(null);
+  useEffect(() => {
+    const same = trkSong.current === (song && song.id);
+    trkSong.current = song && song.id;
+    const c = trk.current && (trk.current.ch ? trk.current.ch.cur : trk.current.cur);
+    if (trk.current && song && (!c || c.id !== song.id || c.tr !== shift)) trk.current.setCurrent(song.id, shift, same ? pos : null);
+  }, [song && song.id, shift]);
   useEffect(() => onMidi((e) => { if (setting('appSound') && listening && src === 'midi') { if (e.type === 'on') pianoOn(e.note, e.vel); if (e.type === 'off') pianoOff(e.note); } }), [listening, src]);
   // mientras escucha, la pantalla sigue al renglón que suena (con calma: el renglón arriba, a un tercio)
   useEffect(() => {
@@ -345,7 +353,10 @@ export function Tocar({ setId, share: shareStart }) {
   const curBlock = m && pos && m.blocks[pos.block];
   const st = heard;
   const sug = st && st.suggest ? songById.value.get(st.suggest.id) : null;
-  const statusTxt = !listening ? null : !st ? 'Escuchando…' : st.status === 'following' ? 'Siguiendo' : st.status === 'unsure' ? 'Dudando…' : st.status === 'waiting' ? 'Espera (silencio)' : st.status === 'end' ? 'Terminó' : 'Buscando la canción…';
+  const statusTxt = !listening ? null : !st ? 'Escuchando…'
+    : st.status === 'following' ? (st.src === 'letra' ? 'Siguiendo la letra' : st.src === 'acordes' ? 'Siguiendo los acordes' : 'Siguiendo')
+    : st.voz ? (st.status === 'unsure' ? 'Voces solas: esperando más palabras…' : 'Voces solas: escuchando la letra…')
+    : st.status === 'unsure' ? 'Dudando…' : st.status === 'waiting' ? 'Espera (silencio)' : st.status === 'end' ? 'Terminó' : 'Buscando la canción…';
   return (
     <Page env="vivo" class={'play' + (sharing ? ' is-live' : '')} title={song ? displayTitle(song) : set.name}
       sub={song ? [set.items.length > 1 ? (idx + 1) + ' de ' + set.items.length : null, partName(item.part) || null, curBlock ? curBlock.name : null].filter(Boolean).join(' · ') : 'Elige una canción'}
@@ -399,7 +410,7 @@ export function Tocar({ setId, share: shareStart }) {
             <Icon name="next" size={18} />
           </button>
         </div>
-        {listening && <div class="play-ear"><span class={'dot ' + (st && st.status === 'following' ? 'ok' : 'wait')} />{statusTxt}{st && st.src === 'letra' ? ' la letra' : st && st.src === 'acordes' && st.status === 'following' ? ' los acordes' : ''}{st && st.fit != null ? ' · seguridad ' + Math.max(0, Math.min(99, Math.round(st.fit * 8))) + '%' : ''}{src === 'mic' && <span class="meter"><i style={{ width: Math.max(0, Math.min(100, (mic.value.level + 90) * 1.4)) + '%' }} /></span>}
+        {listening && <div class="play-ear"><span class={'dot ' + (st && st.status === 'following' ? 'ok' : 'wait')} />{statusTxt}{st && st.fit != null ? ' · seguridad ' + Math.max(0, Math.min(99, Math.round(st.fit * 8))) + '%' : ''}{src === 'mic' && <span class="meter"><i style={{ width: Math.max(0, Math.min(100, (mic.value.level + 90) * 1.4)) + '%' }} /></span>}
           {src === 'mic' && st && st.heardText ? <span class="ear-heard">«{st.heardText.split(' ').slice(-6).join(' ')}»</span> : null}
           {src === 'mic' && !voz.value.ready && !hasModel() && <button type="button" class="linkish ear-voz" onClick={() => setSheet('mas')}>Seguir también la letra cantada →</button>}
         </div>}

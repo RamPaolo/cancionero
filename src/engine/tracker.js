@@ -548,6 +548,9 @@ export function obsFromEar(f, raw) {
     for (const k in f.keys) { const m = +k; if (f.keys[k] >= 0.5 && m < lo && m < 60) lo = m; }
     if (lo < 999) { bass = mod12(lo); bc = Math.min(1, f.keys[lo]); }
   }
-  return { pcs, bass, bassConf: bc * 0.8, loud: !!f.loud, tonal: !!f.tonal || mx > 0, src: 'mic' };
+  // cuántas notas distintas (sin contar octavas) oye a la vez: una voz sola ≈ 1; con guitarra o piano, 3 o más
+  let npc = 0;
+  if (f.keys) { let bits = 0; for (const k in f.keys) if (f.keys[k] >= 0.5) bits |= 1 << mod12(+k); for (; bits; bits &= bits - 1) npc++; }
+  return { pcs, bass, bassConf: bc * 0.8, loud: !!f.loud, tonal: !!f.tonal || mx > 0, npc, src: 'mic' };
 }
 export { simpleQual, chordIntervals };
