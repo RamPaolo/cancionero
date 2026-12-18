@@ -2,10 +2,11 @@
    Las canciones (cancionero.json) se piden primero por internet y, si no hay, se usa la copia guardada.
    Si en este celular estaba la app anterior (cachés «cfp-»), esta versión se activa enseguida para que
    su botón «Actualizar» funcione, y se borra la copia vieja. La versión anterior sigue en «anterior/». */
-const BUILD = '20261217231627';
+const BUILD = '20261218002615';
 const SHELL = 'fdp3-app-' + BUILD;
 const DATA = 'fdp3-datos';
-const FILES = ["./","css/app-c259027d6b.css","fuentes/balsamiq-sans-latin-400-normal.woff2","fuentes/balsamiq-sans-latin-700-italic.woff2","fuentes/balsamiq-sans-latin-700-normal.woff2","fuentes/barlow-condensed-latin-600-normal.woff2","fuentes/barlow-condensed-latin-700-normal.woff2","fuentes/fredoka-latin-500-normal.woff2","fuentes/fredoka-latin-600-normal.woff2","fuentes/nunito-latin-400-normal.woff2","fuentes/nunito-latin-600-italic.woff2","fuentes/nunito-latin-600-normal.woff2","fuentes/nunito-latin-700-normal.woff2","fuentes/nunito-latin-800-normal.woff2","iconos/apple-touch-icon.png","iconos/favicon-32.png","iconos/icono-192.png","iconos/icono-512.png","iconos/icono-maskable-512.png","iconos/icono.svg","imagenes/buen-pastor.svg","imagenes/hoja/abajo.webp","imagenes/hoja/banda.webp","imagenes/hoja/cinta.webp","imagenes/hoja/enredadera.webp","imagenes/hoja/franja.webp","imagenes/hoja/tira.webp","imagenes/jesus-cordero.webp","index.html","js/app-V5VPECUJ.js","js/parte-4CW2XOOA.js","js/parte-4KCHT3JH.js","js/parte-5UHZLTOR.js","js/parte-ACME3UQG.js","js/parte-ADRGUDH6.js","js/parte-AJQOJJS7.js","js/parte-B7CUGV4X.js","js/parte-BIPVIWJZ.js","js/parte-BMBCL22Z.js","js/parte-DGYCTG4O.js","js/parte-DJAUTZ7O.js","js/parte-DTHKI36J.js","js/parte-E6R4V7R4.js","js/parte-F63XYQSJ.js","js/parte-GFPAZZMI.js","js/parte-JLPRP3O2.js","js/parte-LFT7RIFV.js","js/parte-LUXN2S77.js","js/parte-MMLQ32SX.js","js/parte-NOJD7R5S.js","js/parte-NZSV7IPX.js","js/parte-O4VUVQBT.js","js/parte-OACP2UIE.js","js/parte-OPGMNUIQ.js","js/parte-P5KTNTHK.js","js/parte-QF3BCYKV.js","js/parte-QFGDO2OD.js","js/parte-TFXSYIWJ.js","js/parte-TOB72B6Q.js","js/parte-VMFV3OGZ.js","js/parte-WTDM4VTV.js","js/parte-XO76I27P.js","js/parte-Z5VMGEHS.js","js/parte-ZKZISZ4E.js","manifest.webmanifest"];
+const OIDO = 'fdp3-oido';           // la biblioteca del oído de la voz (se guarda cuando se usa; no se borra al actualizar)
+const FILES = ["./","css/app-5e537b3722.css","fuentes/balsamiq-sans-latin-400-normal.woff2","fuentes/balsamiq-sans-latin-700-italic.woff2","fuentes/balsamiq-sans-latin-700-normal.woff2","fuentes/barlow-condensed-latin-600-normal.woff2","fuentes/barlow-condensed-latin-700-normal.woff2","fuentes/fredoka-latin-500-normal.woff2","fuentes/fredoka-latin-600-normal.woff2","fuentes/nunito-latin-400-normal.woff2","fuentes/nunito-latin-600-italic.woff2","fuentes/nunito-latin-600-normal.woff2","fuentes/nunito-latin-700-normal.woff2","fuentes/nunito-latin-800-normal.woff2","iconos/apple-touch-icon.png","iconos/favicon-32.png","iconos/icono-192.png","iconos/icono-512.png","iconos/icono-maskable-512.png","iconos/icono.svg","imagenes/buen-pastor.svg","imagenes/hoja/abajo.webp","imagenes/hoja/banda.webp","imagenes/hoja/cinta.webp","imagenes/hoja/enredadera.webp","imagenes/hoja/franja.webp","imagenes/hoja/tira.webp","imagenes/jesus-cordero.webp","index.html","js/app-ZZN6HHFS.js","js/parte-3QKTFF4E.js","js/parte-4KCHT3JH.js","js/parte-5UHZLTOR.js","js/parte-6YFRTQ2V.js","js/parte-ADRGUDH6.js","js/parte-AJQOJJS7.js","js/parte-B7CUGV4X.js","js/parte-BIPVIWJZ.js","js/parte-DGYCTG4O.js","js/parte-DJAUTZ7O.js","js/parte-G3RZYZHF.js","js/parte-G4UJR6LF.js","js/parte-GFPAZZMI.js","js/parte-GHJLPGKI.js","js/parte-IAWQ6DUV.js","js/parte-JGHCZGS4.js","js/parte-JLPRP3O2.js","js/parte-LUXN2S77.js","js/parte-MDUNYN63.js","js/parte-MMLQ32SX.js","js/parte-NFDQNWRP.js","js/parte-NJP7QFDO.js","js/parte-NOJD7R5S.js","js/parte-O4VUVQBT.js","js/parte-OACP2UIE.js","js/parte-OHRYVL3I.js","js/parte-OPGMNUIQ.js","js/parte-QF3BCYKV.js","js/parte-TFXSYIWJ.js","js/parte-U2PPFDHG.js","js/parte-VMFV3OGZ.js","js/parte-WGCOHFUK.js","js/parte-WTDM4VTV.js","js/parte-XO76I27P.js","js/parte-Z5VMGEHS.js","js/parte-ZKZISZ4E.js","manifest.webmanifest"];
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(SHELL);
@@ -38,6 +39,20 @@ self.addEventListener('fetch', (e) => {
       } catch (err) { /* sin internet */ }
       const m = (await c.match(e.request, { ignoreSearch: true })) || (await (await caches.open(SHELL)).match(e.request, { ignoreSearch: true }));
       return m || new Response('{}', { headers: { 'content-type': 'application/json' } });
+    })());
+    return;
+  }
+  if (p.startsWith(ROOT + 'oido/')) {
+    // el modelo (40 MB) lo guarda vosk-browser aparte; aquí la biblioteca (vosk.js) y la lista de palabras, para usarlas
+    // sin internet
+    if (!p.endsWith('/vosk.js') && !p.endsWith('/palabras.txt')) return;
+    e.respondWith((async () => {
+      const c = await caches.open(OIDO);
+      const hit = await c.match(e.request, { ignoreSearch: true });
+      if (hit) { fetch(e.request).then((r) => r.ok && c.put(e.request, r)).catch(() => {}); return hit; }
+      const r = await fetch(e.request);
+      if (r.ok) c.put(e.request, r.clone());
+      return r;
     })());
     return;
   }

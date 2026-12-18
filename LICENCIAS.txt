@@ -5,4 +5,5 @@ Bibliotecas y fuentes que usa:
 - Preact y @preact/signals (MIT) — https://preactjs.com
 - qrcode-generator de Kazuhiko Arase (MIT)
 - Fuentes Nunito, Balsamiq Sans, Barlow Condensed y Mochiy Pop One (SIL Open Font License 1.1), vía Fontsource
+- Oído de la voz: vosk-browser de Ciaran O'Reilly (Apache 2.0) y el modelo vosk-model-small-es-0.42 de Alpha Cephei (Apache 2.0) — https://alphacephei.com/vosk
 - Ilustración del Buen Pastor, flores y llama: dibujos propios del cancionero
