@@ -7,7 +7,7 @@ import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
 import { SongEnd, Shepherd } from '../ui/art.jsx';
 import { Paper, PaperCredits } from '../ui/Paper.jsx';
 import { live, follow, setFollowRole, prettyRoom, normRoom } from '../sync/room.js';
-import { songById, modelOf, displayTitle, setting, setSetting, settings, credits, massParts } from '../state/store.js';
+import { songById, modelOf, displayTitle, numTitle, songNum, setting, setSetting, settings, credits, massParts } from '../state/store.js';
 import { keepAwake } from '../lib/util.js';
 import { lineText } from '../lib/song.js';
 import { hash32 } from '../lib/util.js';
@@ -34,7 +34,7 @@ export function LiveBanner({ big }) {
   return (
     <button type="button" class={'live-banner' + (big ? ' big' : '')} onClick={() => go('/sala/' + v.room)}>
       <span class="live-dot" />
-      <span class="lb-t"><b>El grupo está en vivo</b><small>{song ? '«' + displayTitle(song) + '»' : 'Conectado'}{v.leader ? ' · dirige ' + v.leader : ''}</small></span>
+      <span class="lb-t"><b>El grupo está en vivo</b><small>{song ? '«' + numTitle(song) + '»' : 'Conectado'}{v.leader ? ' · dirige ' + v.leader : ''}</small></span>
       <span class="lb-go">Seguir <Icon name="next" size={18} /></span>
     </button>
   );
@@ -110,7 +110,7 @@ export function FollowRoom({ room, as }) {
     const it = k >= 0 ? setItems[k + 1] : null;
     if (!it) return null;
     const so = songById.value.get(it.songId);
-    return { id: it.songId, title: so ? displayTitle(so) : it.title };
+    return { id: it.songId, title: so ? numTitle(so) : it.title };
   }, [st && st.songId, st && st.idx, setItems]);
   const header = (
     <div class="follow-status">
@@ -121,7 +121,7 @@ export function FollowRoom({ room, as }) {
     </div>
   );
   return (
-    <Page env="cantar" class={'follow' + (st && st.live && song && mode === 'lyrics' ? ' reading' : '')} title={song ? displayTitle(song) : 'En vivo'} sub={song ? [part, cur && m.blocks[cur.block] ? m.blocks[cur.block].name : null].filter(Boolean).join(' · ') : 'Sala ' + prettyRoom(r)} backTo="/cantar"
+    <Page env="cantar" class={'follow' + (st && st.live && song && mode === 'lyrics' ? ' reading' : '')} title={song ? numTitle(song) : 'En vivo'} sub={song ? [part, cur && m.blocks[cur.block] ? m.blocks[cur.block].name : null].filter(Boolean).join(' · ') : 'Sala ' + prettyRoom(r)} backTo="/cantar"
       headerExtra={header}
       actions={<>
         {setItems.length > 0 && <IconBtn icon="list" label="Canciones de hoy" onClick={() => setSetOpen(true)} />}
@@ -141,7 +141,7 @@ export function FollowRoom({ room, as }) {
       {st && st.live && !song && <div class="follow-wait"><Spinner size={32} /><p>Recibiendo la canción…</p></div>}
       {st && st.live && song && m && mode === 'lyrics' && (
         <div class="follow-paper">
-          <Paper song={song} model={m} mode="lyrics" fmt={fmt} cur={cur} autoScroll={auto} scale={setting('lyricScale')} shift={shift} title={displayTitle(song)}
+          <Paper song={song} model={m} mode="lyrics" fmt={fmt} cur={cur} autoScroll={auto} scale={setting('lyricScale')} shift={shift} title={numTitle(song)}
             next={nextSong ? { title: nextSong.title } : null}>
             <PaperCredits compact />
           </Paper>
@@ -184,7 +184,7 @@ export function FollowRoom({ room, as }) {
             const isCur = st && st.songId === it.songId;
             return (
               <button type="button" class={'song-row' + (isCur ? ' cur' : '')} onClick={() => { setSetOpen(false); if (so) go('/cantar/' + so.id); }}>
-                <span class="sr-num">{k + 1}</span>
+                <span class="sr-num">{songNum(so) || '·'}</span>
                 <span class="sr-t"><b>{so ? displayTitle(so) : it.title}</b><small>{it.part || (isCur ? 'Ahora' : '')}</small></span>
                 {isCur && <span class="live-dot" />}
               </button>

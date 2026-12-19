@@ -41,7 +41,7 @@ def job(name, m, url):
     except Exception as e:
         if os.path.exists(tmp): os.remove(tmp)
         return 'falla ' + str(e)[:60]
-KEEP={'fluid_piano','fluid_guitar_steel'}
+KEEP = set(os.environ.get('JUEGOS', 'fluid_piano,fluid_guitar_steel').split(','))
 if __name__ == '__main__':
     tasks = []
     for name, (fn, rng) in [(k,v) for k,v in SETS.items() if k in KEEP]:

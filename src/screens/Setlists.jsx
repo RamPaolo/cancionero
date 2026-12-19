@@ -4,7 +4,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { go, appUrl } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Field, Chip, Sheet, useConfirm, Empty, Stepper, Switch } from '../ui/kit.jsx';
-import { setlists, saveSetlist, deleteSetlist, songs, songById, massParts, displayTitle, notify, modelOf, isAdmin, findSet, credits } from '../state/store.js';
+import { setlists, saveSetlist, deleteSetlist, songs, songById, massParts, displayTitle, numTitle, songNum, notify, modelOf, isAdmin, findSet, credits } from '../state/store.js';
 import { useSongSearch, SongRow } from './Cantar.jsx';
 import { season, nextWeekday } from '../lib/liturgy.js';
 import { fmtDate, todayISO, shareText } from '../lib/util.js';
@@ -35,10 +35,10 @@ export function SetlistEditor({ id }) {
 /** compartir las letras de un repertorio por WhatsApp (enlace con las canciones en orden) */
 export async function shareSet(sl) {
   const lines = [sl.name + (sl.date ? ' — ' + fmtDate(sl.date + 'T12:00') : '')];
-  sl.items.forEach((it, k) => {
+  sl.items.forEach((it) => {
     const so = it.songId ? songById.value.get(it.songId) : null;
     const p = it.part ? (massParts.value.find((x) => x.id === it.part) || {}).name : null;
-    lines.push((p ? p + ': ' : (k + 1) + '. ') + (so ? displayTitle(so) : '(por elegir)'));
+    lines.push((p ? p + ': ' : '') + (so ? numTitle(so) : '(por elegir)'));
   });
   const ids = sl.items.map((it) => it.songId).filter(Boolean);
   const r = await shareText({ title: sl.name, text: lines.join('\n') + '\n\nLas letras, en orden:', url: appUrl('/lista/' + encodeURIComponent(sl.name) + '/' + ids.join('.')) });
@@ -60,7 +60,7 @@ function SetlistView({ id }) {
           const p = it.part ? (massParts.value.find((x) => x.id === it.part) || {}).name : null;
           return (
             <button type="button" class="song-row" disabled={!so} onClick={() => so && go('/cantar/' + so.id + '?de=' + de)}>
-              <span class="sr-num">{sl.kind === 'misa' ? (p || '·').slice(0, 1) : k + 1}</span>
+              <span class="sr-num">{songNum(so) || '·'}</span>
               <span class="sr-t"><b>{so ? displayTitle(so) : '(sin canto)'}</b><small>{p || ''}{it.shift && so ? (p ? ' · ' : '') + 'tono ' + (it.shift > 0 ? '+' : '') + it.shift : ''}</small></span>
               {so && <Icon name="next" size={18} class="mi-go" />}
             </button>
@@ -138,8 +138,8 @@ function SetlistEdit({ id }) {
                 <h4><span class="n">{p.n || '·'}</span>{p.name}{p.optional && <Chip>opcional</Chip>}</h4>
                 <p>{info.when}{info.words ? ' · Palabras: ' + info.words : ''}</p>
                 <div class="mass-opts">
-                  {cands.map((c) => <Chip active={it.songId === c.id} onClick={() => setItem(k, { songId: c.id })}>{displayTitle(c)}</Chip>)}
-                  <Chip icon="search" onClick={() => setAdding({ k, part: it.part })}>{so && !cands.includes(so) ? displayTitle(so) : 'Otra…'}</Chip>
+                  {cands.map((c) => <Chip active={it.songId === c.id} onClick={() => setItem(k, { songId: c.id })}>{numTitle(c)}</Chip>)}
+                  <Chip icon="search" onClick={() => setAdding({ k, part: it.part })}>{so && !cands.includes(so) ? numTitle(so) : 'Otra…'}</Chip>
                   {it.songId && <Chip icon="close" onClick={() => setItem(k, { songId: null })}>Sin canto</Chip>}
                 </div>
                 {so && <KeyRow song={so} shift={it.shift || 0} onChange={(v) => setItem(k, { shift: v })} />}
@@ -153,7 +153,7 @@ function SetlistEdit({ id }) {
             const so = songById.value.get(it.songId);
             return (
               <div class="sl-item">
-                <span class="sr-num">{k + 1}</span>
+                <span class="sr-num">{songNum(so) || '·'}</span>
                 <div class="grow"><b>{so ? displayTitle(so) : '¿?'}</b>{so && <KeyRow song={so} shift={it.shift || 0} onChange={(v) => setItem(k, { shift: v })} inline />}</div>
                 <IconBtn icon="up" label="Subir" onClick={() => move(k, -1)} disabled={k === 0} />
                 <IconBtn icon="down" label="Bajar" onClick={() => move(k, 1)} disabled={k === sl.items.length - 1} />

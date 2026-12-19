@@ -127,6 +127,49 @@ export function fixCollisions(root) {
   }
 }
 
+/** un renglón del cancionero = UN renglón en la pantalla (como él los armó para cantarlos cómodos): nunca se parten.
+    La hoja baja su tamaño lo justo para que el renglón más largo no quede a menos del 80 % de los demás, y cada renglón
+    que todavía no entra se achica solo. (La hoja de letras con el dibujo, Paper.jsx, tiene su propio acomodo.) */
+export function fitRows(root, { ratio = 0.8, min = 0.5 } = {}) {
+  if (!root || !root.clientWidth || root.closest('.paper')) return;
+  const lines = [...root.querySelectorAll('.ln-ly')];
+  if (!lines.length) return;
+  root.style.setProperty('--fit', '1');
+  for (const el of lines) { el.style.fontSize = ''; el.classList.remove('wrap-ok'); }
+  root.classList.add('one-row');
+  if (root.classList.contains('with-ch')) fixCollisions(root);
+  const measure = () => {
+    root.classList.add('meas');
+    const out = lines.map((el) => {
+      const r = el.getBoundingClientRect();
+      let right = r.right;
+      for (const b of el.querySelectorAll('.ch')) { const q = b.getBoundingClientRect(); if (q.width) right = Math.max(right, q.right); }
+      return right - r.left;
+    });
+    root.classList.remove('meas');
+    return out;
+  };
+  const avail = lines.map((el) => { const p = el.parentElement, cs = getComputedStyle(p); return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 1; });
+  let need = measure();
+  const worst = Math.min(...need.map((w, k) => avail[k] / Math.max(1, w)));     // < 1: no entra
+  const fit = Math.min(1, worst / ratio);
+  root.style.setProperty('--fit', fit.toFixed(3));
+  const sc = lines.map(() => 1);
+  for (let pass = 0; pass < 3; pass++) {
+    if (pass) { if (root.classList.contains('with-ch')) fixCollisions(root); }
+    need = measure();
+    let changed = false;
+    lines.forEach((el, k) => {
+      if (need[k] <= avail[k]) return;
+      const want = sc[k] * (avail[k] / need[k]) * 0.985;
+      if (want * fit < min) { if (!el.classList.contains('wrap-ok')) { el.classList.add('wrap-ok'); el.style.fontSize = ''; } return; }   // exageradamente largo
+      sc[k] = want; el.style.fontSize = 'calc(var(--ln-fs) * ' + want.toFixed(3) + ')'; changed = true;
+    });
+    if (!changed) break;
+  }
+  if (root.classList.contains('with-ch')) fixCollisions(root);
+}
+
 /**
  * props: model, mode ('chords'|'lyrics'), fmt, cur {block, line, seg}, onLineTap, chordMode ('all'|'near'|'dots'|'none'),
  *        showLabels, autoScroll, scale, compact, title (bool)
@@ -135,13 +178,16 @@ export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMo
   const ref = useRef(null);
   const showChords = mode === 'chords' && chordMode !== 'none';
   useLayoutEffect(() => {
-    if (!showChords) return;
     const el = ref.current;
-    fixCollisions(el);
-    let raf = 0;
-    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fixCollisions(el)); });
+    if (!el) return;
+    const own = !el.closest('.paper');                    // la hoja con el dibujo acomoda sus renglones (Paper.jsx)
+    if (!showChords && !own) return;
+    const run = () => { if (own) fitRows(el); else fixCollisions(el); };
+    run();
+    let raf = 0, w0 = el.clientWidth;
+    const ro = new ResizeObserver(() => { if (own && el.clientWidth === w0) return; w0 = el.clientWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(run); });
     ro.observe(el);
-    document.fonts && document.fonts.ready.then(() => fixCollisions(el));
+    document.fonts && document.fonts.ready.then(run);
     return () => { ro.disconnect(); cancelAnimationFrame(raf); };
   }, [model, fmt, showChords, scale, chordMode]);
   useEffect(() => {

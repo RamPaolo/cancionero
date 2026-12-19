@@ -6,9 +6,11 @@
    y al final Jesús con el cordero y «Sgte canción». Si la canción es corta, entra en la pantalla con Jesús abajo.
    La letra usa también el hueco a la izquierda de la cabeza de Jesús (como en el dibujo: «Sanidad divina,») y rodea
    las notas de la tira sin taparlas (CSS shape-outside con el perfil del dibujo, ver paper-shapes.js).
-   Letra Balsamiq Sans (la de su cancionero en PDF), del mismo tamaño para toda la canción; solo los renglones largos
-   se achican, cada uno por su cuenta y hasta el 85 %; si ni así entran, se parten en dos (y la página se alarga).
-   «(x2)» nunca se separa de la última palabra. Los dibujos no se tocan. */
+   Letra Balsamiq Sans (la de su cancionero en PDF).
+   v7 (pedido del 19 dic): un renglón del cancionero = UN renglón de la pantalla, siempre; nunca se parte. Por eso el
+   tamaño de la canción sale de su renglón más largo (que queda como mínimo al ~80 % de los demás) y cada renglón que
+   no entra se achica lo justo (como «no me importa el camino de la muerte» en su dibujo). Al lado de Jesús solo van
+   renglones que entran ahí casi a su tamaño; si no, Jesús baja. Los dibujos no se tocan. */
 import { useLayoutEffect, useRef, useState, useEffect } from 'preact/hooks';
 import { SongSheet, fixCollisions } from './SongSheet.jsx';
 import { credits, sections, massParts, setting } from '../state/store.js';
@@ -70,7 +72,9 @@ export const PP = {
   GAPJ: 26,        // aire entre la letra y Jesús
   TOP: 72,         // arriba de la letra (la cinta baja hasta ~55)
   FOOTW: 1200, FOOTH: 770,   // imagen de abajo (Jesús con el cordero)
-  MIN: 0.85,       // lo más que se achica un renglón largo; si no entra así, se parte en dos
+  RATIO: 0.8,      // el renglón más largo de la canción queda, como mínimo, a este tamaño respecto a los demás
+  NEXTJ: 0.86,     // al lado de Jesús solo van renglones que no haya que achicar más que esto
+  MIN: 0.5,        // solo un renglón exageradamente largo (que ni a la mitad entra) se parte en dos
 };
 const SH = SHAPES;
 if (typeof window !== 'undefined') window.__ppShapes = { SHAPES, PP };   // para las pruebas
@@ -185,20 +189,21 @@ export function layoutPaper(paper, { chords, scale, fillH }) {
   const setF = (el, h, poly, width) => { el.style.height = Math.max(0, h).toFixed(1) + 'px'; el.style.width = width; el.style.shapeOutside = poly || 'none'; };
   setF(fw, 0, null, '0px'); setF(fj, 0, null, '0px');
   paper.style.setProperty('--sp1', '0px'); paper.style.setProperty('--foot-mt', '0px');
-  // 1) tamaño base de la canción (el mismo para todos sus renglones): grande y parejo. Que el renglón típico entre
-  //    entero y que casi todos (9 de cada 10) entren achicándose a lo más un 14 %; nunca muy chico.
+  // 1) tamaño base de la canción (el mismo para todos sus renglones): lo más grande que deje entrar el renglón más
+  //    largo sin achicarlo a menos del 80 %.
   const lmPx = PP.LM * u, xr = W - PP.RFIX * u;          // caja de la letra (px, desde la izquierda de la hoja)
   const Wc = xr - lmPx;
   const { nat, over } = naturalWidths(sheet, lines, chords);
   const ws = lines.map((el) => nat.get(el) || 0).filter((w) => w > 0).sort((x, y) => x - y);
-  const pct = (q) => ws[Math.min(ws.length - 1, Math.floor(ws.length * q))];
   const O = (typeof window !== 'undefined' && window.__ppOpt) || {};
   let B = chords ? W * 0.052 : W * 0.066;
   // (el ancho útil real es un poco menor que la caja: el relleno de cada bloque y las notas de la tira que sobresalen)
   const Wu = Wc * (O.wu ?? 0.93);
-  if (ws.length) B = Math.min((100 * Wu) / pct(O.qa ?? 0.55), (100 * Wu) / ((O.sb ?? 0.86) * pct(O.qb ?? 0.92)));
-  const bmin = W * (chords ? (O.bminc ?? 0.05) : (O.bmin ?? 0.052)), bmax = chords ? W * 0.064 : W * 0.08;
+  if (ws.length) B = (100 * Wu) / ((O.ratio ?? PP.RATIO) * ws[ws.length - 1]);
+  const bmin = W * 0.036, bmax = chords ? W * 0.064 : W * 0.078;
   B = Math.max(bmin, Math.min(bmax, B));
+  // con la letra agrandada (A+) los renglones cortos crecen, pero no tanto que los largos se vean chiquitos a su lado
+  if ((scale || 1) > 1 && ws.length) B = Math.min(B, Math.max(B / scale, (100 * Wu) / (0.7 * ws[ws.length - 1]) / scale));
   paper.style.setProperty('--fit-px', B.toFixed(2) + 'px');
   const S = B * (scale || 1);                            // tamaño real (con el que eligió la persona)
   // el cuerpo empieza debajo de la banda (la cinta se monta encima de él)
@@ -241,8 +246,8 @@ export function layoutPaper(paper, { chords, scale, fillH }) {
     setF(fw, Hs, wavePoly(top0 + sp1, Hs), wExtra.toFixed(1) + 'px');
     setF(fj, Hj, jesusPoly(top0 + sp1 + Hs, Hj), Hj > 0 ? Wc.toFixed(1) + 'px' : '0px');
   };
-  // renglones largos: cada uno se achica lo justo (hasta el 85 %); si no alcanza, se parte en dos. Se miden todos
-  // primero y luego se cambian (una sola vuelta de medidas)
+  // renglones largos: cada uno se achica lo justo para entrar en UN renglón. Se miden todos primero y luego se cambian
+  // (una sola vuelta de medidas)
   const fitLines = () => {
     const pr = paper.getBoundingClientRect(), bodyTop = body.getBoundingClientRect().top;
     const jTop = top0 + sp1 + Hs;
@@ -259,19 +264,15 @@ export function layoutPaper(paper, { chords, scale, fillH }) {
       const y0 = r.top - bodyTop, y1 = y0 + pt + lh;
       // el renglón ocupa su caja (sin el relleno del bloque); a la derecha lo limitan la tira y Jesús
       let x1 = Math.min(right, W - (waveMax(y0 / u, y1 / u) + PP.GAPW) * u);
-      if (Hj > 0 && y1 > jTop + 2) {
-        // si va al lado de Jesús, se mira todo lo que podría ocupar (hasta 3 renglones)
-        const yy1 = Math.max(y1, Math.min(y0 + pt + lh * 3, y0 + r.height));
-        x1 = Math.min(x1, jesusMin((y0 - jTop) / u, (yy1 - jTop) / u) * u - PP.GAPJ * u);
-      }
-      const avail = x1 - left - 3;
       const need = (w100 * S) / 100;
+      const availW = x1 - left - 3, sc0 = need > availW ? (availW / need) * 0.99 : 1;     // sin contar a Jesús
+      if (Hj > 0 && y1 > jTop + 2) x1 = Math.min(x1, jesusMin((y0 - jTop) / u, (y1 + 3 - jTop) / u) * u - PP.GAPJ * u);
+      const avail = x1 - left - 3;
       let sc = 1, mw = 0, nn = 1;
       if (need > avail) {
-        if (need * PP.MIN <= avail) sc = Math.max(PP.MIN, (avail / need) * 0.99);
+        if (need * PP.MIN <= avail) sc = (avail / need) * 0.985;
         else {
-          // no entra ni achicado: se parte en renglones parejos (el navegador no los empareja cuando hay dibujos al lado).
-          // Si a tamaño normal quedaría en 3 o más pedazos, se achica un poco para que sean menos.
+          // exageradamente largo: se parte en renglones parejos (el navegador no los empareja cuando hay dibujos al lado)
           const n1 = Math.ceil(need / (avail * 0.97)), n2 = Math.ceil((need * PP.MIN) / (avail * 0.97));
           const n = n1 >= 3 && n2 < n1 ? n2 : n1;
           if (n < n1) sc = PP.MIN;
@@ -279,6 +280,7 @@ export function layoutPaper(paper, { chords, scale, fillH }) {
           nn = n;
         }
       }
+      el.__sc = sc / sc0;                                  // cuánto se achica por tener a Jesús al lado
       out.push({ sc, mw, avail, need, n: nn, oh: over.get(el) || 0 });
     }
     lines.forEach((el, k) => {
@@ -291,7 +293,23 @@ export function layoutPaper(paper, { chords, scale, fillH }) {
       if (window.__ppOpt) el.dataset.r = (o.need / o.avail).toFixed(2);
     });
     if (chords) fixCollisions(sheet);
-    // los renglones partidos: si quedaron en más pedazos de lo pensado (acordes anchos encima), un poco más de ancho
+    // comprobación: si alguno igual quedó en dos (acordes anchos encima, o la forma del dibujo justo ahí), se achica de
+    // a poquito hasta que entra en uno solo
+    for (let pass = 0; pass < 14; pass++) {
+      let changed = false;
+      lines.forEach((el, k) => {
+        const o = out[k];
+        if (!o || o.mw || o.sc < PP.MIN) return;
+        const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || 1, pt = parseFloat(cs.paddingTop) || 0;
+        if (el.getBoundingClientRect().height - pt <= lh * 1.5) return;
+        o.sc *= 0.965; el.__sc *= 0.965;
+        el.style.fontSize = o.sc.toFixed(3) + 'em';
+        changed = true;
+      });
+      if (!changed) break;
+      if (chords) fixCollisions(sheet);
+    }
+    // los exageradamente largos, partidos: si quedaron en más pedazos de lo pensado, un poco más de ancho
     for (let pass = 0; pass < 3; pass++) {
       let changed = false;
       lines.forEach((el, k) => {
@@ -310,14 +328,14 @@ export function layoutPaper(paper, { chords, scale, fillH }) {
       if (chords) fixCollisions(sheet);
     }
   };
-  // ¿algún renglón al lado de Jesús quedó partido en tres o más pedacitos? (se ve feo: mejor menos renglones ahí)
+  // ¿algún renglón al lado de Jesús quedó partido o muy chico? (entonces mejor menos renglones ahí)
   const choppy = (fromTop) => {
     const st = sheet.getBoundingClientRect().top;
     for (const el of lines) {
       const r = el.getBoundingClientRect();
       if (r.bottom - st < fromTop + 2) continue;
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || r.height;
-      if (r.height > lh * 2.4) return true;
+      const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || r.height, pt = parseFloat(cs.paddingTop) || 0;
+      if (r.height - pt > lh * 1.5 || el.__sc < PP.NEXTJ) return true;
     }
     return false;
   };
@@ -348,16 +366,19 @@ export function layoutPaper(paper, { chords, scale, fillH }) {
     if (L - Hs <= Hj + 1 && !choppy(Hs)) best = k; else break;
     if (rowTop(rows[k]) < 1) break;
   }
-  if (best >= 0) {
-    Hs = Math.max(0, rowTop(rows[best]) - 2); Hj = free; footMt = -Hj;
-    apply(); fitLines(); apply();
-    // por si al achicar cambió algo: que nunca quede letra debajo de Jesús
+  // se comprueba desde cero (con la letra acomodada sin Jesús) que esos renglones entran a su lado enteros y casi a su
+  // tamaño; si no, un renglón menos al lado, hasta que quede bien
+  const plain = () => { Hj = 0; footMt = 0; Hs = sheetH(); apply(); fitLines(); Hs = sheetH(); apply(); };
+  let okJ = false;
+  for (let k = best; k >= 0 && k < rows.length; k++) {
+    if (rows[k].offsetParent === null) continue;
+    plain();
+    Hs = Math.max(0, rowTop(rows[k]) - 2); Hj = free; footMt = -Hj;
+    apply(); fitLines(); apply(); fitLines(); apply();
     L = sheetH();
-    if (L - Hs > Hj + 1) { Hs = L; Hj = 0; footMt = 0; apply(); }
-  } else {
-    // ni el último renglón cabe al lado: Jesús va justo después de la letra
-    Hj = 0; footMt = 0; apply(); fitLines(); Hs = sheetH(); apply();
+    if (L - Hs <= Hj + 1 && !choppy(Hs)) { okJ = true; break; }
   }
+  if (!okJ) { plain(); }              // ni el último renglón cabe bien al lado: Jesús va justo después de la letra
   return { B, S, Hs, Hj, sp1, footMt, kind: 'C' };
 }
 

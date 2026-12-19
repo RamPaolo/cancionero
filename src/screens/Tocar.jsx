@@ -6,7 +6,7 @@ import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Sheet, MenuItem, Empty, Switch, Field, Stepper, useConfirm, Spinner } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
-import { songs, songById, modelOf, displayTitle, setting, setSetting, settings, setlists, massParts, credits, notify, sections, saveSetlist, prefOf, setPref, findSet, isAdmin } from '../state/store.js';
+import { songs, songById, modelOf, displayTitle, numTitle, songNum, songRef, setting, setSetting, settings, setlists, massParts, credits, notify, sections, saveSetlist, prefOf, setPref, findSet, isAdmin } from '../state/store.js';
 import { live, peersCount, startLeading, leadState, leadSong, leadSet, stopLeading } from '../sync/room.js';
 import { KeyControl } from './shared.jsx';
 import { useSongSearch, SongRow } from './Cantar.jsx';
@@ -358,8 +358,8 @@ export function Tocar({ setId, share: shareStart }) {
     : st.voz ? (st.status === 'unsure' ? 'Voces solas: esperando más palabras…' : 'Voces solas: escuchando la letra…')
     : st.status === 'unsure' ? 'Dudando…' : st.status === 'waiting' ? 'Espera (silencio)' : st.status === 'end' ? 'Terminó' : 'Buscando la canción…';
   return (
-    <Page env="vivo" class={'play' + (sharing ? ' is-live' : '')} title={song ? displayTitle(song) : set.name}
-      sub={song ? [set.items.length > 1 ? (idx + 1) + ' de ' + set.items.length : null, partName(item.part) || null, curBlock ? curBlock.name : null].filter(Boolean).join(' · ') : 'Elige una canción'}
+    <Page env="vivo" class={'play' + (sharing ? ' is-live' : '')} title={song ? numTitle(song) : set.name}
+      sub={song ? [partName(item.part) || songRef(song) || null, curBlock ? curBlock.name : null].filter(Boolean).join(' · ') : 'Elige una canción'}
       onBack={exit}
       actions={<>
         {m && m.hasChords && <button type="button" class="key-pill" onClick={() => setSheet('tono')} aria-label="Cambiar el tono">{fmt(m.key ? keyTok(m) : '') || 'Tono'}</button>}
@@ -369,14 +369,14 @@ export function Tocar({ setId, share: shareStart }) {
       </>}>
       {sug && (
         <div class="suggest mb">
-          <span>¿Están tocando «{displayTitle(sug)}»?</span>
+          <span>¿Están tocando «{numTitle(sug)}»?</span>
           <Btn kind="dark" size="sm" onClick={() => { if (st.suggest.tr) setShiftMap((mp) => ({ ...mp, [sug.id]: st.suggest.tr })); pickSong(sug); }}>Sí</Btn>
         </div>
       )}
       {!sug && st && st.options && (
         <div class="suggest mb">
           <span>¿Cuál están tocando?</span>
-          {st.options.map((o) => { const so = songById.value.get(o.id); return so && <Btn kind="dark" size="sm" onClick={() => { if (o.tr) setShiftMap((mp) => ({ ...mp, [so.id]: o.tr })); pickSong(so); }}>{displayTitle(so)}</Btn>; })}
+          {st.options.map((o) => { const so = songById.value.get(o.id); return so && <Btn kind="dark" size="sm" onClick={() => { if (o.tr) setShiftMap((mp) => ({ ...mp, [so.id]: o.tr })); pickSong(so); }}>{numTitle(so)}</Btn>; })}
         </div>
       )}
       {song && m ? (
@@ -385,7 +385,7 @@ export function Tocar({ setId, share: shareStart }) {
           {song.author && <p class="play-author">{song.author}</p>}
           <SongSheet model={m} mode="chords" fmt={fmt} cur={pos && (listening || sharing || (auto && timed)) ? { block: pos.block, line: pos.line, seg: pos.seg } : null} scale={scale} chordMode={setting('playChords') || 'all'} />
           <div class="play-end">
-            {nextItem ? <Btn kind="primary" size="lg" onClick={nextSong}>Sigue: {displayTitle(nextItem)} <Icon name="next" /></Btn>
+            {nextItem ? <Btn kind="primary" size="lg" onClick={nextSong}>Sigue: {numTitle(nextItem)} <Icon name="next" /></Btn>
               : <p class="muted small">Fin del repertorio · <button type="button" class="linkish" onClick={() => setSheet('buscar')}>Agregar otra canción</button></p>}
           </div>
         </div>
@@ -406,7 +406,7 @@ export function Tocar({ setId, share: shareStart }) {
           <IconBtn icon={listening ? 'mic' : 'micOff'} label={listening ? 'Dejar de escuchar' : 'Escuchar (la app sigue la canción)'} active={listening} onClick={() => setListening(!listening)} />
           <button type="button" class={'play-next' + (atEnd && nextItem ? ' glow' : '')} onClick={nextSong} disabled={!nextItem} aria-label="Canción siguiente">
             <small>{nextItem ? 'Sigue' : 'Fin'}</small>
-            <b>{nextItem ? displayTitle(nextItem) : '—'}</b>
+            <b>{nextItem ? numTitle(nextItem) : '—'}</b>
             <Icon name="next" size={18} />
           </button>
         </div>
@@ -422,7 +422,7 @@ export function Tocar({ setId, share: shareStart }) {
             const so = songById.value.get(it.songId);
             return (
               <button type="button" class={'song-row' + (k === idx ? ' cur' : '')} onClick={() => { setSheet(null); choose(k); }}>
-                <span class="sr-num">{k + 1}</span>
+                <span class="sr-num">{songNum(so) || '·'}</span>
                 <span class="sr-t"><b>{so ? displayTitle(so) : '¿?'}</b><small>{partName(it.part) || (k === idx ? 'Ahora' : k < idx ? 'Ya se cantó' : '')}</small></span>
               </button>
             );

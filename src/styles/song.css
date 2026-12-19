@@ -1,8 +1,12 @@
 /* Hoja de canción para quien toca: compacta, alineada a la izquierda, acordes en azul sobre su sílaba */
-.song-sheet { --sheet-scale: 1; font-family: var(--f-song); font-weight: 400; color: var(--ink); text-align: left; }
+.song-sheet { --sheet-scale: 1; --fit: 1; font-family: var(--f-song); font-weight: 400; color: var(--ink); text-align: left; }
 .song-sheet .blk { margin: 0 0 .7em; padding: .12em .35em; border-radius: 8px; transition: background .25s ease, opacity .25s ease; }
-.song-sheet .ln { font-size: calc(1.0625rem * var(--sheet-scale)); line-height: 1.38; padding: .02em .25em; border-radius: 6px; overflow-wrap: anywhere; }
-.mode-lyrics .ln-ly { font-size: calc(1.125rem * var(--sheet-scale)); line-height: 1.42; }
+.song-sheet .ln { --ln-fs: calc(1.0625rem * var(--sheet-scale) * var(--fit)); font-size: var(--ln-fs); line-height: 1.38; padding: .02em .25em; border-radius: 6px; overflow-wrap: anywhere; }
+.mode-lyrics .ln-ly { --ln-fs: calc(1.125rem * var(--sheet-scale) * var(--fit)); line-height: 1.42; }
+/* un renglón del cancionero = un renglón en la pantalla (SongSheet.fitRows) */
+.song-sheet.one-row .ln-ly:not(.wrap-ok), .song-sheet.one-row .ln-ly:not(.wrap-ok) .sg { white-space: pre; overflow-wrap: normal; }
+.song-sheet.meas .ln-ly { width: max-content; white-space: pre; }
+.song-sheet.meas .ln-ly .sg { white-space: pre; }
 .song-sheet.with-ch .ln-ch { line-height: 2.25; padding-top: .3em; }
 .song-sheet.with-ch .ln-ch.noch { line-height: 1.45; padding-top: 0; }
 .sg { position: relative; white-space: pre-wrap; }

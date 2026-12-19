@@ -12,7 +12,7 @@ import { Page, IconBtn, Seg, Btn, Sheet, MenuItem, Chip, Empty, Switch, Stepper,
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
 import { InstrumentVisual, ChordBig, shapeTok, soundingTok } from '../ui/InstrumentDock.jsx';
 import { PianoKeys } from '../ui/instruments.jsx';
-import { songs, songById, modelOf, displayTitle, setting, setSetting, settings, progressOf, updateProgress, favorites, prefOf, setPref, notify, credits } from '../state/store.js';
+import { songs, songById, modelOf, displayTitle, numTitle, setting, setSetting, settings, progressOf, updateProgress, favorites, prefOf, setPref, notify, credits } from '../state/store.js';
 import { InstrumentPicker, NotationPicker, KeyControl, INSTR_LIST } from './shared.jsx';
 import { useSongSearch, SongRow } from './Cantar.jsx';
 import { practiceSteps, stepAtLine, stepAtPos } from '../engine/steps.js';
@@ -351,7 +351,7 @@ export function PracticeSong({ id }) {
   const modeHint = mode === 'esperar' ? (input === 'midi' ? 'Toca el acorde: la canción avanza cuando suena bien.' : 'Toca el acorde cerca del celular: avanza cuando lo oye bien.')
     : mode === 'seguir' ? 'Toca normal: la app te sigue y marca dónde vas.' : mode === 'ritmo' ? 'Con metrónomo: los acordes cambian solos al tempo.' : 'Toca un renglón o usa las flechas.';
   return (
-    <Page env="practicar" class="practice" title={displayTitle(s)} sub={'Practicar · ' + (INSTR_LIST.find((x) => x.v === inst) || {}).label} backTo="/practicar"
+    <Page env="practicar" class="practice" title={numTitle(s)} sub={'Practicar · ' + (INSTR_LIST.find((x) => x.v === inst) || {}).label} backTo="/practicar"
       actions={<>
         <IconBtn icon="sliders" label="Opciones" onClick={() => setOpts(true)} />
       </>}>

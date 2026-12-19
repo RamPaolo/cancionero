@@ -4,7 +4,7 @@ import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Btn, Chip, IconBtn } from '../ui/kit.jsx';
 import { Flame } from '../ui/art.jsx';
-import { credits, visibleSets, songById, displayTitle, recent, isAdmin, pendingInbox, book, setting, myProps } from '../state/store.js';
+import { credits, visibleSets, songById, displayTitle, numTitle, recent, isAdmin, pendingInbox, book, setting, myProps } from '../state/store.js';
 import { NameCard } from './Grupo.jsx';
 import { season } from '../lib/liturgy.js';
 import { todayISO, fmtDate } from '../lib/util.js';
@@ -61,7 +61,7 @@ export function Home() {
             <div class="today-t">
               <small>{next.date === today ? 'Hoy' : fmtDate(next.date + 'T12:00')}</small>
               <b>{next.name}</b>
-              <em>{next.items.map((it) => { const so = songById.value.get(it.songId); return so ? displayTitle(so) : ''; }).filter(Boolean).slice(0, 4).join(' · ')}</em>
+              <em>{next.items.map((it) => { const so = songById.value.get(it.songId); return so ? numTitle(so) : ''; }).filter(Boolean).slice(0, 4).join(' · ')}</em>
             </div>
             <div class="today-a">
               <Btn kind="primary" size="sm" icon="play" class="env-vivo" onClick={() => go('/tocar/' + next.id)}>Tocar</Btn>

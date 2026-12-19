@@ -1,0 +1,317 @@
+/* El SEGUIDOR: en qué renglón va el que canta, juntando a la vez todo lo que se oye, como lo haría alguien que conoce
+   las canciones y sigue el cancionero con el dedo:
+   - el ORDEN: una canción se canta de corrido; después de un renglón viene el siguiente (o su repetición «(x2)»). Volver
+     atrás o saltarse partes pasa, pero hace falta oírlo claro para creerlo;
+   - el COMPÁS: cuánto dura cada renglón (se aprende mientras cantan, y queda guardado para la próxima vez);
+   - los ACORDES de la guitarra o el piano (acordes.js), cada uno en su sílaba;
+   - la LETRA: los sonidos que va entendiendo el oído de la voz (voz.js), aunque la guitarra tape la mitad.
+   Cada canción es una fila de casilleros (un sonido de la letra cada uno, con el acorde que le toca). Cada 40 ms se
+   calcula qué tan probable es estar en cada casillero: lo que había antes, avanzado un poquito, por lo que se oyó ahora.
+   No decide de a pedazos: todas las pistas empujan la misma cuenta, y por eso no salta de una estrofa a otra cuando una
+   sola pista se equivoca.
+   Mismo resultado que el oído anterior: {song: {id, tr}, pos: {block, line, seg, oi}, status, conf, fit, suggest}. */
+import { textPhones } from './fonemas.js';
+import { chordOf, mod12 } from '../lib/music.js';
+import { lineText, lineRepeat } from '../lib/song.js';
+import { Moldes } from './acordes.js';
+
+export const HZ = 25, DT = 1 / HZ;
+const NPH = 36;
+
+/** la letra de un renglón tal como se canta, con las mismas posiciones (sin «(x2)», «Mujeres:» ni números) */
+export function sungText(l) {
+  return lineText(l)
+    .replace(/\(\s*[xX]\s*\d+\s*\)/g, (m) => ' '.repeat(m.length)).replace(/\b[xX]\s?\d\b/g, (m) => ' '.repeat(m.length))
+    .replace(/^\s*(?:mujeres|hombres|todos|solista|coro)\s*:/i, (m) => ' '.repeat(m.length)).replace(/[0-9]/g, ' ');
+}
+
+/** los renglones en el orden en que se cantan: [{line, block, oi, pass}] (con «(x2)» y «DE NUEVO …» desplegados) */
+export function sungLines(model) {
+  const out = [];
+  model.order.forEach((bid, oi) => {
+    const b = model.blocks[bid];
+    if (!b) return;
+    let grp = [];
+    const put = (li, pass) => out.push({ line: li, block: bid, oi, pass });
+    for (const li of b.lines) {
+      const l = model.lines[li];
+      if (!l.segs) continue;
+      grp.push(li);
+      const rep = l.type === 'instr' ? 1 : lineRepeat(l);
+      if (rep > 1) { for (let r = 0; r < rep; r++) for (const g of grp) put(g, r); grp = []; }
+    }
+    for (const g of grp) put(g, 0);
+  });
+  return out;
+}
+
+/* ---------- una canción desplegada en casilleros ---------- */
+export class Camino {
+  constructor(id, model, tr, moldes, durs) {
+    this.id = id; this.tr = tr; this.model = model;
+    const ph = [], ch = [], ch2 = [], k = [], seg = [], kind = [];      // kind: 0 sonido, 1 descanso, 2 acorde solo, 3 libre
+    const inst = [];
+    let cur = -1;
+    const push = (p, c, i, s, kd) => { ph.push(p); ch.push(c); ch2.push(-1); k.push(i); seg.push(s); kind.push(kd); };
+    const seq = sungLines(model);
+    push(0, -1, 0, -1, 3);                                              // antes de empezar (intro, afinar…)
+    for (const s of seq) {
+      const l = model.lines[s.line], a = ph.length, K = inst.length;
+      const marks = []; let pos = 0;
+      l.segs.forEach((g, si) => { if (g.c != null && chordOf(g.c)) marks.push({ i: pos, c: moldes.tok(g.c, tr), seg: si }); pos += g.t.length; });
+      const P = l.type === 'instr' ? [] : textPhones(sungText(l));
+      let ci = 0, cs = -1;
+      for (const x of P) { while (ci < marks.length && marks[ci].i <= x.i) { cur = marks[ci].c; cs = marks[ci].seg; ci++; } push(x.p, cur, K, cs, 0); }
+      const np = ph.length - a;
+      if (!np && !marks.length) continue;
+      if (!np) { for (const m of marks) { cur = m.c; push(0, cur, K, m.seg, 2); } }
+      else {
+        const r0 = ph.length; push(0, cur, K, cs, 1);
+        for (; ci < marks.length; ci++) { cur = marks[ci].c; if (ph.length - r0 < 3) push(0, cur, K, marks[ci].seg, 1); }      // acordes después de la última sílaba
+      }
+      inst.push({ ...s, a, b: ph.length, np, rest: a + np, instr: !np, first: a });
+    }
+    push(0, -1, Math.max(0, inst.length - 1), -1, 3);                   // terminó
+    const n = ph.length;
+    this.n = n; this.inst = inst; this.ph = Uint8Array.from(ph); this.ch = Int16Array.from(ch); this.ch2 = Int16Array.from(ch2);
+    this.k = Uint16Array.from(k); this.seg = Int16Array.from(seg); this.kind = Uint8Array.from(kind);
+    const f = ch.find((c) => c >= 0); for (let i = 1; i < n - 1; i++) if (this.ch[i] < 0) this.ch[i] = f == null ? -1 : f;
+    this.hasChords = f != null;
+    // en el descanso ya puede sonar el primer acorde del renglón que sigue
+    inst.forEach((x, q) => { const nx = inst[q + 1]; for (let i = x.rest; i < x.b; i++) this.ch2[i] = nx ? this.ch[nx.a] : -1; });
+    // cuánto dura cada renglón (desde que empieza hasta que empieza el que sigue)
+    this.D0 = inst.map((x) => (durs && durs[x.line]) || (x.instr ? 2.2 * (x.b - x.a) : Math.min(7, 2.7 + 0.1 * x.np)));
+    this.known = !!durs;
+    this.D = this.D0.slice(); this.obs = inst.map(() => 0);
+    this.lam = new Float32Array(n); this.rates();
+    // a dónde se puede saltar: comienzos de parte (más los coros) y, menos, cualquier renglón
+    const w = inst.map((x, q) => { const st = !q || inst[q - 1].oi !== x.oi; return (st ? (model.blocks[x.block].kind === 'coro' ? 4 : 3) : 1); });
+    const sw = w.reduce((x, y) => x + y, 0) || 1; this.jw = Float32Array.from(w, (x) => x / sw);
+    this.blk0 = inst.map((x, q) => { let j = q; while (j > 0 && inst[j - 1].oi === x.oi) j--; return j; });
+    // el comienzo de la vuelta («(x2)»): para repetir una vez más
+    this.grp0 = inst.map((x, q) => { let j = q; while (j > 0 && inst[j - 1].oi === x.oi && inst[j - 1].pass === x.pass && inst[j - 1].line < inst[j].line) j--; return j; });
+  }
+  /** probabilidad de pasar al casillero siguiente en cada cuadro, según lo que dura cada renglón */
+  rates() {
+    const { inst, lam, D } = this, FV = 0.8;
+    lam[0] = 1 / (2.5 * HZ); lam[this.n - 1] = 0;
+    inst.forEach((x, q) => {
+      const d = D[q];
+      if (x.instr) { for (let i = x.a; i < x.b; i++) lam[i] = Math.min(0.6, (x.b - x.a) / (d * HZ)); return; }
+      const v = Math.min(0.8, x.np / (FV * d * HZ)), nr = x.b - x.rest;
+      for (let i = x.a; i < x.rest; i++) lam[i] = v;
+      for (let i = x.rest; i < x.b; i++) lam[i] = Math.min(0.5, nr / (Math.max(0.35, (1 - FV) * d) * HZ));
+    });
+  }
+  /** se supo cuánto duró un renglón: ajusta los demás (los iguales, igual; el resto, en proporción o al mismo compás) */
+  learn(q, d) {
+    const { inst, D, D0, obs } = this;
+    if (!(d > 0.7 && d < 14)) return;
+    obs[q] = obs[q] ? 0.5 * (obs[q] + d) : d;
+    const seen = []; obs.forEach((o, i) => { if (o) seen.push([o, D0[i], i]); });
+    const med = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
+    const r = med(seen.map(([o, b]) => o / b)), P = med(seen.map(([o]) => o));
+    const steady = seen.length >= 2 && seen.filter(([o]) => Math.abs(o / P - 1) < 0.12 || Math.abs(o / P - 0.5) < 0.07 || Math.abs(o / P - 2) < 0.25).length >= 0.75 * seen.length;
+    for (let i = 0; i < D.length; i++) {
+      if (obs[i]) { D[i] = obs[i]; continue; }
+      const same = seen.filter(([, , j]) => inst[j].line === inst[i].line);
+      if (same.length) { D[i] = med(same.map(([o]) => o)); continue; }
+      let d1 = D0[i] * (this.known ? r : Math.pow(r, 0.85));
+      // en casi todas las canciones los renglones duran lo mismo, la mitad o el doble
+      if (steady && !this.known) { const c = [P / 2, P, 2 * P].sort((x, y) => Math.abs(Math.log(x / d1)) - Math.abs(Math.log(y / d1)))[0]; if (Math.abs(Math.log(c / d1)) < 0.45) d1 = 0.75 * c + 0.25 * d1; }
+      D[i] = d1;
+    }
+    this.rates();
+  }
+}
+
+const DEF = {
+  V: [0.72, 1, 1.4],      // más lento, normal, más rápido que lo esperado
+  wC: 0.14,               // peso de los acordes en cada cuadro (25 por segundo)
+  beta: 9, neutral: 0.42, floorC: 0.02,
+  det: 0.5, detMin: 0.12, detMax: 0.85,         // qué parte de los sonidos entiende el oído de la voz (se va midiendo)
+  nu: 0.05,               // un sonido que no es de la letra
+  wP: 1,                  // peso de la letra
+  skip: 0.06,
+  pRep: 0.003, pGrp: 0.004, pJump: 0.004, lost: 2e-5,
+  endOut: 1 / (1.2 * HZ), pNext: 0.8,           // al terminar una canción: a la que sigue en el repertorio (o en el popurrí)
+  stray: 2e-7,                                  // empezar otra del repertorio sin terminar esta (hay que oírla muy claro)
+  jumpP: 0.72, jumpHold: 0.7,                   // para saltar de renglón fuera de orden: seguridad y tiempo sostenido
+  ahead: 5,                                     // cuadros que se adelanta la pantalla (lo que tarda en llegar el sonido)
+  toNext: 0.55,           // del último sonido directo al renglón que sigue (sin descanso)
+  inter: 0.02,
+  maxAhead: 24,
+};
+
+/* ---------- el seguidor ---------- */
+export class Seguidor {
+  /** library: [{id, model}], setlist: [ids], medleys: {id: la que sigue en el popurrí}, shifts: {id: tono}, durs: {id: {renglón: segundos}} (lo aprendido) */
+  constructor({ library = [], setlist = [], medleys = {}, shifts = {}, durs = {}, opts = {} } = {}) {
+    this.o = { ...DEF, ...opts };
+    this.moldes = new Moldes();
+    this.lib = new Map(library.map((s) => [s.id, s]));
+    this.setlist = setlist.slice(); this.medleys = medleys; this.shifts = { ...shifts }; this.durs = durs;
+    this.by = new Map(); this.songs = []; this.cur = null; this.locked = false;
+    this.t = 0; this.det = this.o.det; this.hear = 0; this.want = 0;
+    this.shown = null; this.jump = null; this.sil = 0; this.fitA = 0; this.other = null; this.heard = [];
+    if (!this.setlist.length) this.free();
+  }
+  song(id, tr = null) {
+    const t = tr == null ? this.shifts[id] || 0 : tr, key = id + '|' + t;
+    let s = this.by.get(key);
+    if (!s) {
+      const l = this.lib.get(id);
+      if (!l || !l.model) return null;
+      const c = new Camino(id, l.model, t, this.moldes, this.durs[id]);
+      if (!c.inst.length) return null;
+      const N = c.n * this.o.V.length;
+      s = { c, id, tr: t, a: new Float64Array(N), b: new Float64Array(N), m: new Float64Array(c.inst.length), mass: 0, E: 0 };
+      this.by.set(key, s);
+    }
+    return s;
+  }
+  /** pone la creencia de una canción en su comienzo (o en un renglón) con un peso total */
+  seed(s, w, q = null, spread = 0.25) {
+    const { c, a } = s, V = this.o.V, W = V.length === 3 ? [0.25, 0.5, 0.25] : V.map(() => 1 / V.length);
+    const put = (i, p) => { for (let v = 0; v < V.length; v++) a[v * c.n + i] += p * W[v]; };
+    if (q != null) { put(c.inst[q].a, w * 0.97); for (let j = 0; j < c.inst.length; j++) put(c.inst[j].a, w * 0.03 * c.jw[j]); return; }
+    put(0, w * (1 - spread) * 0.75); put(c.inst[0].a, w * (1 - spread) * 0.25);
+    for (let j = 0; j < c.inst.length; j++) put(c.inst[j].a, w * spread * c.jw[j]);
+  }
+  /** todavía nadie eligió canción: cualquiera puede empezar */
+  free() {
+    this.cur = null; this.shown = null; this.songs = [];
+    const ids = this.setlist.length ? [...new Set([...this.setlist, ...this.lib.keys()])] : [...this.lib.keys()];
+    for (const id of ids) { const s = this.song(id); if (s) { s.a.fill(0); this.seed(s, this.setlist.includes(id) ? 6 : 1, null, 0.35); this.songs.push(s); } }
+    this.norm();
+  }
+  norm() { let t = 0; for (const s of this.songs) for (const x of s.a) t += x; if (t > 0) for (const s of this.songs) { s.mass = 0; for (let i = 0; i < s.a.length; i++) { s.a[i] /= t; s.mass += s.a[i]; } } }
+  setSetlist(ids) {
+    this.setlist = ids.slice();
+    if (this.cur) for (const id of ids) { const s = this.song(id); if (s && !this.songs.some((x) => x.id === id)) { s.a.fill(0); this.songs.push(s); } }
+  }
+  lock(v) { this.locked = !!v; }
+  /** quien dirige eligió la canción (y el tono) */
+  setCurrent(id, tr = 0, pos) {
+    this.shifts[id] = tr;
+    const s = this.song(id, tr);
+    if (!s) return false;
+    for (const x of this.by.values()) { x.a.fill(0); x.E = 0; }
+    this.cur = s; this.shown = null; this.jump = null; this.learnT = null;
+    this.songs = [s];
+    for (const o of new Set([...this.setlist, this.medleys[id]])) { if (o && o !== id) { const x = this.song(o); if (x) { x.mass = 0; this.songs.push(x); } } }
+    if (pos && pos.line != null) this.anchor(pos.block, pos.line, pos.oi); else this.seed(s, 1);
+    this.norm();
+    return true;
+  }
+  /** «vamos aquí» */
+  anchor(block, line, oi) {
+    const s = this.cur;
+    if (!s) return;
+    const I = s.c.inst; let q = I.findIndex((x) => x.line === line && (oi == null || x.oi === oi));
+    if (q < 0) q = I.findIndex((x) => x.line === line);
+    if (q < 0) q = I.findIndex((x) => x.block === block && x.line >= line);
+    if (q < 0) return;
+    for (const x of this.songs) x.a.fill(0);
+    this.seed(s, 1, q); this.norm(); this.shown = { s, q, at: this.t }; this.jump = null; this.learnT = null;
+  }
+  /** de la canción que terminó, ¿cuál sigue? [{s, p}] */
+  nexts(s) {
+    const out = [], i = this.setlist.indexOf(s.id), nx = i >= 0 ? this.setlist[i + 1] : null, md = this.medleys[s.id], N = this.songs.length - 1;
+    for (const x of this.songs) {
+      if (x === s) { out.push([x, 0.02]); continue; }
+      out.push([x, x.id === nx ? this.o.pNext : x.id === md && nx == null ? this.o.pNext : 0.18 / Math.max(1, N)]);
+    }
+    return out;
+  }
+  /** un cuadro (40 ms): P = probabilidades de los 36 sonidos (o null), C = parecido de cada acorde (o null), silencio.
+      work: [[canción, a, b]…] (por defecto, la creencia de verdad; para adelantarse se usa una copia) */
+  step(P, C, quiet, songs = this.songs, flow = true) {
+    const o = this.o, V = o.V, NV = V.length;
+    const adv = this.adv || (this.adv = new Float64Array(NPH)), stay = this.stay || (this.stay = new Float64Array(NPH));
+    if (P) {
+      const pb = P[0], kap = 1 - this.det, nb = 1 - pb, dt = this.det;
+      for (let z = 1; z < NPH; z++) { const p = P[z], r = o.nu * Math.max(0, nb - p); adv[z] = dt * p + kap * pb + r; stay[z] = pb + p + r; }
+      stay[0] = pb + o.nu * nb; adv[0] = stay[0];
+      if (o.wP !== 1) for (let z = 0; z < NPH; z++) { adv[z] = Math.pow(adv[z], o.wP); stay[z] = Math.pow(stay[z], o.wP); }
+    } else { adv.fill(1); stay.fill(1); }
+    let Lc = null, neu = 1;
+    if (C) {
+      const m = this.moldes.T.length; if (!this.Lc || this.Lc.length < m) this.Lc = new Float64Array(m + 32); Lc = this.Lc;
+      for (let i = 0; i < m; i++) Lc[i] = Math.pow(Math.max(o.floorC, Math.exp(o.beta * C[i])), o.wC);
+      neu = Math.pow(o.neutral, o.wC);
+    }
+    let tot = 0; const outs = [];
+    for (const s of songs) {
+      const { c, a, b } = s, { n, ph, ch, ch2, lam, kind, inst, k } = c;
+      if (!(s.mass > 1e-12)) { s.sum = 0; if (s.live) { b.fill(0); a.fill(0); s.live = false; } continue; }
+      s.live = true; b.fill(0);
+      const K = inst.length; let J = 0, mass = 0, end = 0;
+      for (let v = 0; v < NV; v++) {
+        const of = v * n, rv = V[v];
+        for (let i = 0; i < n; i++) {
+          const x = a[of + i];
+          if (x < 1e-14) continue;
+          mass += x;
+          if (i === n - 1) { const y = flow ? x * o.endOut : 0; b[of + i] += (x - y) * stay[0]; end += y; continue; }
+          const kd = kind[i];
+          let l = lam[i] * rv; if (l > 0.9) l = 0.9; if (quiet) l *= 0.2;
+          b[of + i] += x * (1 - l) * stay[ph[i]];
+          const y = x * l;
+          if (i === 0) { const f = inst[0].a; b[of + f] += y * adv[ph[f]]; continue; }
+          const q = k[i], I = inst[q];
+          if (i + 1 < I.b) {
+            if (i + 1 === I.rest && q + 1 < K) {                         // último sonido: al descanso o directo al que sigue
+              b[of + i + 1] += y * (1 - o.toNext) * stay[0];
+              const f = inst[q + 1].a; b[of + f] += y * o.toNext * adv[ph[f]];
+            } else if (kd === 1 && q + 1 < K) {
+              b[of + i + 1] += y * 0.5 * stay[0];
+              const f = inst[q + 1].a; b[of + f] += y * 0.5 * adv[ph[f]];
+            } else if (kd === 0 && i + 2 < I.rest) {
+              b[of + i + 1] += y * (1 - o.skip) * adv[ph[i + 1]]; b[of + i + 2] += y * o.skip * adv[ph[i + 2]];
+            } else b[of + i + 1] += y * adv[ph[i + 1]];
+            continue;
+          }
+          // fin del renglón: el que sigue; o repetirlo, o repetir la vuelta, o saltar
+          J += y * o.pJump;
+          let f = inst[q].a; b[of + f] += y * o.pRep * adv[ph[f]];
+          f = inst[c.grp0[q]].a; b[of + f] += y * o.pGrp * adv[ph[f]];
+          const left = y * (1 - o.pRep - o.pGrp - o.pJump);
+          if (q + 1 < K) { f = inst[q + 1].a; b[of + f] += left * adv[ph[f]]; } else b[of + n - 1] += left * stay[0];
+        }
+      }
+      const jj = J + mass * o.lost;                                      // saltos a otra parte, y «perderse»
+      for (let q = 0; q < K; q++) { const f = inst[q].a, w = (jj * c.jw[q] * adv[ph[f]]) / NV; for (let v = 0; v < NV; v++) b[v * n + f] += w; }
+      if (flow && songs.length > 1) outs.push([s, end, mass]); else if (end) b[n - 1] += end;
+    }
+    // de una canción a otra: cuando termina, la que sigue; y casi nunca, otra sin haber terminado esta
+    for (const [s, end, mass] of outs) for (const [x, p] of this.nexts(s)) {
+      const w = end * p + (x === s ? 0 : mass * o.stray);
+      if (!(w > 0)) continue;
+      if (!x.live) { x.live = true; x.b.fill(0); }
+      const { inst, n, ph } = x.c, f = inst[0].a;
+      for (let v = 0; v < NV; v++) { x.b[v * n] += (w * 0.6 * stay[0]) / NV; x.b[v * n + f] += (w * 0.4 * adv[ph[f]]) / NV; }
+    }
+    for (const s of songs) {
+      if (!s.live) continue;
+      const { c, b } = s, { n, ch, ch2 } = c;
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        let e = 1;
+        if (Lc) { const x = ch[i]; if (x < 0) e = neu; else { e = Lc[x]; const x2 = ch2[i]; if (x2 >= 0) { const e2 = Lc[x2] * 0.85; if (e2 > e) e = e2; } } }
+        for (let v = 0; v < NV; v++) { const z = v * n + i; b[z] *= e; sum += b[z]; }
+      }
+      s.sum = sum; tot += sum; s.b = s.a; s.a = b;
+    }
+    const g = tot > 0 ? 1 / tot : 0;
+    for (const s of songs) {
+      if (!s.live) { s.mass = 0; continue; }
+      const { a, c } = s, n = c.n; s.m.fill(0);
+      for (let z = 0; z < a.length; z++) if (a[z] > 0) { a[z] *= g; s.m[c.k[z % n]] += a[z]; }
+      s.mass = s.sum * g;
+    }
+    return Math.log(tot || 1e-300);
+  }
+  /** renglón más probable de una canción: {q, p} (p: dentro de esa canción) */
+  best(s) { let q = 0, p = -1; for (let j = 0; j < s.m.length; j++) if (s.m[j] > p) { p = s.m[j]; q = j; } return { q, p: s.mass > 0 ? p / s.mass : 0 }; }
+}

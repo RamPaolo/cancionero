@@ -43,7 +43,7 @@ CHECK = r"""() => {
     const sc = parseFloat(el.style.fontSize) || 1;
     if (sc < 0.999) { info.shrunk++; info.minScale = Math.min(info.minScale, sc); }
     const lh = parseFloat(getComputedStyle(el).lineHeight); const h = el.getBoundingClientRect().height;
-    if (h > lh * 1.5) { info.wrapped++; if (el.getBoundingClientRect().bottom < foot.top + 2) info.wrappedMain = (info.wrappedMain || 0) + 1; }
+    const pt0 = parseFloat(getComputedStyle(el).paddingTop) || 0; if (h - pt0 > lh * 1.5) { info.wrapped++; (info.wt = info.wt || []).push(el.textContent.trim().slice(0, 46) + ' [' + (el.style.fontSize||'1') + (el.getBoundingClientRect().bottom < foot.top + 2 ? '' : ' junto a Jesús') + ']'); if (el.getBoundingClientRect().bottom < foot.top + 2) info.wrappedMain = (info.wrappedMain || 0) + 1; }
   }
   // acordes encimados (entre ellos o con el renglón de arriba)
   const chs = [...sheet.querySelectorAll('.ch')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
@@ -87,6 +87,7 @@ async def main():
                     if r.get('probs') or errs:
                         bad += 1; print('REVISAR', tag, '|', ' ; '.join(r.get('probs', [])), ('ERR ' + ' | '.join(errs[:2])) if errs else '')
                         errs.clear()
+                    if i.get('wt') and os.environ.get('VER'): print('PARTIDO', tag, i['wt'])
                     if os.environ.get('SHOTS'):
                         await pg.screenshot(path=f"{OUT}/{sid}_{w}_{round(ls*100)}{'_ac' if ch else ''}.png", full_page=True)
                 await ctx.close()

@@ -83,6 +83,16 @@ export function modelOf(song) {
 }
 export const searchIndex = computed(() => songs.value.map((s) => ({ s, t: searchText(s) })));
 export const displayTitle = (s) => niceTitle(s.title);
+/* El número de cada canción es el del cancionero impreso («15», «A»), NUNCA el puesto que ocupa en una lista: así se
+   encuentra rápido en los cancioneros de papel. Las de la misa se numeran dentro de su parte («Entrada 1»). */
+export const songNum = (s) => (s && s.num != null && String(s.num).trim() !== '' ? String(s.num).trim() : '');
+export const numTitle = (s) => (songNum(s) ? songNum(s) + '. ' : '') + displayTitle(s);
+export const songRef = (s) => {
+  if (!s) return '';
+  const p = s.mass && s.mass.length ? massParts.value.find((x) => x.id === s.mass[0]) : null;
+  const n = songNum(s);
+  return p ? p.name + (n ? ' ' + n : '') : n ? 'N.º ' + n : '';
+};
 
 export function saveSong(song) {
   const id = song.id || 'u' + uid(8);

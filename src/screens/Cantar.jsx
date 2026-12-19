@@ -5,7 +5,7 @@ import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Chip, Btn, Sheet, MenuItem, Empty, Stepper } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter, songAsText } from '../ui/SongSheet.jsx';
 import { Paper, PaperCredits } from '../ui/Paper.jsx';
-import { songs, songById, modelOf, displayTitle, sections, massParts, settings, setSetting, setting, searchIndex, favorites, toggleFav, pushRecent, recent, credits, notify, isAdmin } from '../state/store.js';
+import { songs, songById, modelOf, displayTitle, numTitle, songNum, songRef, sections, massParts, settings, setSetting, setting, searchIndex, favorites, toggleFav, pushRecent, recent, credits, notify, isAdmin } from '../state/store.js';
 import { fold, firstLine } from '../lib/song.js';
 import { shareText, keepAwake } from '../lib/util.js';
 import { useGroupLive, LiveBanner } from './Follow.jsx';
@@ -45,7 +45,7 @@ export function SongRow({ s, onClick, right, sub, part }) {
   const sec = sections.value.find((x) => x.id === s.section);
   return (
     <button type="button" class="song-row" onClick={onClick}>
-      <span class="sr-num" style={sec ? { '--c': sec.color } : null}>{s.num || '•'}</span>
+      <span class="sr-num" style={sec ? { '--c': sec.color } : null}>{songNum(s) || '•'}</span>
       <span class="sr-t">
         <b>{displayTitle(s)}</b>
         <small>{sub != null ? sub : firstLine(s)}</small>
@@ -146,7 +146,7 @@ export function CantarSong({ id, from }) {
   const fav = favorites.value.includes(id);
   const share = async () => {
     const c = credits.value;
-    const text = displayTitle(s) + '\n\n' + songAsText(m, fmt, false) + '\n\n— Cancionero ' + c.name + ' · ' + c.subtitle + (c.place ? ' (' + c.place + ')' : '');
+    const text = numTitle(s) + '\n\n' + songAsText(m, fmt, false) + '\n\n— Cancionero ' + c.name + ' · ' + c.subtitle + (c.place ? ' (' + c.place + ')' : '');
     const r = await shareText({ title: displayTitle(s), text, url: appUrl('/cantar/' + s.id) });
     if (r === 'copied') notify('Letra copiada: pégala en WhatsApp', { kind: 'ok' });
   };
@@ -162,20 +162,20 @@ export function CantarSong({ id, from }) {
   const pager = (prev || next) ? (
     <nav class="pp-pager" aria-label="Canciones">
       <IconBtn icon="back" label="Canción anterior" disabled={!prev} onClick={() => goTo(prev)} />
-      <span class="reader-pos">{idx + 1} / {list.length}</span>
+      <span class="reader-pos">{songRef(s) || '·'}</span>
       <IconBtn icon="next" label="Canción siguiente" disabled={!next} onClick={() => goTo(next)} />
     </nav>
   ) : null;
   return (
-    <Page env="cantar" class="reading" title={displayTitle(s)} sub={[sec && sec.name, ...parts].filter(Boolean).join(' · ')} backTo={from === 'fav' ? '/cantar' : '/cantar'}
+    <Page env="cantar" class="reading" title={numTitle(s)} sub={[sec && sec.name, ...parts].filter(Boolean).join(' · ')} backTo={from === 'fav' ? '/cantar' : '/cantar'}
       actions={<>
         <IconBtn icon="text" label="Tamaño de la letra" onClick={() => setSizeOpen(true)} />
         <IconBtn icon="heart" label={fav ? 'Quitar de favoritas' : 'Agregar a favoritas'} active={fav} onClick={() => toggleFav(id)} />
         <IconBtn icon="more" label="Más opciones" onClick={() => setMore(true)} />
       </>}>
       <div class="reader-paper" onTouchStart={onTs} onTouchEnd={onTe}>
-        <Paper song={s} model={m} mode={withChords ? 'chords' : 'lyrics'} fmt={fmt} scale={setting('lyricScale')} title={displayTitle(s)} slot={pager}
-          next={next ? { title: displayTitle(songById.value.get(next)), go: () => goTo(next) } : null}>
+        <Paper song={s} model={m} mode={withChords ? 'chords' : 'lyrics'} fmt={fmt} scale={setting('lyricScale')} title={numTitle(s)} slot={pager}
+          next={next ? { title: numTitle(songById.value.get(next)), go: () => goTo(next) } : null}>
           <PaperCredits />
         </Paper>
       </div>
@@ -202,7 +202,7 @@ export function SharedList({ name, ids }) {
   return (
     <Page env="cantar" title={title} sub={list.length + ' canciones'} backTo="/cantar">
       {list.length ? (
-        <div class="list">{list.map((x, k) => <SongRow s={x} onClick={() => go('/cantar/' + x.id + '?de=' + de)} right={<span class="sr-k">{k + 1}</span>} />)}</div>
+        <div class="list">{list.map((x) => <SongRow s={x} onClick={() => go('/cantar/' + x.id + '?de=' + de)} part={x.mass && x.mass.length ? (massParts.value.find((p) => p.id === x.mass[0]) || {}).name : null} />)}</div>
       ) : <Empty title="No encontré estas canciones" text="Puede que el enlace esté incompleto." />}
       {list.length > 0 && <Btn kind="primary" block class="mt" icon="music" onClick={() => go('/cantar/' + list[0].id + '?de=' + de)}>Empezar a leer</Btn>}
     </Page>
