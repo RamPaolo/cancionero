@@ -18,6 +18,12 @@ export const bajada = signal({ status: oidoListo() ? 'ready' : 'off', got: 0, to
 const patch = (o) => { bajada.value = { ...bajada.value, ...o }; };
 export const oidoSupported = () => typeof window !== 'undefined' && typeof WebAssembly === 'object' && typeof Worker === 'function' && 'caches' in window && typeof DecompressionStream === 'function';
 
+// si la otra vez quedó a medias (y cerraron la app), que el botón diga cuánto falta
+if (oidoSupported() && !oidoListo() && read().total) caches.open(CACHE).then(async (c) => {
+  let got = 0; for (const k of await c.keys()) { const m = await c.match(k); got += +(m && m.headers.get('x-n')) || 0; }
+  if (got && bajada.value.status === 'off') patch({ got });
+}).catch(() => {});
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 async function sha(buf) { return crypto.subtle ? hex(await crypto.subtle.digest('SHA-256', buf)).slice(0, 16) : null; }
@@ -68,7 +74,7 @@ export function bajar() {
       const c = await caches.open(CACHE); let got = 0;
       const left = [];
       for (const p of ix.piezas) { const m = await c.match(DIR + p.f); if (m && +m.headers.get('x-n') === p.n) got += p.n; else left.push(p); }
-      patch({ got, total: ix.total });
+      patch({ got, total: ix.total }); save({ total: ix.total });
       const onBytes = (n) => { got += n; patch({ got: Math.max(0, got) }); };
       // dos a la vez: más rápido, y si una se corta la otra sigue
       const one = async () => { while (left.length) { const p = left.shift(); const b = await piece(p, onBytes, st); await c.put(DIR + p.f, new Response(b, { headers: { 'x-n': String(p.n), 'content-type': 'application/octet-stream' } })); } };

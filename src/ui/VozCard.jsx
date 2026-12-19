@@ -17,7 +17,7 @@ export function VozCard({ compact }) {
         <p><b>Que entienda también la letra</b>{compact ? '' : ': con los acordes ya los sigue; con esto reconoce además qué están cantando (aunque empiecen por el medio, o canten sin instrumentos) y en qué canción están. Funciona sin internet.'}</p>
         {b.status === 'loading'
           ? <div class="voz-prog"><i style={{ width: Math.round(part * 100) + '%' }} /><span>{b.note || (b.total ? 'Descargando… ' + mb(b.got) + ' de ' + mb(b.total) + ' MB' : 'Conectando…')}</span></div>
-          : <Btn kind="primary" size="sm" icon="download" onClick={get}>{b.status === 'error' && b.got > 0 ? 'Seguir descargando (faltan ' + mb(b.total - b.got) + ' MB)' : 'Descargar (' + OIDO_MB + ' MB, una sola vez)'}</Btn>}
+          : <Btn kind="primary" size="sm" icon="download" onClick={get}>{b.got > 0 && b.total ? 'Seguir descargando (faltan ' + mb(Math.max(0, b.total - b.got)) + ' MB)' : 'Descargar (' + OIDO_MB + ' MB, una sola vez)'}</Btn>}
         {b.status === 'error' && <p class="small bad">{b.error}. {b.got > 0 ? 'Lo que ya bajó quedó guardado.' : 'Revisa la conexión y vuelve a tocar.'}</p>}
       </div>
     );

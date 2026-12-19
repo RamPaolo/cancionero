@@ -32,6 +32,7 @@ export function prepararVoz() {
       const f = await leer(); if (!f) return false;
       const w = worker();
       const r = await new Promise((res) => { w.res = res; w.postMessage({ t: 'modelo', rt: f['motor.wasm'], enc: f['voz.onnx'] }, [f['motor.wasm'], f['voz.onnx']]); });
+      window.__voz = { ok: r.ok, ms: r.ms, error: r.error };            // para las pruebas
       if (!r.ok) throw new Error(r.error);
       bajada.value = { ...bajada.value, ms: r.ms };
       return true;
