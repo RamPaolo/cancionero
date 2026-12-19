@@ -11,7 +11,7 @@ import { Rasgos, Remuestreo } from './rasgos.js';
 import { leido } from '../engine/fonemas.js';
 
 const NF = 8192, HALF = NF / 2;
-let S = null, D = null, dk = null, sess = null, feeds0 = null, st = null, busy = false;
+let S = null, D = null, dk = null, tk = null, dcur = null, sess = null, feeds0 = null, st = null, busy = false;
 let sr = 48000, croma = null, rem = null, ras = null;
 let ring = new Float32Array(1 << 17), got = 0;               // sonido reciente (2,7 s)
 let nC = 0, sc = [], lv = [];                                // acordes: cuadro siguiente, parecidos y volumen por cuadro
@@ -85,11 +85,19 @@ function view() {
   const r = S.view(Cs, Math.max(0, now - nC) + S.o.ahead);
   // ¿estarán tocando otra que no está en la lista? Con la letra se sabe en unos 5 s (y si sigue segura, la app la pone
   // sola); solo con acordes hay muchas canciones parecidas: se pregunta nada más si la de ahora no calza
-  if (D) {
+  if (D && S.cur) {
     const d = D.view([], 0); let b = null; for (const x of D.songs) if (!b || x.mass > b.mass) b = x;
     const letra = useP && D.letra(), other = d.song && b && b.id === d.song.id && b.mass > 0.97 && (!r.song || d.song.id !== r.song.id) && (letra || r.status !== 'following');
     if (!other) dk = null; else if (!dk || dk.id !== d.song.id) dk = { id: d.song.id, at: got / sr };
     else if (got / sr - dk.at > 2.5) r.otra = { id: dk.id, tr: d.song.tr, pos: d.pos, segura: letra && b.mass > 0.99 && got / sr - dk.at > 6 };
+  }
+  // ¿suena en otro tono que el de la hoja (cejilla, o la subieron)? Se compara con ese tono; en la pantalla no cambia nada
+  if (D && S.cur) {
+    if (dcur !== S.cur.id) { dcur = S.cur.id; tk = null; D.tonos(dcur, S.cur.hoja != null ? S.cur.hoja : S.cur.tr); }
+    let b = null; for (const x of D.songs) if (!b || x.mass > b.mass) b = x;
+    const t = got / sr, o = b && b.id === S.cur.id && b.tr !== S.cur.tr && b.mass > 0.97;
+    if (!o) tk = null; else if (!tk || tk.tr !== b.tr) tk = { tr: b.tr, at: t }; else if (t - tk.at > (useP && D.letra() ? 3 : 6)) { S.afina(b.tr, b); tk = null; }
+    if (S.cur.hoja != null && S.cur.hoja !== S.cur.tr) r.tono = S.cur.tr - S.cur.hoja;
   }
   r.level = lv.length ? lv[nC - 1] : -100; r.at = got / sr; r.voz = useP; r.ms = Math.round(msRun); r.slow = slow;
   if (useP) { const h = S.heard.slice(-26); let s = '', l = null; for (const [t, z] of h) { if (S.t - t > 5) continue; if (l != null && t - l > 0.45) s += ' '; s += leido(z); l = t; } r.oye = s; }
@@ -129,7 +137,7 @@ onmessage = async (e) => {
       const lib = m.songs.map((s) => ({ id: s.id, model: buildModel(s) }));
       S = new Seguidor({ library: lib, setlist: m.setlist, medleys: m.medleys, shifts: m.shifts, durs: m.durs, opts: m.opts });
       // un segundo seguidor, más simple, con todas las canciones: se da cuenta si empiezan otra
-      D = m.otras && m.setlist.length ? new Seguidor({ library: lib, setlist: [], medleys: m.medleys, shifts: m.shifts, durs: m.durs, opts: { ...(m.opts || {}), V: [1] } }) : null; dk = null;
+      D = m.otras ? new Seguidor({ library: lib, setlist: [], medleys: m.medleys, shifts: m.shifts, durs: m.durs, opts: { ...(m.opts || {}), V: [1] } }) : null; dk = tk = dcur = null;
       break;
     }
     case 'modelo':
@@ -143,7 +151,7 @@ onmessage = async (e) => {
       break;
     case 'para': useP = wantP = false; if (inbox) { inbox.onmessage = null; inbox.close(); inbox = null; } break;
     case 'pcm': feed(m.x); break;
-    case 'actual': if (S) { S.setCurrent(m.id, m.tr || 0, m.pos); view(); } break;
+    case 'actual': if (S) { S.setCurrent(m.id, m.tr || 0, m.pos); dcur = null; view(); } break;
     case 'aqui': if (S) { S.anchor(m.block, m.line, m.oi); view(); } break;
     case 'libre': if (S) { S.free(); view(); } break;
     case 'lista': if (S) S.setSetlist(m.ids); break;

@@ -75,7 +75,7 @@ export class Moldes {
   /** log-parecido de cada acorde respecto al que más se parece (0 = el mejor, negativo = peor) */
   score(c, out) {
     const n = this.T.length;
-    if (!out || out.length < n) out = new Float32Array(n + 32);
+    if (!out || out.length !== n) out = new Float32Array(n);
     let mx = -1;
     for (let i = 0; i < n; i++) { const t = this.T[i]; let s = 0; for (let p = 0; p < 12; p++) s += t[p] * c[p]; out[i] = s; if (s > mx) mx = s; }
     for (let i = 0; i < n; i++) out[i] -= mx;
