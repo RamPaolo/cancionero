@@ -4,6 +4,8 @@
 export const FON = ['<eps>', '<UNK>', 'a', 'ai', 'au', 'b', 'd', 'e', 'ei', 'eu', 'f', 'g', 'i', 'k', 'l', 'm', 'n', 'o', 'oi', 'ou', 'p', 'r', 's', 't', 't͡ʃ', 'u', 'wa', 'we', 'wi', 'wo', 'x', 'ɲ', 'ɾ', 'ʎ', 'ʝ', 'θ'];
 const ID = Object.fromEntries(FON.map((p, i) => [p, i]));
 export const fonId = (p) => ID[p];
+/** en el Perú suenan igual: la z/ce/ci como s, y la ll (casi siempre) como y. Para comparar, cuentan como el mismo sonido */
+export const IGUAL = Uint8Array.from(FON, (p, i) => (p === 'θ' ? ID.s : p === 'ʎ' ? ID['ʝ'] : i));
 const VOW = new Set(['a', 'e', 'i', 'o', 'u']);
 const STRONG = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u' };
 
