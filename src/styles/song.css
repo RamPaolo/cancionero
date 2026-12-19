@@ -108,3 +108,16 @@
 .song-sheet .pp-punct { color: var(--ink); font-weight: inherit; }
 .paper .song-sheet .pp-punct { color: var(--pp-ink); }
 .song-sheet .rep .pp-punct { font-size: 1.16em; }
+
+/* ¿cambiaron de canción? (mientras la app duda, cada uno elige la que oye): botones grandes, una por renglón */
+.follow-cand { position: fixed; left: 0; right: 0; bottom: 0; z-index: 26; padding: .55rem .75rem calc(.7rem + var(--safe-b)); background: var(--surface); border-top: 3px solid var(--now); box-shadow: 0 -6px 20px rgba(40, 30, 20, .16); animation: sube .25s ease-out; }
+.follow-cand.arriba { bottom: auto; top: 3.4rem; border-top: 0; border-bottom: 3px solid var(--now); }
+.follow-cand b { display: block; max-width: 34rem; margin: 0 auto .4rem; font-size: .85rem; color: var(--ink2); }
+.follow-cand > div { max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column; gap: .35rem; }
+.follow-cand button { min-height: 46px; padding: .5rem .8rem; border: 1px solid var(--line2); border-radius: 12px; background: var(--now); color: var(--now-ink); font: 700 1rem/1.2 var(--f-ui); text-align: left; }
+.follow-float.arriba { bottom: auto; top: 3.8rem; }
+.follow-chords.duda { opacity: .5; }
+@keyframes sube { from { transform: translateY(40%); opacity: 0; } }
+.follow-paper, .follow-reader { animation: entra .3s ease-out; }
+@keyframes entra { from { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .follow-cand, .follow-paper, .follow-reader { animation: none; } }

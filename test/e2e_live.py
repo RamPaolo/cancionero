@@ -49,8 +49,10 @@ async def main():
             # bajar la pantalla de quien dirige mueve la de todos
             await la.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
             await la.wait_for_timeout(1200)
-            c2 = await cur_text(lb)
-            check('al bajar quien dirige, quien sigue avanza: %s' % c2, c2 and c2 != c1)
+            # sin escuchar no se sabe el renglón: quien sigue ve el mismo pedazo que mira quien dirige, sin nada marcado
+            VE = "() => { const a = document.querySelector('.topbar').getBoundingClientRect().bottom, d = document.querySelector('.play-dock'), b = d ? d.getBoundingClientRect().top : innerHeight; return [...document.querySelectorAll('.ln[data-i]')].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= a - 3 && r.bottom <= b + 3; }).map((e) => +e.dataset.i); }"
+            va, vb = await la.evaluate(VE), await lb.evaluate(VE); c2 = await cur_text(lb)
+            check('al bajar quien dirige, quien sigue ve ese pedazo (%s de %s renglones) y no se marca nada: %s' % (len(set(va) & set(vb)), len(va), c2), len(set(va[: max(1, len(va) // 2)]) & set(vb)) >= max(1, len(va) // 2) - 1 and not c2)
             # tono para todos
             await la.click('.key-pill')
             await la.click('.sheet .stepper button >> nth=1')

@@ -132,7 +132,9 @@
 .qr-code { font: 700 1.4rem/1 var(--f-ui); letter-spacing: .08em; color: var(--env); }
 .qr-url { font-size: .75rem; color: var(--muted); word-break: break-all; }
 .suggest { display: flex; align-items: center; gap: .4rem; background: var(--now); color: var(--now-ink); border-radius: 10px; padding: .35rem .4rem .35rem .7rem; font-weight: 600; font-size: .85rem; flex-wrap: wrap; }
-.suggest span { flex: 1 1 9rem; min-width: 0; }
+.suggest > span { flex: 1 1 9rem; min-width: 0; }
+.suggest .btn { white-space: normal; text-align: left; max-width: 100%; }
+.suggest .ibtn { color: inherit; width: 34px; height: 34px; }
 .peers { display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; color: var(--ink2); font-size: .8rem; }
 .meter { width: 56px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; flex: none; display: inline-block; }
 .meter i { display: block; height: 100%; background: var(--ok); transition: width .1s linear; }

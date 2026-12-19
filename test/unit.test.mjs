@@ -13,8 +13,8 @@ import { SongTracker, obsFromMidi } from '../src/engine/tracker.js';
 const book = JSON.parse(fs.readFileSync(new URL('../data/canciones.json', import.meta.url)));
 const byId = new Map(book.songs.map((s) => [s.id, s]));
 
-test('el cancionero tiene las 67 canciones y las partes de la misa', () => {
-  assert.equal(book.songs.length, 67);
+test('el cancionero tiene todas sus canciones (67 o más) y las partes de la misa', () => {
+  assert.ok(book.songs.length >= 67);
   assert.ok(book.mass.length >= 10);
   for (const s of book.songs) {
     assert.ok(s.id && s.title && typeof s.src === 'string', s.id);

@@ -92,6 +92,12 @@ export function bajar() {
   })();
   return P;
 }
+/** con wifi (o en una computadora) se baja solo, sin que nadie se acuerde: es una sola vez. Con datos del celular, solo si lo piden */
+export function bajarSolo() {
+  const c = typeof navigator !== 'undefined' && navigator.connection, movil = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
+  if (oidoListo() || P || !oidoSupported() || navigator.onLine === false || (c && c.saveData) || (movil && !(c && c.type === 'wifi')) || read().borrado) return false;
+  bajar().catch(() => {}); return true;
+}
 /** lo guardado, ya armado: {nombre: ArrayBuffer} (descomprimido) */
 export async function leer() {
   const c = await caches.open(CACHE), r = await c.match(DIR + 'indice.json');
@@ -102,4 +108,4 @@ export async function leer() {
   for (const f of ix.archivos) out[f.nombre] = await new Response(all.slice(f.desde, f.desde + f.largo).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return out;
 }
-export async function borrar() { try { await caches.delete(CACHE); } catch (e) { /* nada */ } save({}); patch({ status: 'off', got: 0, error: null }); }
+export async function borrar() { try { await caches.delete(CACHE); } catch (e) { /* nada */ } save({ borrado: 1 }); patch({ status: 'off', got: 0, error: null }); }

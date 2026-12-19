@@ -2,7 +2,8 @@
    qué canción y renglón van. Con teclado por cable no hace falta el micrófono: las notas entran directo al seguidor. */
 import { audioCtx } from '../engine/synth.js';
 import { openMic, micLevel } from '../engine/audio.js';
-import { Seguidor, DT } from '../engine/seguidor.js';
+import { DT } from '../engine/seguidor.js';
+import { Oyente } from '../engine/oyente.js';
 import { oidoListo, leer, bajada } from './descarga.js';
 
 const WORKLET = `class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1920);this.k=0;this.port.onmessage=(e)=>{if(e.data.port)this.o=e.data.port;if(e.data.fin)this.z=1;};}
@@ -45,12 +46,11 @@ export function soltarVoz() { if (W) W.terminate(); W = null; modelP = null; }
 
 export class Oido {
   /** d: {songs (tal como están en el cancionero), setlist, medleys, shifts, durs}; onState(r) */
-  constructor(d, onState) { this.d = d; this.on = onState; this.alive = true; this.S = null; this.q = []; }
-  send(m) { if (this.S) this.local(m); else if (W && this.live) W.postMessage(m); else this.q.push(m); }
-  setCurrent(id, tr, pos) { this.cur = id; this.send({ t: 'actual', id, tr, pos }); }
+  constructor(d, onState) { this.d = d; this.on = onState; this.alive = true; this.O = null; this.q = []; }
+  send(m) { if (this.O) this.local(m); else if (W && this.live) W.postMessage(m); else this.q.push(m); }
+  setCurrent(id, tr, pos, inicio) { this.cur = id; this.send({ t: 'actual', id, tr, pos, inicio }); }
   anchor(block, line, oi) { this.send({ t: 'aqui', block, line, oi }); }
   setSetlist(ids) { this.send({ t: 'lista', ids }); }
-  lock(v) { this.send({ t: 'fijar', v }); }
   free() { this.send({ t: 'libre' }); }
   /** con el micrófono */
   async startMic({ deviceId, voz = true } = {}) {
@@ -85,9 +85,11 @@ export class Oido {
     }
     return ready;
   }
+  /** el oído de la voz terminó de bajar mientras escuchaba: se suma sin cortar la canción */
+  conVoz() { if (this.live && W && this.mic) { W.postMessage({ t: 'convoz' }); prepararVoz(); } }
   /** con el teclado por cable: notas() devuelve las teclas apretadas [números MIDI] */
   startMidi(notas, makeLib) {
-    const S = this.S = new Seguidor({ library: makeLib(), setlist: this.d.setlist, medleys: this.d.medleys, shifts: this.d.shifts, durs: this.d.durs });
+    const O = this.O = new Oyente({ library: makeLib(), setlist: this.d.setlist, medleys: this.d.medleys, shifts: this.d.shifts, durs: this.d.durs, otras: this.d.otras });
     for (const m of this.q) this.local(m); this.q = [];
     let last = performance.now(), n = 0, held = 0;
     this.iv = setInterval(() => {
@@ -95,18 +97,18 @@ export class Oido {
       if (k < 1) return;
       last += k * DT * 1000; if (now - last > 400) last = now;
       const ks = notas(); let C = null;
-      if (ks.length) { held = 0; const c = new Float32Array(12); let s = 0; for (const x of ks) c[((x % 12) + 12) % 12] = 1; for (const v of c) s += v; s = Math.sqrt(s); for (let i = 0; i < 12; i++) c[i] /= s; C = S.moldes.score(c).slice(); } else held += k;
-      for (; k > 0; k--) S.hearFrame({ C, level: held > 45 ? -100 : -20 });
-      if (++n % 2 === 0) this.on({ ...S.view([], 1), level: ks.length ? -20 : -90 });
+      if (ks.length) { held = 0; const c = new Float32Array(12); let s = 0; for (const x of ks) c[((x % 12) + 12) % 12] = 1; for (const v of c) s += v; s = Math.sqrt(s); for (let i = 0; i < 12; i++) c[i] /= s; C = O.moldes.score(c).slice(); } else held += k;
+      for (; k > 0; k--) O.oye({ C, level: held > 45 ? -100 : -20 });
+      if (++n % 2 === 0) this.on({ ...O.ver([], 1, false), level: ks.length ? -20 : -90 });
     }, DT * 1000);
   }
   local(m) {
-    const S = this.S;
-    if (m.t === 'actual') S.setCurrent(m.id, m.tr || 0, m.pos); else if (m.t === 'aqui') S.anchor(m.block, m.line, m.oi); else if (m.t === 'lista') S.setSetlist(m.ids); else if (m.t === 'fijar') S.lock(m.v); else if (m.t === 'libre') S.free();
+    const O = this.O;
+    if (m.t === 'actual') O.actual(m.id, m.tr || 0, m.pos, m.inicio); else if (m.t === 'aqui') O.aqui(m.block, m.line, m.oi); else if (m.t === 'lista') O.ponLista(m.ids); else if (m.t === 'libre') O.libre();
   }
   /** lo que se aprendió del compás de la canción: {id, d: {renglón: segundos}} */
   ritmo() {
-    if (this.S) return Promise.resolve(this.S.ritmo());
+    if (this.O) return Promise.resolve(this.O.ritmo());
     if (!this.live || !W) return Promise.resolve(null);
     return new Promise((res) => { const t = setTimeout(() => res(null), 400); this.onRit = (r) => { clearTimeout(t); res(r); }; W.postMessage({ t: 'ritmo' }); });
   }

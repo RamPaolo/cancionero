@@ -1,11 +1,11 @@
 {
   "name": "cancionero-fdp",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Cancionero Fuego de Pentecostés (RCC Cusco)",
   "main": "index.js",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node --test test/unit.test.mjs test/oido.test.mjs",
+    "test": "node --test test/unit.test.mjs test/oido.test.mjs test/vista.test.mjs test/oyente.test.mjs",
     "sim": "node test/sim_run.mjs"
   },
   "keywords": [],

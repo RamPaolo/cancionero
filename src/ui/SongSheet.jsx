@@ -172,9 +172,9 @@ export function fitRows(root, { ratio = 0.8, min = 0.5 } = {}) {
 
 /**
  * props: model, mode ('chords'|'lyrics'), fmt, cur {block, line, seg}, onLineTap, chordMode ('all'|'near'|'dots'|'none'),
- *        showLabels, autoScroll, scale, compact, title (bool)
+ *        showLabels, autoScroll, scale, compact, title (bool); fade={false}: en vivo no se destiñe lo «ya cantado» (pueden volver)
  */
-export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMode = 'all', showLabels = true, autoScroll = false, scale = 1, class: cls, hideNotes }) {
+export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMode = 'all', showLabels = true, autoScroll = false, scale = 1, class: cls, hideNotes, fade = true }) {
   const ref = useRef(null);
   const showChords = mode === 'chords' && chordMode !== 'none';
   useLayoutEffect(() => {
@@ -222,7 +222,7 @@ export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMo
         if (isCur) passed = false;
         const onlyInstr = b.lines.length && b.lines.every((i) => lines[i].type === 'instr');
         if (mode === 'lyrics' && onlyInstr && !b.notes.length) return null;
-        const blockDone = curBlock != null && passed && !isCur;
+        const blockDone = fade && curBlock != null && passed && !isCur;
         return (
           <section class={'blk k-' + b.kind + (isCur ? ' blk-cur' : '') + (blockDone ? ' blk-done' : '')} data-b={b.id} key={b.id}>
             {showLabels && b.label && <div class="blk-label"><span>{b.name}</span></div>}
@@ -231,7 +231,7 @@ export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMo
               if (l.type === 'instr') return mode === 'lyrics' ? null : <InstrLine key={i} l={l} fmt={fmt} chordMode={chordMode} />;
               const isCurLine = curLine === i;
               return <LyricLine key={i} l={l} fmt={fmt} showChords={showChords} chordMode={chordMode} cur={isCurLine}
-                done={isCur && curLine != null && i < curLine} curSeg={isCurLine ? cur.seg : null} onTap={onLineTap} />;
+                done={fade && isCur && curLine != null && i < curLine} curSeg={isCurLine ? cur.seg : null} onTap={onLineTap} />;
             })}
             {!hideNotes && b.notes.map((i) => {
               const t = lines[i].text;

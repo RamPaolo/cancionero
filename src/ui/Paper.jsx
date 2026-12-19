@@ -471,7 +471,7 @@ export function Paper({ song, model, mode = 'lyrics', fmt, cur, autoScroll, scal
           <div class="pp-lyrics">
             <i class="pp-fl pp-fl-w" aria-hidden="true" />
             <i class="pp-fl pp-fl-j" aria-hidden="true" />
-            <SongSheet model={model} mode={mode} fmt={fmt} cur={cur} autoScroll={autoScroll} scale={1} onLineTap={onLineTap} hideNotes={false} />
+            <SongSheet model={model} mode={mode} fmt={fmt} cur={cur} autoScroll={autoScroll} scale={1} onLineTap={onLineTap} hideNotes={false} fade={false} />
           </div>
         </div>
         <footer class="pp-foot">

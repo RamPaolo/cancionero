@@ -23,12 +23,12 @@ export class Recorder {
   }
   log(r) {
     if (!r) return;
-    const k = [r.status, r.song && r.song.id, r.pos && r.pos.block, r.pos && r.pos.line, r.pos && r.pos.oi, r.src, r.otra && r.otra.id, r.oye].join('|');
+    const k = [r.status, r.song && r.song.id, r.pos && r.pos.block, r.pos && r.pos.line, r.pos && r.pos.oi, r.src, r.nivel, (r.cand || []).map((c) => c.id).join(), r.oye].join('|');
     if (k === this.last) return;
     this.last = k;
     this.events.push({ t: +((performance.now() - this.t0) / 1000).toFixed(2), estado: r.status, cancion: r.song ? r.song.id : null, tono: r.song ? r.song.tr || 0 : 0,
       parte: r.pos ? r.pos.block : null, renglon: r.pos ? r.pos.line : null, vez: r.pos ? r.pos.oi : null, seguridad: r.sure != null ? r.sure : null,
-      reloj: r.at != null ? +r.at.toFixed(2) : null, guia: r.src || null, entiende: r.det != null ? +r.det.toFixed(2) : null, otra: r.otra ? r.otra.id : undefined, suena: r.tono || undefined, oye: r.oye || '', ms: r.ms || undefined, saltos: r.slow || undefined });
+      reloj: r.at != null ? +r.at.toFixed(2) : null, guia: r.src || null, entiende: r.det != null ? +r.det.toFixed(2) : null, nivel: r.nivel, duda: r.cand && r.cand.length ? r.cand : undefined, segCancion: r.cs != null ? +r.cs.toFixed(2) : undefined, calza: r.f != null ? +r.f.toFixed(2) : undefined, voz: r.voz || undefined, suena: r.tono || undefined, oye: r.oye || '', ms: r.ms || undefined, saltos: r.slow || undefined });
   }
   mark(text) { this.events.push({ t: +((performance.now() - this.t0) / 1000).toFixed(2), nota: text }); }
   async finish(name = 'grabacion') {
