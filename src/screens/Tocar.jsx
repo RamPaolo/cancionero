@@ -241,6 +241,15 @@ export function Tocar({ setId, share: shareStart }) {
     return null;
   };
   const setRef = useRef(set); setRef.current = set;
+  // «¿Están tocando «X»?»: sí (o la letra lo confirmó varios segundos) → la pone, en la parte por donde van
+  const noEs = useRef(new Set()), desde = useRef(null);
+  const otraRef = useRef(null);
+  otraRef.current = (o, sola) => {
+    const s = songById.value.get(o.id); if (!s || (song && song.id === o.id)) return;
+    desde.current = { id: o.id, pos: o.pos };
+    pickSong(s);
+    if (sola) notify('Pasé a «' + numTitle(s) + '»: es la que oigo');
+  };
   useEffect(() => { if (setting('vozOido') !== false) prepararVoz(); }, []);      // que ya esté lista cuando toquen «Escuchar»
   useEffect(() => {
     if (!listening) { trk.current = null; setHeard(null); return; }
@@ -255,6 +264,7 @@ export function Tocar({ setId, share: shareStart }) {
       if (!alive || !r) return;
       if (r.error) { notify('El oído: ' + r.error, { kind: 'bad' }); return; }
       setHeard(r);
+      if (r.otra && r.otra.segura && !noEs.current.has(r.otra.id)) otraRef.current(r.otra, true);
       if (rec.current) rec.current.log(r);
       if (window.__oido) window.__oido.push(r);                    // para las pruebas (test/oido/e2e_real.py)
       if (r.song && r.song.id !== lastSong) {                       // pasaron a otra del repertorio (o la reconoció)
@@ -289,7 +299,8 @@ export function Tocar({ setId, share: shareStart }) {
     const h = heard && heard.song;
     if (h && h.id === song.id && h.tr === shift) return;             // fue el propio oído el que pasó de canción
     t.ritmo().then(guardaRitmo);
-    t.setCurrent(song.id, shift, same ? pos : null);
+    const d = desde.current && desde.current.id === song.id && desde.current.pos ? { ...desde.current.pos, soft: true } : null; desde.current = null;
+    t.setCurrent(song.id, shift, same ? pos : d);
   }, [song && song.id, shift]);
   useEffect(() => { if (trk.current) trk.current.setSetlist(set.items.map((it) => it.songId)); }, [set.items]);
   useEffect(() => onMidi((e) => { if (setting('appSound') && listening && src === 'midi') { if (e.type === 'on') pianoOn(e.note, e.vel); if (e.type === 'off') pianoOff(e.note); } }), [listening, src]);
@@ -351,7 +362,7 @@ export function Tocar({ setId, share: shareStart }) {
   const nextItem = set.items[idx + 1] ? songById.value.get(set.items[idx + 1].songId) : null;
   const curBlock = m && pos && m.blocks[pos.block];
   const st = heard;
-  const sug = st && st.otra ? songById.value.get(st.otra.id) : null;
+  const sug = st && st.otra && !noEs.current.has(st.otra.id) ? songById.value.get(st.otra.id) : null;
   const statusTxt = !st ? (bajada.value.prep ? 'Preparando el oído…' : 'Escuchando…')
     : st.status === 'following' ? (st.src === 'letra' ? 'Siguiendo la letra y los acordes' : 'Siguiendo los acordes')
     : st.status === 'unsure' ? 'Dudando…' : st.status === 'waiting' ? 'Espera (silencio)' : st.status === 'end' ? 'Terminó' : 'Buscando la canción…';
@@ -368,7 +379,8 @@ export function Tocar({ setId, share: shareStart }) {
       {sug && (
         <div class="suggest mb">
           <span>¿Están tocando «{numTitle(sug)}»?</span>
-          <Btn kind="dark" size="sm" onClick={() => { pickSong(sug); }}>Sí</Btn>
+          <Btn kind="dark" size="sm" onClick={() => otraRef.current(st.otra)}>Sí</Btn>
+          <Btn kind="soft" size="sm" onClick={() => { noEs.current.add(sug.id); setHeard({ ...st, otra: null }); }}>No</Btn>
         </div>
       )}
       {song && m ? (
@@ -446,7 +458,7 @@ export function Tocar({ setId, share: shareStart }) {
         <Field label="La app escucha por">
           <Seg value={src} onChange={(v) => { setSrc(v); if (v === 'midi') enableMidi(); }} options={[{ v: 'mic', label: 'Micrófono', icon: 'mic' }, { v: 'midi', label: 'Teclado por cable', icon: 'usb' }]} label="Entrada" />
         </Field>
-        <Switch checked={setting('liveAutoSwitch') !== false} onChange={(v) => setSetting('liveAutoSwitch', v)} label="Avisar si tocan otra canción" hint="Si oye una que no está en la lista, te pregunta si es esa. Las de la lista las pasa sola cuando termina cada una." />
+        <Switch checked={setting('liveAutoSwitch') !== false} onChange={(v) => setSetting('liveAutoSwitch', v)} label="Darse cuenta si tocan otra canción" hint="Las de la lista las pasa sola. Si oye una que no está en la lista, pregunta; y si la letra lo confirma unos segundos más, la pone sin que sueltes la guitarra." />
         {src === 'mic' && <VozCard />}
         {song && song.timing && <Switch checked={setting('playTimed') !== false} onChange={(v) => setSetting('playTimed', v)} label="Bajar con los acordes en el tiempo" hint="Esta canción tiene el tiempo marcado: la pantalla va al ritmo de esa grabación (− / + para más lento o más rápido)." />}
         {song && boss && <MenuItem icon="metronome" title="Marcar los acordes en el tiempo" hint="Con el video o una grabación del ensayo" onClick={() => { setSheet(null); go('/crear/tiempo/' + song.id); }} />}

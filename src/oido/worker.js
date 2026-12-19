@@ -83,12 +83,13 @@ function view() {
   const now = Math.floor((got / sr) * HZ), Cs = [];
   for (let j = fed; j < nC; j++) Cs.push(sc[j]);
   const r = S.view(Cs, Math.max(0, now - nC) + S.o.ahead);
-  // ¿estarán tocando otra que no está en la lista? (solo se propone cuando la de ahora no calza)
+  // ¿estarán tocando otra que no está en la lista? Con la letra se sabe en unos 5 s (y si sigue segura, la app la pone
+  // sola); solo con acordes hay muchas canciones parecidas: se pregunta nada más si la de ahora no calza
   if (D) {
     const d = D.view([], 0); let b = null; for (const x of D.songs) if (!b || x.mass > b.mass) b = x;
-    const other = d.song && b && b.id === d.song.id && b.mass > 0.97 && (!r.song || d.song.id !== r.song.id) && r.status !== 'following';
+    const letra = useP && D.letra(), other = d.song && b && b.id === d.song.id && b.mass > 0.97 && (!r.song || d.song.id !== r.song.id) && (letra || r.status !== 'following');
     if (!other) dk = null; else if (!dk || dk.id !== d.song.id) dk = { id: d.song.id, at: got / sr };
-    else if (got / sr - dk.at > 2.5) r.otra = { id: dk.id, tr: d.song.tr, pos: d.pos };
+    else if (got / sr - dk.at > 2.5) r.otra = { id: dk.id, tr: d.song.tr, pos: d.pos, segura: letra && b.mass > 0.99 && got / sr - dk.at > 6 };
   }
   r.level = lv.length ? lv[nC - 1] : -100; r.at = got / sr; r.voz = useP; r.ms = Math.round(msRun); r.slow = slow;
   if (useP) { const h = S.heard.slice(-26); let s = '', l = null; for (const [t, z] of h) { if (S.t - t > 5) continue; if (l != null && t - l > 0.45) s += ' '; s += leido(z); l = t; } r.oye = s; }

@@ -10,13 +10,16 @@
    No decide de a pedazos: todas las pistas empujan la misma cuenta, y por eso no salta de una estrofa a otra cuando una
    sola pista se equivoca.
    Mismo resultado que el oído anterior: {song: {id, tr}, pos: {block, line, seg, oi}, status, conf, fit, suggest}. */
-import { textPhones, IGUAL } from './fonemas.js';
+import { textPhones, IGUAL, fonId } from './fonemas.js';
 import { chordOf, mod12 } from '../lib/music.js';
 import { lineText, lineRepeat } from '../lib/song.js';
 import { Moldes } from './acordes.js';
 
 export const HZ = 25, DT = 1 / HZ;
 const NPH = 36;
+// qué tan común es cada sonido en las letras del cancionero (suavizado, para que los raros no pesen de más)
+const FREC = new Float64Array(NPH).fill(0.0074);
+for (const [p, q] of Object.entries({ a: 128, b: 31, d: 46, e: 136, f: 7, g: 10, i: 48, k: 35, l: 57, m: 32, n: 64, o: 98, p: 24, r: 6, s: 94, t: 41, u: 27, we: 6, x: 7, 'ɲ': 5, 'ɾ': 63, 'ʝ': 29 })) FREC[fonId(p)] = (q / 1000 + 0.01) / 1.35;
 
 /** la letra de un renglón tal como se canta, con las mismas posiciones (sin «(x2)», «Mujeres:» ni números) */
 export function sungText(l) {
@@ -85,11 +88,14 @@ export class Camino {
     this.D = this.D0.slice(); this.obs = inst.map(() => 0);
     this.lam = new Float32Array(n); this.rates();
     // a dónde se puede saltar: comienzos de parte (más los coros) y, menos, cualquier renglón
-    const w = inst.map((x, q) => { if (x.instr) return 0.4; let j = q - 1; while (j >= 0 && inst[j].instr) j--; const st = j < 0 || inst[j].oi !== x.oi; return (st ? (model.blocks[x.block].kind === 'coro' ? 4 : 3) : 1); });
+    const w = inst.map((x, q) => { if (x.instr) return 0.2; let j = q - 1; while (j >= 0 && inst[j].instr) j--; const st = j < 0 || inst[j].oi !== x.oi; return (st ? (model.blocks[x.block].kind === 'coro' ? 10 : 7) : 0.6); });
     const sw = w.reduce((x, y) => x + y, 0) || 1; this.jw = Float32Array.from(w, (x) => x / sw);
     // después de cada renglón viene el siguiente; si el siguiente es solo instrumental (intro, puente), también se puede saltar
     const K = inst.length, sung = (q) => { while (q < K && inst[q].instr) q++; return q; }, at = (q) => (q < K ? inst[q].a : n - 1);
     this.nat = inst.map((x, q) => [...new Set([q + 1, sung(q + 1)])].filter((j) => j < K));
+    // dónde empieza su parte, y si es el último renglón de ella (ahí es donde se repite o se vuelve al coro)
+    this.blk0 = inst.map((x, q) => { let j = q; while (j > 0 && inst[j - 1].oi === x.oi) j--; j = sung(j); return inst[j] ? inst[j].a : x.a; });
+    this.fin = inst.map((x, q) => { const j = sung(q + 1); return j >= K || inst[j].oi !== x.oi; });
     const nx = (q) => { const j = sung(q + 1); return j === q + 1 ? [at(q + 1), 1, n - 1, 0] : [at(q + 1), 0.5, at(j), 0.5]; };
     this.nx = inst.map((x, q) => nx(q)); this.nx0 = nx(-1);
     // renglones con la misma letra y los mismos acordes: se oyen igual, así que cuentan juntos (y se elige por el orden)
@@ -100,6 +106,7 @@ export class Camino {
   /** probabilidad de pasar al casillero siguiente en cada cuadro, según lo que dura cada renglón */
   rates() {
     const { inst, lam, D } = this, FV = 0.8;
+    let np = 0, d0 = 0; inst.forEach((x, q) => { if (!x.instr) { np += x.np; d0 += D[q]; } }); this.rate = np / Math.max(1, d0 * HZ);       // sonidos por cuadro
     lam[0] = 1 / (2.5 * HZ); lam[this.n - 1] = 0;
     inst.forEach((x, q) => {
       const d = D[q];
@@ -137,15 +144,16 @@ const DEF = {
   beta: 10, neutral: 0.42,
   floorC: 0.25,           // un acorde que no calza resta, pero no mucho: a veces tocan otro, o le agregan uno de paso
   det: 0.5, detMin: 0.12, detMax: 0.85,         // qué parte de los sonidos entiende el oído de la voz (se va midiendo)
-  nu: 0.05,               // un sonido que no es de la letra
-  wP: 1,                  // peso de la letra
-  wV: 0.2, vS: 0.93, vD: 0.4, vN: 0.07,         // ¿hay alguien cantando?: en un sonido de la letra, en un descanso, en la intro
+  pri0: 0.7, ins: 0.03, sub: 0.2, hold: 0.1,    // cuánto silencio suele haber entre sonidos, y cuánto se equivoca el oído
+  wP: 1,                // peso de la letra
+  vSi: 0.1, vNo: 0.01, vD: 0.03,                // ¿hay alguien cantando?: cuánto dice que sí, que no, y en el descanso entre renglones
   skip: 0.06,
-  pRep: 0.003, pGrp: 0.004, pJump: 0.004, lost: 2e-5,
+  pRep: 0.003, pGrp: 0.004, pJump: 0.002, lost: 2e-5,        // al terminar un renglón: repetirlo, repetir la vuelta, saltar a otro lado, o «perderse»
+  pFin: 0.04, pOtra: 0.04,                      // al terminar una parte: ir a otra parte, o repetirla
   endOut: 1 / (1.2 * HZ), pNext: 0.8,           // al terminar una canción: a la que sigue en el repertorio (o en el popurrí)
   stray: 2e-7,                                  // empezar otra del repertorio sin terminar esta (hay que oírla muy claro)
-  jumpP: 0.8, jumpHold: 2, jumpV: 0.8,          // para saltar de renglón fuera de orden: seguridad y tiempo sostenido (menos, si lo dice la letra)
-  ahead: 5,                                     // cuadros que se adelanta la pantalla (lo que tarda en llegar el sonido)
+  jumpP: 0.7, jumpHold: 2, jumpV: 0.5,          // para saltar de renglón fuera de orden: seguridad y tiempo sostenido (menos, si lo dice la letra)
+  ahead: 8,                                     // cuadros que se adelanta la pantalla (lo que tarda en llegar el sonido)
   toNext: 0.55,           // del último sonido directo al renglón que sigue (sin descanso)
   pSkipI: 1 / (5 * HZ), pRepI: 0.35,            // una parte instrumental se puede dejar en cualquier momento, o repetir
   same: 0.5,                                    // renglones iguales: cuál se muestra lo decide el orden si están así de parejos
@@ -180,7 +188,7 @@ export class Seguidor {
     return s;
   }
   /** pone la creencia de una canción en su comienzo (o en un renglón) con un peso total */
-  seed(s, w, q = null, spread = 0.25) {
+  seed(s, w, q = null, spread = 0.08) {
     const { c, a } = s, V = this.o.V, W = V.length === 3 ? [0.25, 0.5, 0.25] : V.map(() => 1 / V.length);
     const put = (i, p) => { for (let v = 0; v < V.length; v++) a[v * c.n + i] += p * W[v]; };
     if (q != null) { put(c.inst[q].a, w * 0.97); for (let j = 0; j < c.inst.length; j++) put(c.inst[j].a, w * 0.03 * c.jw[j]); return; }
@@ -238,12 +246,16 @@ export class Seguidor {
   step(P, C, quiet, songs = this.songs, flow = true, hay = -1) {
     const o = this.o, V = o.V, NV = V.length;
     const ev = this.ev || (this.ev = new Float64Array(4));            // por clase de casillero: 0 sonido, 1 descanso, 2 acorde solo, 3 intro/fin
-    if (hay >= 0) { const f = (q) => Math.pow(q * hay + (1 - q) * (1 - hay), o.wV); ev[0] = f(o.vS); ev[1] = f(o.vD); ev[2] = ev[3] = f(o.vN); } else ev.fill(1);
+    // ¿hay alguien cantando? Si se oye la voz, seguro no es una parte instrumental; si no se oye, dice muy poco (la guitarra la tapa)
+    ev[0] = 1; const u = hay < 0 ? 0 : 2 * hay - 1;
+    ev[1] = Math.exp(-o.vD * u); ev[2] = ev[3] = Math.exp(-(u > 0 ? o.vSi : o.vNo) * u);
     const adv = this.adv || (this.adv = new Float64Array(NPH)), stay = this.stay || (this.stay = new Float64Array(NPH));
     if (P) {
-      const pb = P[0], kap = 1 - this.det, nb = 1 - pb, dt = this.det;
-      for (let z = 1; z < NPH; z++) { const p = P[z], r = o.nu * Math.max(0, nb - p); adv[z] = dt * p + kap * pb + r; stay[z] = pb + p + r; }
-      stay[0] = pb + o.nu * nb; adv[0] = stay[0];
+      // «canal con ruido»: al pasar a un sonido, el oído lo oye (det), lo confunde con otro (sub) o no lo oye; y a veces
+      // oye uno que no está (ins). Todo comparado con lo que suele salir: oír una «ñ» dice más que oír una «a»
+      const nada = P[0] / o.pri0, algo = (1 - P[0]) / (1 - o.pri0), dt = this.det, base = (1 - o.ins) * nada + o.ins * algo;
+      for (let z = 1; z < NPH; z++) { const x = P[z] / ((1 - o.pri0) * FREC[z]); adv[z] = (1 - dt) * nada + dt * ((1 - o.sub) * x + o.sub * algo); stay[z] = base + o.hold * x; }
+      stay[0] = adv[0] = base;
       if (o.wP !== 1) for (let z = 0; z < NPH; z++) { adv[z] = Math.pow(adv[z], o.wP); stay[z] = Math.pow(stay[z], o.wP); }
     } else { adv.fill(1); stay.fill(1); }
     let Lc = null, neu = 1;
@@ -285,11 +297,12 @@ export class Seguidor {
             continue;
           }
           // fin del renglón: el que sigue; o repetirlo, o repetir la vuelta, o saltar
-          J += y * o.pJump;
-          const rp = kd === 2 ? o.pRepI : o.pRep;
+          const rp = kd === 2 ? o.pRepI : o.pRep, pj = c.fin[q] ? o.pFin : o.pJump, pb = c.fin[q] ? o.pOtra : 0;
+          J += y * pj;
           let f = I.a; b[of + f] += y * rp * adv[ph[f]];
           f = inst[c.grp0[q]].a; b[of + f] += y * o.pGrp * adv[ph[f]];
-          const left = y * (1 - rp - o.pGrp - o.pJump);
+          if (pb) { f = c.blk0[q]; b[of + f] += y * pb * adv[ph[f]]; }
+          const left = y * (1 - rp - o.pGrp - pj - pb);
           b[of + T[0]] += left * T[1] * adv[ph[T[0]]]; if (T[3]) b[of + T[2]] += left * T[3] * adv[ph[T[2]]];
         }
       }
@@ -353,10 +366,10 @@ export class Seguidor {
       let z = 0, b = P[0]; for (let i = 1; i < NPH; i++) if (P[i] > b) { b = P[i]; z = i; }
       if (z && z !== this.lz) { this.heard.push([this.t, z]); if (this.heard.length > 80) this.heard.splice(0, 30); }
       const tok = z && z !== this.lz ? 1 : 0; this.lz = z;
-      const s = this.cur; let e = 0;
-      if (s && s.mass > 0.5) { const { c, a } = s, n = c.n, V = this.o.V; for (let i = 0; i < n; i++) if (c.kind[i] === 0) for (let v = 0; v < V.length; v++) { const x = a[v * n + i]; if (x > 1e-4) e += x * c.lam[i] * V[v]; } }
-      const k = 1 / (14 * HZ); this.hear += (tok - this.hear) * k; this.want += (e - this.want) * k;
-      if (this.want > 0.02) this.det = Math.max(this.o.detMin, Math.min(this.o.detMax, (this.hear + 0.06 * this.o.det) / (this.want + 0.06)));
+      // (comparado con lo que suele haber en la canción, no con el renglón donde cree que va: si no, un error se alimenta solo)
+      const e = this.cur ? this.cur.c.rate : 0.15, k = 1 / (12 * HZ);
+      this.hear += (tok - this.hear) * k; this.want += (e - this.want) * k;
+      this.det = Math.max(this.o.detMin, Math.min(this.o.detMax, (this.hear + 0.03 * this.o.det) / (this.want + 0.03)));
     }
     return ll;
   }
@@ -392,15 +405,19 @@ export class Seguidor {
     let p = b.p;
     if (!sh) { if (b.p > 0.5) this.shown = { s: this.cur, q: b.q, at: now, p: b.p }; }
     else if (b.q !== sh.q) {
-      const same = cls[b.q] === cls[sh.q];
-      if (nat[sh.q].includes(b.q) && (same ? g.m[b.q] > g.m[sh.q] : b.CM[cls[b.q]] > b.CM[cls[sh.q]])) {
+      let mx = 0; for (const x of g.m) if (x > mx) mx = x;
+      if (nat[sh.q].includes(b.q) && g.m[b.q] > g.m[sh.q] && g.m[b.q] >= o.same * mx) {
         // pasó al que sigue: se aprende cuánto duró
         if (this.learnT && this.learnT.q === sh.q && this.learnT.s === this.cur) this.cur.c.learn(sh.q, now - this.learnT.at);
         this.learnT = { s: this.cur, q: b.q, at: now };
         this.shown = { s: this.cur, q: b.q, at: now, p: b.p }; this.jump = null;
       } else {
         // fuera de orden: solo si está bastante seguro y se mantiene
-        if (b.p > o.jumpP) { if (!this.jump || this.jump.q !== b.q) this.jump = { q: b.q, at: now }; else if (now - this.jump.at >= (this.letra() ? o.jumpV : o.jumpHold)) { this.shown = { s: this.cur, q: b.q, at: now, p: b.p }; this.jump = null; this.learnT = null; } } else this.jump = null;
+        // (la seguridad se mira por zona: «Mira lo que hizo…» dos veces seguidas es el mismo lugar, aunque no se sepa cuál de los dos)
+        const zone = new Set([cls[b.q]]); for (const j of [b.q - 1, b.q + 1]) if (g.c.inst[j] && g.c.inst[j].oi === g.c.inst[b.q].oi) zone.add(cls[j]);
+        let pz = 0; for (const z of zone) pz += b.CM[z]; pz /= g.mass;
+        const cerca = zone.has(cls[sh.q]);                              // está al lado: solo si está muy claro (que no tiemble)
+        if (cerca ? b.p > 0.9 : pz > o.jumpP && b.p > 0.5) { if (!this.jump || !this.jump.z.has(cls[b.q])) this.jump = { q: b.q, at: now, z: zone }; else if (now - this.jump.at >= (this.letra() ? o.jumpV : o.jumpHold) * (cerca ? 1.5 : 1)) { this.shown = { s: this.cur, q: b.q, at: now, p: b.p }; this.jump = null; this.learnT = null; } } else this.jump = null;
         p = b.CM[cls[sh.q]] / g.mass;
       }
     } else this.jump = null;
