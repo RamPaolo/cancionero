@@ -76,3 +76,6 @@ export function textPhones(text) {
   return out;
 }
 export const phonesStr = (ps) => ps.map((x) => FON[typeof x === 'number' ? x : x.p]).join(' ');
+/* los sonidos escritos como se leen en castellano (para mostrar «lo que oye») */
+const LEE = { 'ʝ': 'i', 'θ': 'c', 'ɾ': 'r', 'r': 'rr', 'ʎ': 'll', 'ɲ': 'ñ', 't͡ʃ': 'ch', x: 'j', k: 'c', wa: 'ua', we: 'ue', wi: 'ui', wo: 'uo' };
+export const leido = (z) => LEE[FON[z]] || FON[z];

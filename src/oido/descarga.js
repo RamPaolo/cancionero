@@ -1,0 +1,99 @@
+/* Baja el oído de la voz UNA vez y lo deja guardado en el celular.
+   Antes era un solo archivo de 40 MB y, si la conexión parpadeaba, se perdía todo («Failed to fetch»). Ahora:
+   - son piezas de ~2 MB; cada una que llega queda guardada, así que si se corta sigue desde donde quedó (aunque se cierre
+     la app);
+   - cada pieza se reintenta sola varias veces, y si la página no responde se pide a la copia que está en GitHub;
+   - se comprueba que cada pieza llegó entera (su huella);
+   - no se baja dos veces (antes el reconocedor la volvía a pedir por su cuenta). */
+import { signal } from '@preact/signals';
+
+export const VER = 'v7';
+const DIR = 'oido/' + VER + '/';
+const RESPALDO = 'https://raw.githubusercontent.com/RamPaolo/cancionero/main/' + DIR;
+const CACHE = 'fdp3-oido-' + VER, FLAG = 'fdp3.oido7';
+const read = () => { try { return JSON.parse(localStorage.getItem(FLAG) || 'null') || {}; } catch (e) { return {}; } };
+const save = (o) => { try { localStorage.setItem(FLAG, JSON.stringify(o)); } catch (e) { /* sin memoria */ } };
+export const oidoListo = () => read().ok === VER;
+export const bajada = signal({ status: oidoListo() ? 'ready' : 'off', got: 0, total: read().total || 0, error: null });
+const patch = (o) => { bajada.value = { ...bajada.value, ...o }; };
+export const oidoSupported = () => typeof window !== 'undefined' && typeof WebAssembly === 'object' && typeof Worker === 'function' && 'caches' in window && typeof DecompressionStream === 'function';
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+async function sha(buf) { return crypto.subtle ? hex(await crypto.subtle.digest('SHA-256', buf)).slice(0, 16) : null; }
+
+/** una pieza, con reintentos: si en 15 s no llega nada, se corta y se vuelve a pedir */
+async function piece(p, onBytes, stop) {
+  let err = null;
+  for (let k = 0; k < 8; k++) {
+    if (stop.v) throw new Error('detenido');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { patch({ note: 'Sin internet: sigue solo cuando vuelva' }); await Promise.race([new Promise((r) => window.addEventListener('online', r, { once: true })), wait(15000)]); patch({ note: null }); }
+    const base = k % 3 === 2 ? RESPALDO : new URL(DIR, document.baseURI).href;
+    const ctl = new AbortController(); let tm = setTimeout(() => ctl.abort(), 15000), got = 0;
+    try {
+      const r = await fetch(base + p.f, { signal: ctl.signal, cache: k ? 'reload' : 'default' });
+      if (!r.ok) throw new Error('respuesta ' + r.status);
+      const parts = []; const rd = r.body.getReader();
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        clearTimeout(tm); tm = setTimeout(() => ctl.abort(), 15000);
+        parts.push(value); got += value.length; onBytes(value.length);
+      }
+      clearTimeout(tm);
+      const buf = new Uint8Array(got); let o = 0; for (const x of parts) { buf.set(x, o); o += x.length; }
+      if (got !== p.n) throw new Error('llegó incompleta');
+      const h = await sha(buf); if (h && h !== p.h) throw new Error('llegó dañada');
+      return buf;
+    } catch (e) { clearTimeout(tm); err = e; onBytes(-got); await wait(Math.min(12000, 600 * 2 ** k)); }
+  }
+  throw new Error('La conexión se cortó varias veces (' + ((err && err.message) || 'sin respuesta') + ')');
+}
+
+let P = null, stop = { v: false };
+/** descarga lo que falte. Devuelve cuando está todo guardado. */
+export function bajar() {
+  if (P) return P;
+  stop = { v: false }; const st = stop;
+  P = (async () => {
+    patch({ status: 'loading', error: null, note: null });
+    try {
+      let ix = null;
+      for (let k = 0; k < 5 && !ix; k++) {
+        const base = k % 2 ? RESPALDO : new URL(DIR, document.baseURI).href;
+        try { const r = await fetch(base + 'indice.json', { cache: 'no-store' }); if (r.ok) ix = await r.json(); } catch (e) { /* otra vez */ }
+        if (!ix) await wait(800 * 2 ** k);
+      }
+      if (!ix) throw new Error('No hay internet, o la página no responde');
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* nada */ }
+      const c = await caches.open(CACHE); let got = 0;
+      const left = [];
+      for (const p of ix.piezas) { const m = await c.match(DIR + p.f); if (m && +m.headers.get('x-n') === p.n) got += p.n; else left.push(p); }
+      patch({ got, total: ix.total });
+      const onBytes = (n) => { got += n; patch({ got: Math.max(0, got) }); };
+      // dos a la vez: más rápido, y si una se corta la otra sigue
+      const one = async () => { while (left.length) { const p = left.shift(); const b = await piece(p, onBytes, st); await c.put(DIR + p.f, new Response(b, { headers: { 'x-n': String(p.n), 'content-type': 'application/octet-stream' } })); } };
+      await Promise.all([one(), one()]);
+      await c.put(DIR + 'indice.json', new Response(JSON.stringify(ix), { headers: { 'content-type': 'application/json' } }));
+      save({ ok: VER, total: ix.total, at: Date.now() });
+      patch({ status: 'ready', got: ix.total, total: ix.total });
+      // lo que guardaba el oído anterior (40 MB) ya no hace falta
+      try { localStorage.removeItem('fdp3.voz'); indexedDB.deleteDatabase('/vosk'); caches.delete('fdp3-oido'); } catch (e) { /* nada */ }
+    } catch (e) {
+      st.v = true;
+      patch({ status: 'error', error: (e && e.message) || 'No se pudo descargar' });
+      throw e;
+    } finally { P = null; }
+  })();
+  return P;
+}
+/** lo guardado, ya armado: {nombre: ArrayBuffer} (descomprimido) */
+export async function leer() {
+  const c = await caches.open(CACHE), r = await c.match(DIR + 'indice.json');
+  if (!r) { save({}); patch({ status: 'off' }); return null; }
+  const ix = await r.json(), parts = [];
+  for (const p of ix.piezas) { const m = await c.match(DIR + p.f); if (!m) { save({}); patch({ status: 'off' }); return null; } parts.push(await m.arrayBuffer()); }
+  const all = new Blob(parts), out = {};
+  for (const f of ix.archivos) out[f.nombre] = await new Response(all.slice(f.desde, f.desde + f.largo).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return out;
+}
+export async function borrar() { try { await caches.delete(CACHE); } catch (e) { /* nada */ } save({}); patch({ status: 'off', got: 0, error: null }); }

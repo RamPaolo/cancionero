@@ -5,7 +5,6 @@
 const BUILD = '%BUILD%';
 const SHELL = 'fdp3-app-' + BUILD;
 const DATA = 'fdp3-datos';
-const OIDO = 'fdp3-oido';           // la biblioteca del oído de la voz (se guarda cuando se usa; no se borra al actualizar)
 const FILES = %FILES%;
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -42,20 +41,7 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  if (p.startsWith(ROOT + 'oido/')) {
-    // el modelo (40 MB) lo guarda vosk-browser aparte; aquí la biblioteca (vosk.js) y la lista de palabras, para usarlas
-    // sin internet
-    if (!p.endsWith('/vosk.js') && !p.endsWith('/palabras.txt')) return;
-    e.respondWith((async () => {
-      const c = await caches.open(OIDO);
-      const hit = await c.match(e.request, { ignoreSearch: true });
-      if (hit) { fetch(e.request).then((r) => r.ok && c.put(e.request, r)).catch(() => {}); return hit; }
-      const r = await fetch(e.request);
-      if (r.ok) c.put(e.request, r.clone());
-      return r;
-    })());
-    return;
-  }
+  if (p.startsWith(ROOT + 'oido/')) return;      // las piezas del oído de la voz: las baja y guarda la propia app (descarga.js)
   e.respondWith((async () => {
     const c = await caches.open(SHELL);
     const isApp = e.request.mode === 'navigate' && (p === ROOT || p === ROOT + 'index.html');

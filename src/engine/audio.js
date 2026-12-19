@@ -17,36 +17,52 @@ async function getStream(deviceId) {
   try { return await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { ...base, deviceId: { exact: deviceId } } : base }); }
   catch (e) { if (deviceId) return navigator.mediaDevices.getUserMedia({ audio: base }); throw e; }
 }
+/** abre el micrófono (una sola vez; lo comparten todos los que escuchan) */
+let opening = null, raws = 0;
+async function open(deviceId) {
+  if (E) return E;
+  if (!opening) opening = (async () => {
+    patch({ status: 'asking', error: null });
+    try {
+      const ac = audioCtx(), ms = await getStream(deviceId), src = ac.createMediaStreamSource(ms), track = ms.getAudioTracks()[0];
+      E = { ms, src, sr: ac.sampleRate };
+      patch({ status: 'on', label: track ? track.label : '' });
+      navigator.mediaDevices.enumerateDevices().then((ds) => patch({ devices: ds.filter((d) => d.kind === 'audioinput').map((d) => ({ id: d.deviceId, label: d.label || 'Micrófono' })) })).catch(() => {});
+      return E;
+    } catch (e) {
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      patch({ status: denied ? 'denied' : 'error', error: denied ? 'No hay permiso para usar el micrófono.' : (e && e.message) || 'No se pudo abrir el micrófono.' });
+      throw e;
+    } finally { opening = null; }
+  })();
+  return opening;
+}
+/** solo el sonido, sin analizar (el oído del en vivo lo analiza en su propio hilo): {src, close()} */
+export async function openMic({ deviceId } = {}) {
+  const e = await open(deviceId); raws++;
+  let done = false;
+  return { src: e.src, close() { if (done) return; done = true; raws--; if (!raws && !consumers.size) stopMic(); } };
+}
+export const micLevel = (v) => patch({ level: v });
 /** prende el micrófono y llama a fn({f, lf, raw}) cada 50 ms. Devuelve una función para dejar de escuchar. */
 export async function listen(fn, { deviceId } = {}) {
   consumers.add(fn);
-  if (!E) {
-    patch({ status: 'asking', error: null });
-    try {
-      const C = await loadEar();
-      const ac = audioCtx();
-      const ms = await getStream(deviceId);
-      const src = ac.createMediaStreamSource(ms), an = ac.createAnalyser();
-      an.fftSize = 8192; an.smoothingTimeConstant = 0; src.connect(an);
-      const bins = an.frequencyBinCount, hzPerBin = ac.sampleRate / an.fftSize, map = [];
+  try {
+    const C = await loadEar(); await open(deviceId);
+    if (!E.an) {
+      const an = audioCtx().createAnalyser();
+      an.fftSize = 8192; an.smoothingTimeConstant = 0; E.src.connect(an);
+      const bins = an.frequencyBinCount, hzPerBin = E.sr / an.fftSize, map = [];
       for (let k = 1; k < bins; k++) {
         const f = k * hzPerBin; if (f < 100 || f > 2600) continue;
         const midi = 69 + 12 * Math.log2(f / 440), r = Math.round(midi), w = 1 - Math.min(1, Math.abs(midi - r) * 2);
         if (w > 0) map.push([k, ((r % 12) + 12) % 12, w]);
       }
-      E = { ms, src, an, buf: new Float32Array(bins), map, lis: C.listenCreate({ sr: ac.sampleRate, nfft: an.fftSize }), sr: ac.sampleRate };
-      const track = ms.getAudioTracks()[0];
-      patch({ status: 'on', label: track ? track.label : '' });
+      Object.assign(E, { an, buf: new Float32Array(bins), map, lis: C.listenCreate({ sr: E.sr, nfft: an.fftSize }) });
       timer = setInterval(tick, 50);
-      navigator.mediaDevices.enumerateDevices().then((ds) => patch({ devices: ds.filter((d) => d.kind === 'audioinput').map((d) => ({ id: d.deviceId, label: d.label || 'Micrófono' })) })).catch(() => {});
-    } catch (e) {
-      consumers.delete(fn);
-      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-      patch({ status: denied ? 'denied' : 'error', error: denied ? 'No hay permiso para usar el micrófono.' : (e && e.message) || 'No se pudo abrir el micrófono.' });
-      throw e;
     }
-  }
-  return () => { consumers.delete(fn); if (!consumers.size) stopMic(); };
+  } catch (e) { consumers.delete(fn); throw e; }
+  return () => { consumers.delete(fn); if (!consumers.size) { if (raws) { clearInterval(timer); timer = 0; if (E) { E.an && E.src.disconnect(E.an); E.an = null; } } else stopMic(); } };
 }
 function read() {
   E.an.getFloatFrequencyData(E.buf);
@@ -69,7 +85,7 @@ function tick() {
 export function stopMic() {
   clearInterval(timer); timer = 0;
   if (E) { try { E.src.disconnect(); } catch (e) { /* nada */ } E.ms.getTracks().forEach((t) => t.stop()); }
-  E = null; consumers.clear();
+  E = null; consumers.clear(); raws = 0;
   patch({ status: 'off', level: -100 });
 }
 /** oído de práctica (¿tocó el acorde que toca?), del motor anterior */
@@ -79,7 +95,5 @@ export async function makeHearer() {
   return C.hearCreate({ sr: ac.sampleRate, nfft: 8192 });
 }
 export const micFrameRaw = () => (E ? read() : null);
-/** la entrada del micrófono abierto (para el oído de la voz, que la toma también) */
-export const micSource = () => (E ? E.src : null);
 /** el sonido del micrófono abierto (para grabarlo) */
 export const micStream = () => (E ? E.ms : null);

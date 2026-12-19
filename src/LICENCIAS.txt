@@ -5,5 +5,8 @@ Bibliotecas y fuentes que usa:
 - Preact y @preact/signals (MIT) — https://preactjs.com
 - qrcode-generator de Kazuhiko Arase (MIT)
 - Fuentes Nunito, Balsamiq Sans, Barlow Condensed y Mochiy Pop One (SIL Open Font License 1.1), vía Fontsource
-- Oído de la voz: vosk-browser de Ciaran O'Reilly (Apache 2.0) y el modelo vosk-model-small-es-0.42 de Alpha Cephei (Apache 2.0) — https://alphacephei.com/vosk
+- Oído de la voz: ONNX Runtime Web de Microsoft (MIT). El modelo parte de «zipformer-streaming-robust-es-v0» de Bookbot (Apache 2.0,
+  https://huggingface.co/bookbot/zipformer-streaming-robust-es-v0) y se adaptó a voz cantada con guitarra usando: habla peruana de
+  Google (OpenSLR 73, CC BY-SA 4.0), guitarras de GuitarSet (CC BY 4.0), voces sintéticas de Piper y grabaciones propias del ministerio.
+  El modelo adaptado se comparte con la misma licencia CC BY-SA 4.0.
 - Ilustración del Buen Pastor, flores y llama: dibujos propios del cancionero
