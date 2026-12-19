@@ -55,7 +55,15 @@ Prueba con conexión mala: `python3 test/oido/e2e_descarga.py`.
   «X»?») y si la letra lo confirma ~6 s la pone sola en la parte por donde van. Nunca cambia de canción solo por acordes.
 - Al tocar «Escuchar» parte del renglón que se ve en la pantalla. Mantener presionado un renglón = «aquí estamos».
 - Se ve «Siguiendo la letra y los acordes» o «Siguiendo los acordes», la seguridad y entre «comillas» los sonidos que va oyendo.
-@@RESULTADOS@@
+- **Resultados** (renglón exacto / ese o el de al lado, en la app de verdad con su grabación entrando por el micrófono): «Mi Dios está
+  vivo» 92/99, «Viva la fe» 96/100, «Viva la fe» empezando por la mitad 73/89, «No hay Dios tan grande» 98/100; a capela 98/100 y 94/99.
+  La v6 en su celular: 0, 21, 4 y 38 % exacto. Medido sin trampa (un modelo que nunca oyó esas grabaciones): 90/99, 96/100 y 97/100.
+  Sin descargar el oído (solo acordes): ~90/100 si empiezan por el comienzo; a capela o por la mitad no sirve.
+  Otras 12 canciones simuladas: en orden 98/99; con acordes equivocados 96/99; con intro, repeticiones y vueltas al coro 82/87. Si la
+  letra no es la de la hoja (1 palabra de cada 5 cambiada): 86/97. Otra canción fuera de la lista: se da cuenta en ~5 s, sin avisos falsos.
+  En otro tono que la hoja (cejilla): se da cuenta en 7–15 s y sigue igual (`seguidor.js: tonos, afina`); la hoja no cambia.
+- **Para probar cambios del oído**: `cd tools/oido/estudio` y `node tuneT.mjs`, `tuneL.mjs`, `evalC.mjs`, `evalD.mjs`, `evalT.mjs` (no mirar un solo número:
+  lo que mejora los saltos de verdad suele empeorar cuando la letra no es la de la hoja).
 
 ## El pedido del 17 dic (noche) y cómo quedó (v6)
 
@@ -180,7 +188,7 @@ src/sync/ mqtt, room (salas firmadas), buzon (avisos y propuestas cifradas para 
 data/canciones.json  (el cancionero; en el sitio = cancionero.json)  ·  anterior/ (v2)
 tools/build.mjs  ·  tools/pdf/ (del PDF al cancionero)  ·  tools/art/ (íconos, og; hoja/: piezas del dibujo, tira.py,
 cinta.py, perfiles.py)  ·  tools/oido/ empacar.mjs (modelo + motor → piezas) y estudio/ (cómo se entrenó y cómo se mide)
-test/ unit.test.mjs, oido.test.mjs, sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar,
+test/ unit.test.mjs, oido.test.mjs, tocar_renglones.py, e2e_actualizar.py (de lo publicado a lo nuevo), sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar,
       e2e_rutas, hoja_todas.py, shots.py, oido/ (e2e_real: sus grabaciones como micrófono; e2e_otra; e2e_descarga)
 ```
 

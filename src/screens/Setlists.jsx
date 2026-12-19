@@ -7,7 +7,7 @@ import { Page, IconBtn, Seg, Btn, Field, Chip, Sheet, useConfirm, Empty, Stepper
 import { setlists, saveSetlist, deleteSetlist, songs, songById, massParts, displayTitle, numTitle, songNum, notify, modelOf, isAdmin, findSet, credits } from '../state/store.js';
 import { useSongSearch, SongRow } from './Cantar.jsx';
 import { season, nextWeekday } from '../lib/liturgy.js';
-import { fmtDate, todayISO, shareText } from '../lib/util.js';
+import { fmtDate, todayISO, shareText, nCanciones } from '../lib/util.js';
 import { keyName, mod12 } from '../lib/music.js';
 
 function newMass(kind = 'dominical') {
@@ -53,7 +53,7 @@ function SetlistView({ id }) {
   const items = sl.items.filter((it) => it.songId);
   const de = 'l.' + items.map((it) => it.songId).join('.');
   return (
-    <Page env="crear" title={sl.name} sub={(sl.date ? fmtDate(sl.date + 'T12:00') + ' · ' : '') + items.length + ' canciones'} backTo="/crear/repertorios">
+    <Page env="crear" title={sl.name} sub={(sl.date ? fmtDate(sl.date + 'T12:00') + ' · ' : '') + nCanciones(items.length)} backTo="/crear/repertorios">
       <div class="list mb">
         {sl.items.map((it, k) => {
           const so = it.songId ? songById.value.get(it.songId) : null;

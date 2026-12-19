@@ -7,7 +7,7 @@ import { Page, IconBtn, Btn, Sheet, Spinner } from '../ui/kit.jsx';
 import { QR } from '../ui/QR.jsx';
 import { setlists, notify, visibleSets, isAdmin, credits } from '../state/store.js';
 import { live, peersCount, prettyRoom, leaderKey } from '../sync/room.js';
-import { fmtDate, todayISO, shareText } from '../lib/util.js';
+import { fmtDate, todayISO, shareText, nCanciones } from '../lib/util.js';
 
 export function ShareRoom({ room, compact }) {
   const url = appUrl('/sala/' + room);
@@ -65,7 +65,7 @@ export function VivoHome() {
       {!boss && groupRoom && <Btn kind="primary" block icon="radio" class="mb" onClick={() => go('/sala/' + groupRoom)}>Seguir al grupo en vivo</Btn>}
       <div class="list mb">
         {list.map((sl) => <Row id={sl.id} icon={sl.kind === 'misa' ? 'church' : sl.kind === 'ensayo' ? 'guitar' : 'music'} title={sl.name}
-          sub={(sl.date ? fmtDate(sl.date + 'T12:00') + ' · ' : '') + sl.items.filter((it) => it.songId).length + ' canciones'} />)}
+          sub={(sl.date ? fmtDate(sl.date + 'T12:00') + ' · ' : '') + nCanciones(sl.items.filter((it) => it.songId).length)} />)}
         <Row id="libre" icon="plus" title="Sin repertorio" sub="Eliges cada canción en el momento (o la app la reconoce)" />
       </div>
       {boss && <div class="row gap wrap">

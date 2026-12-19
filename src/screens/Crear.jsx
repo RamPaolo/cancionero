@@ -8,7 +8,7 @@ import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Chip, Empty } from '../ui/kit.jsx';
 import { songs, sections, massParts, displayTitle, songById, userSongs, isAdmin, visibleSets, pendingInbox, members, credits, myProps } from '../state/store.js';
 import { useSongSearch, SongRow } from './Cantar.jsx';
-import { fmtDate, todayISO } from '../lib/util.js';
+import { fmtDate, todayISO, nCanciones } from '../lib/util.js';
 import { season } from '../lib/liturgy.js';
 import { CloudStatus, MisPropuestas } from './Grupo.jsx';
 
@@ -19,7 +19,7 @@ export function SetRows({ sets, onOpen }) {
       {sets.map((sl) => (
         <button type="button" class="song-row" onClick={() => onOpen(sl)}>
           <span class="sr-num"><Icon name={sl.kind === 'misa' ? 'church' : sl.kind === 'ensayo' ? 'guitar' : 'music'} size={18} /></span>
-          <span class="sr-t"><b>{sl.name}</b><small>{sl.date ? fmtDate(sl.date + 'T12:00') + ' · ' : ''}{sl.items.filter((it) => it.songId).length} canciones{sl.date && sl.date < today ? ' · ya pasó' : ''}{sl.local ? ' · solo en este celular' : ''}{isAdmin.value && sl.group === false ? ' · solo para ti' : ''}</small></span>
+          <span class="sr-t"><b>{sl.name}</b><small>{sl.date ? fmtDate(sl.date + 'T12:00') + ' · ' : ''}{nCanciones(sl.items.filter((it) => it.songId).length)}{sl.date && sl.date < today ? ' · ya pasó' : ''}{sl.local ? ' · solo en este celular' : ''}{isAdmin.value && sl.group === false ? ' · solo para ti' : ''}</small></span>
           <Icon name="next" size={18} class="mi-go" />
         </button>
       ))}

@@ -7,7 +7,7 @@ import { SongSheet, chordFormatter, songAsText } from '../ui/SongSheet.jsx';
 import { Paper, PaperCredits } from '../ui/Paper.jsx';
 import { songs, songById, modelOf, displayTitle, numTitle, songNum, songRef, sections, massParts, settings, setSetting, setting, searchIndex, favorites, toggleFav, pushRecent, recent, credits, notify, isAdmin } from '../state/store.js';
 import { fold, firstLine } from '../lib/song.js';
-import { shareText, keepAwake } from '../lib/util.js';
+import { shareText, keepAwake, nCanciones } from '../lib/util.js';
 import { useGroupLive, LiveBanner } from './Follow.jsx';
 
 export function useSongSearch(q) {
@@ -200,7 +200,7 @@ export function SharedList({ name, ids }) {
   const title = name ? decodeURIComponent(name) : 'Canciones de hoy';
   const de = 'l.' + list.map((x) => x.id).join('.');
   return (
-    <Page env="cantar" title={title} sub={list.length + ' canciones'} backTo="/cantar">
+    <Page env="cantar" title={title} sub={nCanciones(list.length)} backTo="/cantar">
       {list.length ? (
         <div class="list">{list.map((x) => <SongRow s={x} onClick={() => go('/cantar/' + x.id + '?de=' + de)} part={x.mass && x.mass.length ? (massParts.value.find((p) => p.id === x.mass[0]) || {}).name : null} />)}</div>
       ) : <Empty title="No encontré estas canciones" text="Puede que el enlace esté incompleto." />}

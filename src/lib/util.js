@@ -44,3 +44,5 @@ export async function keepAwake(on) {
   } catch (e) { /* el navegador no lo permite */ }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && keepAwake.want) keepAwake(true); });
+
+export const nCanciones = (n) => n + (n === 1 ? ' canción' : ' canciones');
