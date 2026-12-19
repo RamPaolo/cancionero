@@ -74,7 +74,7 @@ export function Tocar({ setId, share: shareStart }) {
   useEffect(() => {
     window.scrollTo({ top: 0 });
     setAtEnd(false);
-    elapsed.current = 0;
+    elapsed.current = 0; noEs.current.clear(); userTouch.current = 0;
     if (song) { setSpeed(prefOf(song.id).vel || setting('playSpeed') || 5); setTf(prefOf(song.id).tf || 0); }
     const first = m && m.order.length ? { block: m.order[0], line: firstLineOf(m, m.order[0]), oi: 0, seg: null } : null;
     setPos(first); setFoco({ nivel: listening ? 3 : 1, parte: null, z: null, cand: null });
@@ -190,6 +190,7 @@ export function Tocar({ setId, share: shareStart }) {
   const nextSong = () => choose(idx + 1);
   const prevSong = () => choose(idx - 1);
   const page = (dir) => {
+    if (listening) userTouch.current = Date.now() + 5000;                 // la movió a propósito: que el oído no la devuelva enseguida
     const doc = document.documentElement;
     const atBottom = window.innerHeight + window.scrollY >= doc.scrollHeight - 6;
     if (dir > 0 && atBottom) { if (idx < set.items.length - 1) nextSong(); return; }

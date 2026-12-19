@@ -23,7 +23,7 @@ export const OD = {
   // ---- dudar de la canción (cs: qué tan seguro está de que es la de la pantalla)
   duda: 0.35, esperaDuda: 1.2, vuelve: 0.6, cand: 0.06,
   // ---- cuánto señalar dentro de la canción: solo si acierta 3 de cada 4 veces o más; baja rápido, sube apenas está seguro
-  n3: 0.75, n2: 0.75, baja: 0.7, sube: 0.25,
+  n3: 0.75, n2: 0.75, nc: 0.6, baja: 0.7, sube: 0.25,
 };
 /* Qué tan seguro está, de 0 a 1, medido con 100 minutos de sus grabaciones en todo orden (tools/oido/estudio/calib.mjs): cuando
    dice 0,9 acierta 9 de cada 10. Pistas: cuánto de lo que cree está en ese lugar (p), cuánto calza la letra que se oye (f) y
@@ -129,7 +129,7 @@ export class Oyente {
     const duda = this.td != null && t - this.td >= o.esperaDuda && !habla && !(this.ult.mano && t - this.ult.at < 4) && r.status !== 'waiting';
     const no = this.ult.mano && t - this.ult.at < o.mano ? this.ult.de : null;
     r.cand = duda ? L.filter((x) => x.id !== this.cur && x.id !== no && x.p > o.cand).slice(0, 3).map((x) => ({ id: x.id, p: +x.p.toFixed(2) })) : [];
-    const want = duda ? 0 : r.status === 'waiting' ? Math.min(2, this.niv.n || 1) : r.cr >= o.n3 ? 3 : r.cp >= o.n2 ? 2 : 1, N = this.niv;
+    const want = duda ? 0 : r.status === 'waiting' ? Math.min(2, this.niv.n || 1) : r.cs < o.nc ? 1 : r.cr >= o.n3 ? 3 : r.cp >= o.n2 ? 2 : 1, N = this.niv;
     if (want === N.n) N.pide = null;
     else { if (N.pide == null || (want > N.n) !== N.sube) { N.pide = t; N.sube = want > N.n; } if (t - N.pide >= (N.sube ? o.sube : o.baja)) { N.n = want; N.pide = null; } }
     r.nivel = N.n; r.parte = N.n === 2 && r.pbl != null ? r.pbl : r.pos ? r.pos.block : r.pbl;
