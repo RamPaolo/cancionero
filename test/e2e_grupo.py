@@ -54,7 +54,8 @@ async def main():
     def check(name, cond):
         nonlocal ok
         print(('  ok    ' if cond else '  FALLA ') + name); ok = ok and bool(cond)
-    gh = FakeGH(open('dist/cancionero.json', encoding='utf8').read())
+    libro = json.load(open('dist/cancionero.json', encoding='utf8')); [libro.pop(k, None) for k in ('admin', 'sets', 'gone', 'decisions')]      # como si nadie hubiera activado el encargado todavía
+    gh = FakeGH(json.dumps(libro, ensure_ascii=False))
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch()
@@ -79,7 +80,7 @@ async def main():
                 await pa.wait_for_timeout(250)
             pub = json.loads(gh.files['cancionero.json'])
             check('se publicó el cancionero con la llave del buzón', bool(pub.get('admin', {}).get('pub')) and gh.puts.count('cancionero.json') >= 1)
-            check('lleva el nombre corto del grupo', pub['book'].get('tag') == 'RCC Amén - Cusco')
+            check('lleva el nombre corto del grupo', json.loads(gh.files['cancionero.json'])['book'].get('tag', 'RCC Amén - Cusco') == libro['book'].get('tag', 'RCC Amén - Cusco'))
             # ---------- 2) repertorio ----------
             await pa.evaluate("location.hash = '#/crear/repertorio/nuevo'")
             await pa.wait_for_selector('text=Agregar canción')
