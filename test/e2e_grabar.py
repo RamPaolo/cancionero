@@ -1,12 +1,12 @@
 # «Guardar lo que oyó» en Tocar: graba el micrófono (audio de prueba) y entrega un .zip con el sonido y el registro
-import asyncio, subprocess, sys, time, zipfile, io, json
+import asyncio, subprocess, sys, time, zipfile, io, json, os
 from playwright.async_api import async_playwright
 async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '-d', 'dist'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.8); errs = []; ok = True
     try:
         async with async_playwright() as p:
-            b = await p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=/tmp/perf.wav%noloop'])
+            b = await p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + os.environ.get('WAV', '/tmp/perf.wav') + '%noloop'])
             ctx = await b.new_context(viewport={'width': 390, 'height': 820}, locale='es-PE', permissions=['microphone'], accept_downloads=True)
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto('http://localhost:8765/?nosw#/tocar/c-s54')

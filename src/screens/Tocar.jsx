@@ -376,13 +376,6 @@ export function Tocar({ setId, share: shareStart }) {
         <IconBtn icon="list" label="Canciones" onClick={() => setSheet('lista')} />
         <IconBtn icon="more" label="Más" onClick={() => setSheet('mas')} />
       </>}>
-      {sug && (
-        <div class="suggest mb">
-          <span>¿Están tocando «{numTitle(sug)}»?</span>
-          <Btn kind="dark" size="sm" onClick={() => otraRef.current(st.otra)}>Sí</Btn>
-          <Btn kind="soft" size="sm" onClick={() => { noEs.current.add(sug.id); setHeard({ ...st, otra: null }); }}>No</Btn>
-        </div>
-      )}
       {song && m ? (
         <div class="play-sheet" style={{ '--play-scale': scale }} onClick={onSheetClick} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
           onPointerDown={onPointerDown} onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerMove={cancelHold}>
@@ -399,6 +392,13 @@ export function Tocar({ setId, share: shareStart }) {
         </Empty>
       )}
       <div class="play-dock">
+        {sug && (
+          <div class="suggest">
+            <span>¿Están tocando «{numTitle(sug)}»?</span>
+            <Btn kind="dark" size="sm" onClick={() => otraRef.current(st.otra)}>Sí</Btn>
+            <Btn kind="soft" size="sm" onClick={() => { noEs.current.add(sug.id); setHeard({ ...st, otra: null }); }}>No</Btn>
+          </div>
+        )}
         <div class="play-dock-in">
           <IconBtn icon="back" label="Canción anterior" onClick={prevSong} disabled={idx <= 0} />
           <div class="play-scroll">

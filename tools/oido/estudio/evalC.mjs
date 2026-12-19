@@ -1,0 +1,12 @@
+// Dos canciones seguidas (una grabación tras otra): ¿cuándo pasa a la segunda? En la lista (pasa sola) y fuera de la lista (avisa)
+import { Seguidor, HZ } from '/home/claude/codigo/src/engine/seguidor.js'; import fs from 'fs'; import { LIB, cromas, phones } from './evalj.mjs';
+const [RP, oj] = process.argv.slice(2), opts = JSON.parse(oj || '{}'), T0 = JSON.parse(fs.readFileSync('truth.json')); const load = (n, voz) => { const cr = cromas(`${n}_48.wav`), P = phones(RP, n), hv = phones(RP, n + '.voz'); return cr.map((c, t) => ({ c, P: voz && (t + 1) * 36 <= P.length ? P.subarray(t * 36, t * 36 + 36) : null, hay: voz ? hv[t] ?? -1 : -1 })); };
+for (const voz of [true, false]) for (const [a, b] of [['vf1', 'nh'], ['nh', 'mp'], ['mp', 'vf1'], ['vaA', 'nhA'], ['vf1', 'mp'], ['nh', 'vf1']]) {
+  const A = load(a, voz), B = load(b, voz), F = [...A, ...B], ia = T0[a].song, ib = T0[b].song, off = A.length / HZ + T0[b].segs[0].s, out = [];
+  for (const lista of [[ia, ib], [ia, 's22', ib]]) {
+    const S = new Seguidor({ library: LIB, setlist: lista, opts }); S.setCurrent(ia, 0); let t1 = null, mal = 0; F.forEach((f, t) => { S.hearFrame({ P: f.P, C: S.moldes.score(f.c.c).slice(), hay: f.hay, level: f.c.p }); if (t % 3) return; const r = S.view([], 0); if (r.song.id === ib && t1 == null) t1 = t / HZ; if (r.song.id !== ia && r.song.id !== ib) mal += 3 / HZ; if (r.song.id !== ia && t < A.length) mal += 3 / HZ; });
+    out.push(`${lista.length === 2 ? 'sigue en la lista' : 'más abajo en la lista'}: ${t1 == null ? 'no' : (t1 - off).toFixed(1) + ' s'}${mal ? ' mal ' + mal.toFixed(0) + ' s' : ''}`);
+  }
+  const D = new Seguidor({ library: LIB, setlist: [], opts: { V: [1], ...opts } }); let k = null, t1 = null, fa = 0; F.forEach((f, t) => { D.hearFrame({ P: f.P, C: D.moldes.score(f.c.c).slice(), hay: f.hay, level: f.c.p }); if (t % 2) return; const d = D.view([], 0); let m = null; for (const x of D.songs) if (!m || x.mass > m.mass) m = x; const id = d.song && m.id === d.song.id && m.mass > 0.97 ? d.song.id : null; if (!id) k = null; else if (!k || k.id !== id) k = { id, at: t }; const p = k && (t - k.at) / HZ > 2.5 ? k.id : null; if (p === ib && t1 == null && t > A.length) t1 = t / HZ; if (p && p !== ia && p !== ib) fa += 2 / HZ; });
+  console.log(voz ? 'letra  ' : 'acordes', a, '→', b, '|', out.join(' | '), '| fuera de la lista, avisa:', t1 == null ? 'no' : (t1 - off).toFixed(1) + ' s', fa ? 'falsa ' + fa.toFixed(0) + ' s' : '');
+}
