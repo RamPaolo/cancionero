@@ -115,6 +115,12 @@ export function FollowRoom({ room, as }) {
   const shift = (st && st.shift) || 0;
   const showChords = mode === 'chords' && setting('followDock') !== false && stepNow >= 0;
   const status = v.status;
+  // ¿la pantalla está al día? Quien dirige manda algo al menos cada 25 s; si deja de llegar, se dice (puede haberse quedado atrás)
+  const [tarde, setTarde] = useState(false), corte = useRef(0);
+  useEffect(() => {
+    const f = () => { const w = live.value, t = Date.now(); if (w.status === 'on') corte.current = 0; else if (!corte.current) corte.current = t; setTarde(!!(w.state && w.state.live && ((corte.current && t - corte.current > 4000) || t - w.at > 40000))); };
+    f(); const iv = setInterval(f, 2000); return () => clearInterval(iv);
+  }, [v.status, v.at]);
   const part = song && song.mass && song.mass.length ? (massParts.value.find((p) => p.id === song.mass[0]) || {}).name : null;
   const setItems = v.set && v.set.items || [];
   const nextSong = useMemo(() => {
@@ -127,8 +133,8 @@ export function FollowRoom({ room, as }) {
   }, [st && st.songId, st && st.idx, setItems]);
   const header = (
     <div class="follow-status">
-      <span class={'conn conn-' + (st && st.live ? 'live' : status)}>
-        {st && st.live ? <><span class="live-dot" /> En vivo</> : status === 'on' ? 'Conectado' : status === 'connecting' ? 'Conectando…' : 'Sin conexión'}
+      <span class={'conn conn-' + (tarde ? 'error' : st && st.live ? 'live' : status)}>
+        {tarde ? <><Icon name="wifiOff" size={15} /> Sin señal: puede estar atrasado</> : st && st.live ? <><span class="live-dot" /> En vivo</> : status === 'on' ? 'Conectado' : status === 'connecting' ? 'Conectando…' : 'Sin conexión'}
       </span>
       {v.leader && <small>dirige {v.leader}</small>}
     </div>

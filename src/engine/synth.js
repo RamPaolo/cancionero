@@ -11,7 +11,7 @@ export function audioCtx() {
     master = ac.createGain(); master.gain.value = 0.8;
     master.connect(comp); comp.connect(ac.destination);
   }
-  if (ac.state === 'suspended') ac.resume().catch(() => {});
+  if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {});       // (dormido, o interrumpido por una llamada)
   return ac;
 }
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);

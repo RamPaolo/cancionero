@@ -41,7 +41,7 @@ async function open(deviceId) {
 export async function openMic({ deviceId } = {}) {
   const e = await open(deviceId); raws++;
   let done = false;
-  return { src: e.src, close() { if (done) return; done = true; raws--; if (!raws && !consumers.size) stopMic(); } };
+  return { src: e.src, track: e.ms.getAudioTracks()[0], close() { if (done) return; done = true; raws--; if (!raws && !consumers.size) stopMic(); } };
 }
 export const micLevel = (v) => patch({ level: v });
 /** prende el micrófono y llama a fn({f, lf, raw}) cada 50 ms. Devuelve una función para dejar de escuchar. */

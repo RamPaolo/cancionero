@@ -56,19 +56,27 @@ export class Oido {
   async startMic({ deviceId, voz = true } = {}) {
     const mic = await openMic({ deviceId });
     if (!this.alive) { mic.close(); return; }
-    this.mic = mic;
+    this.mic = mic; this.dev = deviceId; this.voz = voz;
     const w = worker(), ready = voz && oidoListo();
     if (ready) prepararVoz();                                 // si todavía no está lista, mientras tanto sigue con los acordes
     onW = (m) => {
       if (!this.alive) return;
-      if (m.t === 'st') { micLevel(m.r.level); this.on(m.r); }
+      if (m.t === 'st') { this.llega(m.r); micLevel(m.r.level); if (!this.sin) this.on(m.r); }      // (sin micrófono se queda el aviso, hasta que vuelva)
       else if (m.t === 'ritmo') { this.onRit && this.onRit(m.r); }
       else if (m.t === 'error') { this.on({ error: m.error }); }
     };
     w.postMessage({ t: 'canciones', ...this.d });
-    const ac = audioCtx(), ch = new MessageChannel();
-    w.postMessage({ t: 'empieza', sr: ac.sampleRate, voz: ready, port: ch.port1 }, [ch.port1]);
+    const p = this.conecta(ready);                            // (lo primero que hace es avisarle al hilo; detrás van los mensajes que esperaban)
     this.live = true; for (const m of this.q) w.postMessage(m); this.q = [];
+    await p;
+    if (!this.alive) return;
+    this.vig = setInterval(() => this.vigila(), 1000); this.mira = () => { this.anda = performance.now(); this.vigila(); }; document.addEventListener('visibilitychange', this.mira);
+    return ready;
+  }
+  /** del micrófono abierto al hilo del oído */
+  async conecta(ready) {
+    const ac = audioCtx(), ch = new MessageChannel(), mic = this.mic;
+    W.postMessage({ t: 'empieza', sr: ac.sampleRate, voz: ready, port: ch.port1 }, [ch.port1]);
     if (ac.audioWorklet) {
       if (!wlURL) wlURL = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
       if (!ac.__fdp) { await ac.audioWorklet.addModule(wlURL); ac.__fdp = true; }
@@ -83,7 +91,32 @@ export class Oido {
       mic.src.connect(n); n.connect(ac.destination);
       this.node = { stop() { try { mic.src.disconnect(n); n.disconnect(); } catch (e) { /* nada */ } } };
     }
-    return ready;
+  }
+  llega(r) {
+    this.ult = performance.now(); if (!r.hay) return;                                       // (recién abierto: todavía no midió nada)
+    if (r.level > -150) { this.suena = true; this.nada = 0; this.desde = null; }          // (un micrófono de verdad nunca da cero puro)
+    else { if (this.desde == null) this.desde = r.at; this.nada = r.at - this.desde; }
+  }
+  /** Una llamada, otra app o un audífono que se conecta pueden quitarle el micrófono en plena canción, y la pantalla se quedaría
+      pegada sin que nadie se entere. Cada segundo se fija; si pasó, avisa y lo vuelve a abrir sola. */
+  async vigila() {
+    if (!this.alive || this.abre || document.visibilityState !== 'visible') return;
+    const ac = audioCtx(), now = performance.now(), tr = this.mic.track;                    // (audioCtx ya lo despierta si se durmió)
+    if (ac.currentTime !== this.reloj) { this.reloj = ac.currentTime; this.anda = now; }
+    const murio = !tr || tr.readyState === 'ended', mal = murio || (tr.muted && now - this.ult > 3000) || this.nada > 4 || now - this.anda > 2500;
+    if (!mal) { if (this.sin && this.suena) { this.sin = false; this.prox = 0; this.on({ mic: true }); } return; }
+    if (!this.sin) { this.sin = true; this.on({ mic: false }); }
+    if (now < (this.prox || 0)) return;
+    this.prox = now + (murio ? 3000 : 10000); this.abre = true;
+    try {
+      if (this.node) this.node.stop();
+      this.mic.close(); this.node = null;
+      const mic = await openMic({ deviceId: this.dev });
+      if (!this.alive) { mic.close(); return; }
+      this.mic = mic; this.suena = false; this.nada = 0; this.desde = null; this.anda = performance.now();
+      await this.conecta(this.voz && oidoListo());
+    } catch (e) { /* todavía no se puede: se vuelve a intentar */ }
+    this.abre = false;
   }
   /** el oído de la voz terminó de bajar mientras escuchaba: se suma sin cortar la canción */
   conVoz() { if (this.live && W && this.mic) { W.postMessage({ t: 'convoz' }); prepararVoz(); } }
@@ -113,7 +146,7 @@ export class Oido {
     return new Promise((res) => { const t = setTimeout(() => res(null), 400); this.onRit = (r) => { clearTimeout(t); res(r); }; W.postMessage({ t: 'ritmo' }); });
   }
   stop() {
-    this.alive = false; clearInterval(this.iv);
+    this.alive = false; clearInterval(this.iv); clearInterval(this.vig); if (this.mira) document.removeEventListener('visibilitychange', this.mira);
     if (this.node) this.node.stop();
     if (W && this.live) W.postMessage({ t: 'para' });
     if (this.mic) this.mic.close();

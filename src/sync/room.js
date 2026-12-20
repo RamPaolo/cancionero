@@ -55,7 +55,9 @@ let links = [], backupT = 0;
 function brokers() { return setting('brokerOverride') || BROKERS; }
 function connect(room, onMessage, subTopics) {
   disconnect();
-  const onState = () => {
+  const onState = (e, l) => {
+    // quien dirige volvió a conectarse: manda otra vez lo último (lo que mandó con la conexión pegada se perdió)
+    if (e === 'open' && lead && l) for (const [t, x] of lead.ret) l.publish(t, x, true);
     const open = links.filter((l) => l.state === 'open').length;
     patch({ links: open, status: open ? 'on' : (links.some((l) => l.state === 'connecting') ? 'connecting' : 'error') });
   };
@@ -71,7 +73,7 @@ function connect(room, onMessage, subTopics) {
   patch({ status: 'connecting', room });
 }
 function disconnect() { clearTimeout(backupT); for (const l of links) l.close(); links = []; }
-function publish(topic, payload, retain) { for (const l of links) l.publish(topic, payload, retain); }
+function publish(topic, payload, retain) { if (retain && lead) lead.ret.set(topic, payload); for (const l of links) l.publish(topic, payload, retain); }
 
 /* ---------- quien dirige ---------- */
 let lead = null;   // { key, sid, seq, state, songHash, setHash, presence: Map }
@@ -82,7 +84,7 @@ async function signed(obj) {
 }
 export async function startLeading({ name, mode } = {}) {
   const key = await leaderKey();
-  lead = { key, sid: uid(6), seq: 0, state: { live: true, mode: mode || 'misa' }, songHash: '', setHash: '', presence: new Map(), pend: null, last: 0 };
+  lead = { key, sid: uid(6), seq: 0, state: { live: true, mode: mode || 'misa' }, songHash: '', setHash: '', presence: new Map(), pend: null, last: 0, ret: new Map() };
   const t = BASE + key.room + '/';
   connect(key.room, (topic, text) => {
     if (topic === t + 'hi') {

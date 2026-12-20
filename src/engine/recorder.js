@@ -6,7 +6,7 @@ import { makeZip } from '../lib/zip.js';
 export class Recorder {
   constructor(meta = {}) {
     this.meta = { ...meta, inicio: new Date().toISOString(), app: typeof __APPV__ !== 'undefined' ? __APPV__ : '', equipo: navigator.userAgent };
-    this.events = []; this.chunks = []; this.t0 = performance.now(); this.last = '';
+    this.events = []; this.chunks = []; this.partes = []; this.t0 = performance.now(); this.last = '';
     this.tryStart();
   }
   tryStart(n = 0) {
@@ -20,6 +20,14 @@ export class Recorder {
       this.mr.start(1000);
       this.t0 = performance.now();
     } catch (e) { this.error = String(e && e.message || e); }
+  }
+  /** el micrófono se volvió a abrir: lo que sigue va en otro archivo (sonido-2…), anotando en qué segundo empieza */
+  sigue() {
+    if (!this.mr) return;
+    const mr = this.mr, parte = { chunks: this.chunks, mime: mr.mimeType || 'audio/webm' }; this.partes.push(parte);
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) parte.chunks.push(e.data); };
+    try { if (mr.state !== 'inactive') mr.stop(); } catch (e) { /* ya estaba parado */ }
+    const t0 = this.t0; this.chunks = []; this.mr = null; this.tryStart(); this.t0 = t0; this.mark('el micrófono se volvió a abrir: sonido-' + (this.partes.length + 1) + ' empieza aquí');
   }
   log(r) {
     if (!r) return;
@@ -35,14 +43,16 @@ export class Recorder {
     clearTimeout(this.tm);
     if (this.mr && this.mr.state !== 'inactive') {
       await new Promise((res) => { this.mr.onstop = res; try { this.mr.stop(); } catch (e) { res(); } });
+    } else await new Promise((res) => setTimeout(res, 80));                    // (si el micrófono ya se cerró, el último pedazo viene en camino)
+    const ext = (mime) => (/mp4/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm'), sonidos = [];
+    for (const p of [...this.partes, { chunks: this.chunks, mime: (this.mr && this.mr.mimeType) || 'audio/webm' }]) {
+      const data = new Uint8Array(await new Blob(p.chunks, { type: p.mime }).arrayBuffer());
+      if (data.length) sonidos.push({ name: 'sonido' + (sonidos.length ? '-' + (sonidos.length + 1) : '') + '.' + ext(p.mime), data });
     }
-    const mime = (this.mr && this.mr.mimeType) || 'audio/webm';
-    const ext = /mp4/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm';
-    const audio = new Uint8Array(await new Blob(this.chunks, { type: mime }).arrayBuffer());
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
     const safe = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').slice(0, 40);
     const files = [{ name: 'registro.json', data: JSON.stringify({ ...this.meta, fin: new Date().toISOString(), error: this.error || null, eventos: this.events }, null, 1) }];
-    if (audio.length) files.unshift({ name: 'sonido.' + ext, data: audio });
+    files.unshift(...sonidos);
     const blob = makeZip(files);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'lo-que-oyo-' + safe + '-' + stamp + '.zip';

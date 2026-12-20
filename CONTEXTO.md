@@ -59,6 +59,12 @@ descargado** (solo acordes): por eso no cambiaba. Con la voz instalada dijo que 
   (v7: 87-89 %) y la pantalla se mueve un tercio (`pantalla.mjs`).
 - **Dos horas seguidas** (`largo.mjs`): no se pone lento (2 ms por cuadro de 40) ni junta memoria; 3 cambios falsos, los tres por entrar a la 16
   («Mi Dios está vivo») desde «Lo siento en mis manos», que también es letra de la 4.
+- **Mala señal** (`mqtt.js`, `room.js`, `test/e2e_senal.py`): antes, con la conexión «pegada» (abierta pero muda: wifi flojo, cambio a datos) el grupo
+  se quedaba en la canción anterior sin enterarse (más de 60 s en la prueba, hasta que el sistema cortara). Ahora pregunta cada 10 s si sigue viva,
+  y al volver el internet o al mirar el celular; abre otra y quien dirige reenvía lo último: se ponen al día en 16 s como mucho (3 s si miran el
+  celular). Quien sigue ve «Sin señal: puede estar atrasado»; quien dirige, un aviso.
+- **Micrófono perdido** (`Oido.vigila`, `test/oido/e2e_mic.py`): si una llamada u otra app se lo quita, lo dice y lo vuelve a abrir solo, sin perder la
+  canción. Si sale de Tocar sin terminar «Guardar lo que oyó», se descarga igual (antes se perdía); si el micrófono se reabrió, va en sonido-2, -3…
 - **Lo que le cuesta**: partes donde el modelo no entiende la voz y letra distinta a la hoja: en
   «No hay Dios» él canta «y esas almas se salvarán» y la hoja dice «y esos montes se moverán»; en «Mi Dios está vivo», «las manos / los pies».
 

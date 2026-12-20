@@ -84,7 +84,7 @@ function view() {
   for (let j = fed; j < nC; j++) Cs.push(sc[j]);
   const S = O.S, r = O.ver(Cs, Math.max(0, now - nC) + S.o.ahead, useP);
   if (S.cur && S.cur.hoja != null && S.cur.hoja !== S.cur.tr) r.tono = S.cur.tr - S.cur.hoja;
-  r.level = lv.length ? lv[nC - 1] : -100; r.at = got / sr; r.voz = useP; r.ms = Math.round(msRun); r.slow = slow;
+  r.level = lv.length ? lv[nC - 1] : -100; r.hay = lv.length > 0; r.at = got / sr; r.voz = useP; r.ms = Math.round(msRun); r.slow = slow;
   if (useP) { const D = O.D, h = D.heard.slice(-26); let s = '', l = null; for (const [t, z] of h) { if (D.t - t > 5) continue; if (l != null && t - l > 0.45) s += ' '; s += leido(z); l = t; } r.oye = s; }
   postMessage({ t: 'st', r });
 }

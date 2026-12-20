@@ -103,6 +103,17 @@ export function Tocar({ setId, share: shareStart }) {
     return () => { alive = false; };
   }, [sharing]);
   useEffect(() => { if (sharing) leadState({ shift }, true); }, [shift]);
+  // sin internet el grupo no ve los cambios: se avisa una vez, y otra cuando vuelve
+  useEffect(() => {
+    if (!sharing) return;
+    let corte = 0, dicho = false;
+    const iv = setInterval(() => {
+      const t = Date.now();
+      if (live.value.status === 'on') { corte = 0; if (dicho) { dicho = false; notify('Volvió la conexión: el grupo ya ve lo mismo que tú', { kind: 'ok' }); } return; }
+      if (!corte) corte = t; else if (!dicho && t - corte > 6000) { dicho = true; notify('Sin internet: el grupo no ve los cambios. Apenas vuelva, se pone al día solo', { kind: 'bad' }); }
+    }, 2000);
+    return () => clearInterval(iv);
+  }, [sharing]);
   useEffect(() => { keepAwake.want = true; keepAwake(true); return () => { keepAwake.want = false; keepAwake(false); }; }, []);
 
   function focoMsg() { const f = focoRef.current; return { niv: f.nivel, pt: f.nivel === 2 ? f.parte : null, z: f.nivel <= 2 && f.z ? f.z.slice(0, 6) : null, cand: f.cand && f.cand.length ? f.cand.map((c) => c.id) : null }; }
@@ -241,7 +252,9 @@ export function Tocar({ setId, share: shareStart }) {
 
   /* ---------- escuchar (micrófono o teclado por cable) ---------- */
   const trk = useRef(null);
-  const rec = useRef(null);
+  const rec = useRef(null), recName = useRef(''); recName.current = song ? displayTitle(song) : 'en-vivo';
+  // si sale sin terminar «Guardar lo que oyó», se guarda igual (no se pierde lo grabado)
+  useEffect(() => () => { const r = rec.current; if (r) { rec.current = null; r.finish(recName.current); notify('Se descargó lo que oyó (archivo .zip)', { kind: 'ok' }); } }, []);
   // ¿desde dónde? Si la pantalla está arriba, desde el comienzo; si la bajaste hasta una parte, desde ahí
   const fromScreen = () => {
     if (window.scrollY < 60 || !m) return null;
@@ -271,6 +284,8 @@ export function Tocar({ setId, share: shareStart }) {
     const apply = (r) => {
       if (!alive || !r) return;
       if (r.error) { notify('El oído: ' + r.error, { kind: 'bad' }); return; }
+      if (r.mic === false) { setHeard((h) => ({ ...(h || {}), status: 'sinmic', oye: '' })); if (setFoco({ nivel: 1, parte: null, z: null, cand: null }) && sharingRef.current) leadState(focoMsg(), true); if (rec.current) rec.current.mark('se perdió el micrófono'); return; }
+      if (r.mic === true) { notify('Volvió el micrófono: sigo escuchando', { kind: 'ok' }); if (rec.current) rec.current.sigue(); return; }
       setHeard(r);
       if (rec.current) rec.current.log(r);
       if (window.__oido) window.__oido.push(r);                    // para las pruebas (test/oido/e2e_real.py)
@@ -373,7 +388,7 @@ export function Tocar({ setId, share: shareStart }) {
   const st = heard;
   const sug = listening ? (foco.cand || []).filter((c) => !noEs.current.has(c.id)).map((c) => songById.value.get(c.id)).filter(Boolean).slice(0, 3) : [];
   const marca = !pos || !(listening || sharing || (auto && timed)) ? null : nivel >= 3 ? { block: pos.block, line: pos.line, seg: pos.seg } : nivel === 2 ? { block: parte } : null;
-  const statusTxt = !st ? (bajada.value.prep ? 'Preparando el oído…' : 'Escuchando…')
+  const statusTxt = st && st.status === 'sinmic' ? 'No me llega sonido (¿una llamada u otra app?). Vuelvo a abrir el micrófono…' : !st ? (bajada.value.prep ? 'Preparando el oído…' : 'Escuchando…')
     : st.status === 'searching' ? 'Buscando la canción…' : st.status === 'waiting' ? 'Espera (silencio)' : st.status === 'end' ? 'Terminó'
     : nivel === 0 ? 'Creo que cambiaron de canción…' : nivel === 1 ? (st.voz || src === 'midi' ? 'En esta canción; busco por dónde van' : 'Solo oigo acordes: no sé por dónde van') : nivel === 2 ? 'En esta parte' : st.src === 'letra' ? 'Siguiendo la letra y los acordes' : 'Siguiendo los acordes';
   return (

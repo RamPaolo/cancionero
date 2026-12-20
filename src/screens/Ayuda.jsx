@@ -37,6 +37,7 @@ export function Ayuda() {
           <li>La hoja baja sola por donde se está cantando y cambia sola de canción.</li>
           <li>Si la mueves con el dedo, deja de seguir; toca el botón <b>«Volver a lo que se canta»</b> que aparece abajo.</li>
           <li>En <b>⋯</b> puedes ver la letra con acordes (para los que tocan).</li>
+          <li>Si arriba dice <b>«Sin señal: puede estar atrasado»</b>, se te fue el internet (a ti o a quien dirige). Apenas vuelve, se pone al día solo; mientras, puedes elegir tú la canción.</li>
         </ul>
       </Part>
 
@@ -55,7 +56,7 @@ export function Ayuda() {
           <li><b>«Sigue»</b> (abajo a la derecha) pasa a la siguiente canción; <b>‹</b> vuelve a la anterior. También deslizando de costado.</li>
           <li>Tocar la parte de abajo de la pantalla baja una página; la de arriba, sube. Con un <b>pedal</b> o teclado: Re Pág, flechas o espacio.</li>
           <li>Mantener presionado un renglón: «aquí estamos».</li>
-          <li><b>🎤</b>: la app escucha (micrófono o teclado por cable) y sigue la canción sola, aunque nadie la elija. Si cambian de canción, se saltan una parte o la repiten, los va siguiendo; y cuando no está segura del renglón no marca nada: deja la letra entera a la vista.</li>
+          <li><b>🎤</b>: la app escucha (micrófono o teclado por cable) y sigue la canción sola, aunque nadie la elija. Si cambian de canción, se saltan una parte o la repiten, los va siguiendo; y cuando no está segura del renglón no marca nada: deja la letra entera a la vista. Si entra una llamada u otra app le quita el micrófono, lo vuelve a abrir sola.</li>
           <li>Si cambian de canción y la app duda, abajo aparece <b>«¿Cambiaron de canción?»</b> con las más probables: cada uno toca la que están cantando y la ve en su celular.</li>
           <li><b>Oído de la voz</b> (23 MB, una sola vez: con wifi se baja solo al entrar a Tocar; con datos, desde ⋯ o Ajustes; después funciona sin internet): la app entiende la letra que cantan. Así sigue también <b>a capela</b> (solo voces), y con instrumentos distingue estrofas que tienen los mismos acordes. Sin instrumentos se guía solo por la letra; cuando entran la guitarra o el piano, por los dos.</li>
           <li>Para que entienda bien: el celular <b>cerca de quien canta</b> (más cerca de la voz que de la guitarra o del parlante) y cantar claro. Abajo se ve lo último que entendió, entre «comillas».</li>
