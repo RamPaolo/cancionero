@@ -34,9 +34,9 @@ async def main():
         await pg.wait_for_selector(BTN); print('botón:', (await pg.evaluate(TXT))[-60:])
         EST['lento'] = 0.02; await pg.click(BTN); await pg.wait_for_timeout(5000); t = await pg.evaluate(TXT); print('a los 5 s:', t[-60:]); ok &= 'Descargando' in t
         EST['caido'] = True; await pg.wait_for_timeout(1500); await pg.reload(); await pg.wait_for_selector(BTN)                  # se cae la red y cierran la app
-        await pg.wait_for_timeout(400); t = await pg.evaluate(TXT); print('al volver a abrir:', t[-60:]); ya = await pg.evaluate("async () => (await (await caches.open('fdp3-oido-v7')).keys()).length"); print('piezas guardadas:', ya); ok &= ya >= 2 and 'Seguir descargando' in t
+        await pg.wait_for_timeout(400); t = await pg.evaluate(TXT); print('al volver a abrir:', t[-60:]); ya = await pg.evaluate("async () => (await (await caches.open((await caches.keys()).find((k) => k.startsWith('fdp3-oido-v')))).keys()).length"); print('piezas guardadas:', ya); ok &= ya >= 2 and 'Seguir descargando' in t
         EST.update(caido=False, lento=0, bytes=0); await pg.click(BTN); t0 = time.time()
-        await pg.wait_for_selector('text=Entender la letra cantada', timeout=90000); tot = sum(os.path.getsize(os.path.join(RAIZ, 'oido/v7', f)) for f in os.listdir(os.path.join(RAIZ, 'oido/v7')) if f.startswith('p'))
+        await pg.wait_for_selector('text=Entender la letra cantada', timeout=90000); tot = sum(os.path.getsize(f) for f in __import__('glob').glob(os.path.join(RAIZ, 'oido/v*/p*')))
         print(f"terminó en {time.time() - t0:.0f} s; bajó {EST['bytes'] / 1e6:.1f} de {tot / 1e6:.1f} MB (lo demás ya estaba)"); ok &= EST['bytes'] < tot * 1.05
         await ctx.set_offline(True); s.shutdown(); await pg.close(); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); await pg.goto(U + '/vivo/dirigir/c-s15'); await pg.wait_for_selector('.play-dock', timeout=15000)
         r = await pg.evaluate("""async () => { for (let i = 0; i < 100; i++) { await new Promise((r) => setTimeout(r, 200)); if (window.__voz) return window.__voz; } return null; }"""); print('sin internet, oído preparado:', r); ok &= bool(r and r.get('ok'))

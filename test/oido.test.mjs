@@ -112,7 +112,7 @@ test('descarga: sigue desde donde quedó, reintenta lo que llega cortado o daña
   const datos = new Uint8Array(1000).map((_, i) => (i * 7) % 251), piezas = [];
   const sha = async (b) => [...new Uint8Array(await webcrypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
   for (let i = 0; i < 10; i++) { const b = datos.slice(i * 100, (i + 1) * 100); piezas.push({ f: 'p' + i, n: 100, h: await sha(b) }); }
-  const ix = { ver: 'v7', total: 1000, piezas, archivos: [] }, mem = new Map(), ls = new Map(), pedidos = [];
+  const ix = { ver: 'x', total: 1000, piezas, archivos: [] }, mem = new Map(), ls = new Map(), pedidos = [];
   const cache = { match: async (k) => { const r = mem.get(k); return r ? r.clone() : undefined; }, put: async (k, r) => { mem.set(k, r); } };
   globalThis.caches = { open: async () => cache, delete: async () => { mem.clear(); return true; } };
   globalThis.localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) };
@@ -137,6 +137,6 @@ test('descarga: sigue desde donde quedó, reintenta lo que llega cortado o daña
   const a = d.bajar(), b = d.bajar(); assert.equal(a, b, 'una sola descarga a la vez'); await a;
   assert.equal(d.bajada.value.status, 'ready'); assert.equal(d.oidoListo(), true); assert.equal(d.bajada.value.got, 1000);
   assert.ok(!pedidos.some((x) => ['p0', 'p1', 'p2', 'p3'].includes(x)), 'no vuelve a pedir lo que ya tenía');
-  for (let i = 0; i < 10; i++) { const r = await cache.match('oido/v7/p' + i); assert.deepEqual(new Uint8Array(await r.arrayBuffer()), datos.slice(i * 100, (i + 1) * 100)); }
+  for (let i = 0; i < 10; i++) { const r = await cache.match('oido/' + d.VER + '/p' + i); assert.deepEqual(new Uint8Array(await r.arrayBuffer()), datos.slice(i * 100, (i + 1) * 100)); }
   globalThis.setTimeout = st;
 });

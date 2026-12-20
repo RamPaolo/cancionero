@@ -84,7 +84,7 @@ export function Ayuda() {
       <Part icon="download" title="Instalar la app en el celular">
         <ul>
           <li>Abre el enlace en <b>Chrome</b>, toca <b>⋮</b> y elige <b>«Instalar app»</b> (o «Agregar a la pantalla principal»).</li>
-          <li>Cuando hay una versión nueva, aparece <b>«Hay una versión nueva → Actualizar»</b>. No se pierden las favoritas ni el avance.</li>
+          <li>Cuando hay una versión nueva, se pone sola la próxima vez que abres la app; si quieres tenerla ya, toca <b>«Hay una versión nueva → Actualizar»</b>. No se pierden las favoritas ni el avance.</li>
         </ul>
       </Part>
 

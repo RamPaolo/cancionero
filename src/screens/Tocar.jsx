@@ -257,7 +257,7 @@ export function Tocar({ setId, share: shareStart }) {
   const esEsta = (id) => { const so = songById.value.get(id); if (!so || (song && song.id === id)) return; desde.current = { id, pos: { oye: true } }; pickSong(so); };
   // el oído de la letra: con wifi se baja solo (una vez), y queda listo para cuando toquen «Escuchar»; si termina con la canción
   // ya empezada, se suma sin cortar nada
-  useEffect(() => { if (setting('vozOido') !== false) { if (oidoListo()) prepararVoz(); else bajarSolo(); } }, []);
+  useEffect(() => { if (setting('vozOido') !== false) { if (oidoListo()) prepararVoz(); bajarSolo(); } }, []);
   useEffect(() => { if (bajada.value.status !== 'ready' || setting('vozOido') === false) return; if (trk.current && src === 'mic') trk.current.conVoz(); else prepararVoz(); }, [bajada.value.status]);
   useEffect(() => {
     if (!listening) { trk.current = null; setHeard(null); return; }
@@ -375,7 +375,7 @@ export function Tocar({ setId, share: shareStart }) {
   const marca = !pos || !(listening || sharing || (auto && timed)) ? null : nivel >= 3 ? { block: pos.block, line: pos.line, seg: pos.seg } : nivel === 2 ? { block: parte } : null;
   const statusTxt = !st ? (bajada.value.prep ? 'Preparando el oído…' : 'Escuchando…')
     : st.status === 'searching' ? 'Buscando la canción…' : st.status === 'waiting' ? 'Espera (silencio)' : st.status === 'end' ? 'Terminó'
-    : nivel === 0 ? 'Creo que cambiaron de canción…' : nivel === 1 ? 'En esta canción; busco por dónde van' : nivel === 2 ? 'En esta parte' : st.src === 'letra' ? 'Siguiendo la letra y los acordes' : 'Siguiendo los acordes';
+    : nivel === 0 ? 'Creo que cambiaron de canción…' : nivel === 1 ? (st.voz || src === 'midi' ? 'En esta canción; busco por dónde van' : 'Solo oigo acordes: no sé por dónde van') : nivel === 2 ? 'En esta parte' : st.src === 'letra' ? 'Siguiendo la letra y los acordes' : 'Siguiendo los acordes';
   return (
     <Page env="vivo" class={'play' + (sharing ? ' is-live' : '')} title={song ? numTitle(song) : set.name}
       sub={song ? [partName(item.part) || songRef(song) || null, curBlock && (!listening || nivel >= 2) ? curBlock.name : null].filter(Boolean).join(' · ') : 'Elige una canción'}

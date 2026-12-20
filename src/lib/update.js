@@ -1,4 +1,5 @@
-/* Service worker y aviso de versión nueva («Hay una versión nueva → Actualizar») */
+/* Service worker y versión nueva. Si ya quedó bajada la vez pasada, se pone sola apenas abren la app (así el grupo siempre tiene la
+   última sin tocar nada); si llega mientras la están usando, aviso «Hay una versión nueva → Actualizar» (nunca en medio de un en vivo) */
 import { signal } from '@preact/signals';
 export const updateReady = signal(false);
 export const installPrompt = signal(null);
@@ -9,7 +10,10 @@ export function startUpdates() {
   navigator.serviceWorker.register('sw.js').then((r) => {
     reg = r;
     const watch = (w) => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) updateReady.value = true; });
-    if (r.waiting && navigator.serviceWorker.controller) updateReady.value = true;
+    if (r.waiting && navigator.serviceWorker.controller) {
+      let ya = null; try { ya = sessionStorage.getItem('fdp3.puesta'); sessionStorage.setItem('fdp3.puesta', '1'); } catch (e) { ya = '1'; }
+      if (!ya && performance.now() < 8000) r.waiting.postMessage('activar'); else updateReady.value = true;        // (una vez por apertura, para no dar vueltas)
+    }
     r.addEventListener('updatefound', () => watch(r.installing));
     setInterval(() => r.update().catch(() => {}), 30 * 60e3);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); });

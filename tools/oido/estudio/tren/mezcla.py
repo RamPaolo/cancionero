@@ -28,25 +28,34 @@ class Mezcla:
         for i, m in enumerate(s.canto[1]): by.setdefault(m['s'], {}).setdefault(m['l'], []).append(i)
         s.by = by; s.sid = list(by)
     def it(s, src, i): m = src[1][i]; return src[0][m['o']:m['o'] + m['n']].astype(np.float32) / 32768, m['ph']
+    def coro(s, y, p, L, sid, li, prob=0.4):
+        """suma 1 a 4 voces más cantando el MISMO renglón (li) en y[p:p+L], como cuando canta el grupo"""
+        r = s.rng; c = s.by.get(sid, {}).get(li)
+        if not c or r.random() > prob: return
+        for _ in range(int(r.integers(1, 5))):
+            x, _ph = s.it(s.canto, c[r.integers(len(c))]); q = len(x) / L
+            if q < 0.6 or q > 1.7: continue
+            x = rs(x, q); x = x / act(x) * 10 ** (r.uniform(-12, -2) / 20); x = eq(x, r, g=6, n=1) if r.random() < 0.5 else x; o = p + int(r.normal(0.03, 0.05) * 16000); a = max(0, -o); o = max(0, o); m = min(len(x) - a, len(y) - o)
+            if m > 800: y[o:o + m] += x[a:a + m] * s._niv
     def voz(s, n):
         """pista de voz de n muestras y sus fonemas"""
         r = s.rng; u = r.random(); y = np.zeros(n, np.float32); ph = []; p = int(r.uniform(0, 0.9) * 16000)
-        if u < 0.28 and s.mio:
+        if u < 0.34 and s.mio:
             f = list(s.mio)[r.integers(len(s.mio))]; x, seg = s.mio[f]; k = r.integers(len(seg)); sp = float(np.exp(r.uniform(-0.14, 0.14)))
             while k < len(seg):
                 g = seg[k]; nx = seg[k + 1]['s'] if k + 1 < len(seg) else g['e'] + 0.4; a = max(0, int((g['s'] - 0.12) * 16000)); b = int(min(g['e'] + 0.2, nx - 0.02) * 16000); q = rs(x[a:b].astype(np.float32) / 32768, sp)
                 if p + len(q) > n: break
-                y[p:p + len(q)] += q; ph += g['ph']; p += int((nx - g['s']) * 16000 / sp); k += 1
+                s._niv = act(q); y[p:p + len(q)] += q; i0, i1 = int(0.12 * 16000 / sp), int((g['e'] - g['s'] + 0.12) * 16000 / sp); s.coro(y, p + i0, max(1600, i1 - i0), g.get('so'), g['li']); ph += g['ph']; p += int((nx - g['s']) * 16000 / sp); k += 1
             if ph: return y / (act(y[y != 0] if (y != 0).any() else y)), ph
             p = 4000
-        kind = 'canto' if u < 0.68 else 'habla'
+        kind = 'canto' if u < 0.74 else 'habla'
         if kind == 'canto':
             sid = s.sid[r.integers(len(s.sid))]; ls = sorted(s.by[sid]); k = r.integers(len(ls)); sp = float(np.exp(r.uniform(-0.12, 0.12))); tries = 0
             while tries < 8:
                 c = s.by[sid][ls[k % len(ls)]]; x, q = s.it(s.canto, c[r.integers(len(c))]); x = rs(x, sp)
                 if p + len(x) > n: 
                     tries += 4; k += 1; continue
-                y[p:p + len(x)] += x; ph += q; p += len(x) + int(r.choice([0.03, 0.1, 0.4, 1.0]) * r.uniform(0.3, 1.5) * 16000); k += 1 if r.random() < 0.8 else r.integers(1, 9); tries += 0
+                s._niv = act(x); y[p:p + len(x)] += x; s.coro(y, p, len(x), sid, ls[k % len(ls)]); ph += q; p += len(x) + int(r.choice([0.03, 0.1, 0.4, 1.0]) * r.uniform(0.3, 1.5) * 16000); k += 1 if r.random() < 0.8 else r.integers(1, 9); tries += 0
                 if r.random() < 0.06: break
         else:
             src = s.hc if s.hc is not None and r.random() < 0.6 else s.habla; sp = float(np.exp(r.uniform(-0.16, 0.12))); tries = 0
@@ -56,7 +65,7 @@ class Mezcla:
                 y[p:p + len(x)] += x; ph += q; p += len(x) + int(r.uniform(0.1, 1.0) * 16000)
         z = y[y != 0]; return (y / act(z) if len(z) else y), ph
     def fondo(s, n):
-        r = s.rng; u = r.random(); src = s.guit[r.integers(len(s.guit))] if (u < 0.36 and s.guit) else s.gs if u < 0.68 else s.ac; sp = float(np.exp(r.uniform(-0.2, 0.2))); m = int(n * sp) + 8
+        r = s.rng; u = r.random(); src = s.guit[r.integers(len(s.guit))] if (u < 0.45 and s.guit) else s.gs if u < 0.66 else s.ac; sp = float(np.exp(r.uniform(-0.2, 0.2))); m = int(n * sp) + 8
         if len(src) <= m: src = np.concatenate([src, src, src])
         a = r.integers(0, len(src) - m); x = rs(src[a:a + m].astype(np.float32) / 32768, sp)[:n]; x = np.pad(x, (0, n - len(x)))
         if r.random() < 0.6: x = eq(x, r)

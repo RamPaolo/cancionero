@@ -1,7 +1,8 @@
 // Junta el motor (ONNX Runtime, sin hilos) y el modelo de la voz en piezas de ~2 MB para que se bajen sin sustos:
-//   node tools/oido/empacar.mjs modelo.int8.onnx   → .cache/oido/v7/{indice.json, p00.bin…}
+//   node tools/oido/empacar.mjs modelo.int8.onnx   → .cache/oido/<versión>/{indice.json, p00.bin…}  (la versión es VER de src/oido/descarga.js:
+//   al cambiar el modelo, subirla ahí y dejar la anterior en ANTES, así el celular sigue con la vieja mientras baja la nueva)
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import crypto from 'crypto';
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), VER = 'v7', OUT = path.join(ROOT, '.cache/oido', VER), N = 2 * 1048576;
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), VER = /export const VER = '(\w+)'/.exec(fs.readFileSync(path.join(ROOT, 'src/oido/descarga.js'), 'utf8'))[1], OUT = path.join(ROOT, '.cache/oido', VER), N = 2 * 1048576;
 const files = [['motor.wasm', path.join(ROOT, 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm')], ['voz.onnx', process.argv[2]]];
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const parts = [], archivos = []; let off = 0;

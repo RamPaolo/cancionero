@@ -11,7 +11,7 @@ import { Seguidor, HZ } from './seguidor.js';
 
 export const OD = {
   // ---- cambiar de canción
-  seguro: 0.95,                  // qué tan segura tiene que estar D de la canción nueva
+  seguro: 0.95, clarisimo: 0.9975,         // qué tan segura tiene que estar D de la canción nueva
   esperaSig: 0.3, esperaLista: 0.5, esperaOtra: 0.5,        // y cuántos segundos seguidos: la que sigue, una de la lista, cualquier otra
   calma: 7, calmaX: 2.5,         // recién cambió sola: los siguientes segundos pide más (que no vaya y venga)
   mano: 12,                      // la eligió quien dirige: no vuelve sola a la anterior en este rato
@@ -107,6 +107,7 @@ export class Oyente {
         const va = t - this.dk.at, rato = t - this.ult.at; let pide = Infinity;
         if (entiende) pide = otra.id === sig ? o.esperaSig : enLista ? o.esperaLista : o.esperaOtra;
         else if (enLista) pide = o.esperaAc;
+        if (entiende && otra.p > o.clarisimo && this.calza > 0.8 && this.vel < o.rapido) pide = Math.min(pide, 0.16);     // clarísimo: ya
         if (entiende && (this.vel > o.rapido || this.velm > o.habla || this.calza < o.calza)) pide *= 3;       // quizás hablan (o hablaban hace un momento)
         if (!this.cur) pide = Math.min(pide, entiende ? 0.6 : 1.2);
         else if (this.ult.mano && rato < o.mano) pide = otra.id === this.ult.de ? Infinity : pide * 2; else if (!this.ult.mano && rato < o.calma && this.ult.de) pide *= o.calmaX;

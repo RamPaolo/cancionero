@@ -1,0 +1,2 @@
+/** qué canción y qué renglones se están cantando en el segundo t (null: entre una canción y otra, o en silencio) */
+export const verdad = (S, t) => { for (let i = 0; i < S.length; i++) { if (t >= S[i].s && t <= S[i].e) return { song: S[i].song, lines: [S[i].line], i }; if (i + 1 < S.length && t > S[i].e && t < S[i + 1].s) return S[i].song === S[i + 1].song ? { song: S[i].song, lines: [S[i].line, S[i + 1].line], i } : null; } return null; };

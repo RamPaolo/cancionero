@@ -265,15 +265,8 @@ export class Seguidor {
     for (const x of this.songs) x.a.fill(0);
     this.seed(s, 1, q); this.norm(); this.shown = { s, q, at: this.t }; this.jump = null; this.learnT = null;
   }
-  /** de la canción que terminó, ¿cuál sigue? [{s, p}] */
-  nexts(s) {
-    const out = [], i = this.setlist.indexOf(s.id), nx = i >= 0 ? this.setlist[i + 1] : null, md = this.medleys[s.id], N = this.songs.length - 1;
-    for (const x of this.songs) {
-      if (x === s) { out.push([x, 0.02]); continue; }
-      out.push([x, x.id === nx ? this.o.pNext : x.id === md && nx == null ? this.o.pNext : 0.18 / Math.max(1, N)]);
-    }
-    return out;
-  }
+  /** de la canción que terminó, ¿cuál sigue? (en el repertorio; si no, en el popurrí) */
+  sigue(id) { const i = this.setlist.indexOf(id), nx = i >= 0 ? this.setlist[i + 1] : null; return nx != null ? nx : this.medleys[id] || null; }
   /** un cuadro (40 ms): P = probabilidades de los 36 sonidos (o null), C = parecido de cada acorde (o null), silencio.
       work: [[canción, a, b]…] (por defecto, la creencia de verdad; para adelantarse se usa una copia) */
   step(P, C, quiet, songs = this.songs, flow = true, hay = -1) {
@@ -364,8 +357,10 @@ export class Seguidor {
     // de una canción a otra: cuando termina, la que sigue; y casi nunca, otra sin haber terminado esta. Se entra por el
     // comienzo o (parte «entra») por cualquier estrofa o coro: no siempre empiezan la canción desde arriba
     if (outs.length) {
-      const W = new Map();
-      for (const [s, end, mass] of outs) for (const [x, p] of this.nexts(s)) { const w = end * p + (x === s ? 0 : mass * o.stray * (o.lista && this.setlist.includes(x.id) ? o.lista : 1)); if (w > 0) W.set(x, (W.get(x) || 0) + w); }
+      const W = new Map(), q0 = 0.18 / Math.max(1, songs.length - 1), mas = new Map(); let E = 0, M = 0;
+      for (const x of songs) x.sale = x.habia = 0;
+      for (const [s, end, mass] of outs) { E += end; M += mass; s.sale = end; s.habia = mass; const sg = end > 0 ? this.sigue(s.id) : null; if (sg && sg !== s.id) mas.set(sg, (mas.get(sg) || 0) + end * (o.pNext - q0)); }
+      for (const x of songs) { const w = 0.02 * x.sale + (E - x.sale) * q0 + (mas.get(x.id) || 0) + (M - x.habia) * o.stray * (o.lista && this.setlist.includes(x.id) ? o.lista : 1); if (w > 0) W.set(x, w); }
       for (const [x, w0] of W) {
         if (!x.live) { x.live = true; x.b.fill(0); }
         const { nx0: t, n, ph, inst, jw } = x.c, w = w0 * (1 - o.entra);

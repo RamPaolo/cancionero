@@ -27,7 +27,7 @@ async def main():
             la = await A.new_page(); la.on('pageerror', lambda e: errs.append('A ' + str(e))); la.on('console', lambda m: errs.append('A ' + m.text) if m.type == 'error' else None); base = 'http://localhost:8773/cancionero/?nosw#'
             if os.environ.get('TARDE') == '1':
                 async def lento(r): await asyncio.sleep(3.5); await r.continue_()
-                await A.route('**/oido/v7/p*', lento)
+                await A.route('**/oido/v*/p*', lento)
             await la.goto(base + '/vivo/dirigir/c-' + puesta); await la.wait_for_selector('.play-sheet .ln')
             # TARDE=1: empieza a escuchar mientras el oído de la voz todavía se está bajando (se tiene que sumar sin cortar)
             if VOZ and os.environ.get('TARDE') != '1': await la.wait_for_function('() => window.__voz && window.__voz.ok', timeout=120000); print('el oído de la voz se bajó y se preparó solo')

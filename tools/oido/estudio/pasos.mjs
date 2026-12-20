@@ -1,0 +1,9 @@
+// En cada cambio de canción sola (sin la regla de «hablan»): rapidez, encaje y nivel. Falsos (hablando) contra verdaderos (cantando)
+import fs from 'fs'; import { Oyente } from '/home/claude/codigo/src/engine/oyente.js'; import { vivo } from './vivo.mjs'; import { verdad } from './verdad.mjs';
+const od = { habla: 99, rapido: 99, sinGuitarra: -999, esperaOtra: 0.5 }, A = []; const pasa0 = Oyente.prototype.pasa; let ctx = null;
+Oyente.prototype.pasa = function (e) { const H = this.D.heard, n = H.filter(([t]) => t > this.D.t - 3).length / 3; A.push({ ...ctx, at: +this.t.toFixed(1), a: e.id, vel: +this.vel.toFixed(1), f: +this.D.fitc.toFixed(2), fl: +this.D.fit.toFixed(2), n: +n.toFixed(1), niv: Math.round(this.niv3), fn: +(this.D.fitc * 25 / Math.max(1, n)).toFixed(2) }); return pasa0.call(this, e); };
+for (const k of ['h0', 'h1', 'h2', 'h3', 'h4', 'g0', 'g1', 'g2', 's0', 's1', 's2', 's3']) { ctx = { k, bien: false }; vivo({ name: k, dir: 'hablaf', wav: `/home/claude/ear/habla/${k}_48.wav`, lista: ['s07'], actual: 's07', od }); }
+const TR = JSON.parse(fs.readFileSync('mez/truth.json'));
+for (const k of ['c01', 'c04', 'c07', 'c10', 'c13', 'c16', 'c19', 'c22', 'a00', 'a01', 'a03']) { ctx = { k, bien: true }; const i0 = A.length; vivo({ name: k, dir: 'mezf', wav: `/home/claude/ear/mez/${k}_48.wav`, lista: [TR[k].song], actual: TR[k].song, od }); for (const x of A.slice(i0)) { const v = verdad(TR[k].segs, x.at) || verdad(TR[k].segs, x.at - 1.5); x.bien = v && v.song === x.a; } }
+for (const b of [false, true]) { const L = A.filter((x) => !!x.bien === b); console.log(b ? 'CANTANDO (bien)' : 'FALSOS', L.length); for (const f of ['vel', 'f', 'fl', 'fn', 'niv']) { const z = L.map((x) => x[f]).sort((p, q) => p - q); console.log('  ', f.padEnd(4), [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1].map((p) => z[Math.min(z.length - 1, Math.floor(p * z.length))]).join('  ')); } }
+fs.writeFileSync('pasos.json', JSON.stringify(A));

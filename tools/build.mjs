@@ -17,9 +17,9 @@ const peru = new Date(now.getTime() - 5 * 3600e3);
 const APPV = peru.toISOString().slice(0, 16).replace('T', ' ');
 
 // el oído de la voz ya empaquetado (tools/oido/empacar.mjs). Si no está aquí, se toma de lo publicado.
-const PACK = path.join(ROOT, '.cache/oido/v7');
+const OVER = /export const VER = '(\w+)'/.exec(fs.readFileSync(path.join(ROOT, 'src/oido/descarga.js'), 'utf8'))[1], PACK = path.join(ROOT, '.cache/oido', OVER);
 if (!fs.existsSync(path.join(PACK, 'indice.json'))) {
-  const base = 'https://raw.githubusercontent.com/RamPaolo/cancionero/main/oido/v7/';
+  const base = `https://raw.githubusercontent.com/RamPaolo/cancionero/main/oido/${OVER}/`;
   fs.mkdirSync(PACK, { recursive: true });
   const ix = execSync(`curl -fsSL ${base}indice.json`).toString();
   for (const p of JSON.parse(ix).piezas) execSync(`curl -fsSL -o ${path.join(PACK, p.f)} ${base}${p.f}`);
@@ -93,7 +93,7 @@ await esbuild.build({
   minify: !DEV, target: ['chrome90', 'safari15', 'firefox90'], legalComments: 'none', logLevel: 'warning', logOverride: { 'empty-import-meta': 'silent' },
 });
 fs.mkdirSync(path.join(DIST, 'oido'), { recursive: true });
-copyDir(PACK, path.join(DIST, 'oido/v7'));
+copyDir(PACK, path.join(DIST, 'oido', OVER));
 
 // 4) canciones: el cancionero oficial (los equipos lo ponen al día solos cuando hay una versión nueva)
 const book = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/canciones.json'), 'utf8'));

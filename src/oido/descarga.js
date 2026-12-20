@@ -7,15 +7,16 @@
    - no se baja dos veces (antes el reconocedor la volvía a pedir por su cuenta). */
 import { signal } from '@preact/signals';
 
-export const VER = 'v7';
-const DIR = 'oido/' + VER + '/';
+export const VER = 'v8';                            // v8 (19 dic, noche): entrenado también con bombo, pandereta y varias voces
+const ANTES = ['v7'];                                 // versiones anteriores que siguen sirviendo mientras baja la nueva (sin que nadie haga nada)
+const dirDe = (v) => 'oido/' + v + '/', cacheDe = (v) => 'fdp3-oido-' + v, DIR = dirDe(VER), CACHE = cacheDe(VER), FLAG = 'fdp3.oido7';
 const RESPALDO = 'https://raw.githubusercontent.com/RamPaolo/cancionero/main/' + DIR;
-const CACHE = 'fdp3-oido-' + VER, FLAG = 'fdp3.oido7';
 const read = () => { try { return JSON.parse(localStorage.getItem(FLAG) || 'null') || {}; } catch (e) { return {}; } };
 const save = (o) => { try { localStorage.setItem(FLAG, JSON.stringify(o)); } catch (e) { /* sin memoria */ } };
-export const oidoListo = () => read().ok === VER;
+export const oidoListo = () => { const v = read().ok; return v === VER || ANTES.includes(v); };
+export const oidoAlDia = () => read().ok === VER;
 export const bajada = signal({ status: oidoListo() ? 'ready' : 'off', got: 0, total: read().total || 0, error: null });
-const patch = (o) => { bajada.value = { ...bajada.value, ...o }; };
+const patch0 = (o) => { bajada.value = { ...bajada.value, ...o }; }, patch = patch0;
 export const oidoSupported = () => typeof window !== 'undefined' && typeof WebAssembly === 'object' && typeof Worker === 'function' && 'caches' in window && typeof DecompressionStream === 'function';
 
 // si la otra vez quedó a medias (y cerraron la app), que el botón diga cuánto falta
@@ -56,10 +57,10 @@ async function piece(p, onBytes, stop) {
 }
 
 let P = null, stop = { v: false };
-/** descarga lo que falte. Devuelve cuando está todo guardado. */
+/** descarga lo que falte. Devuelve cuando está todo guardado. Si ya hay una versión anterior andando, lo hace callado (se sigue usando esa) */
 export function bajar() {
   if (P) return P;
-  stop = { v: false }; const st = stop;
+  stop = { v: false }; const st = stop, vieja = oidoListo() && !oidoAlDia() ? read().ok : null, patch = vieja ? () => {} : patch0;
   P = (async () => {
     patch({ status: 'loading', error: null, note: null });
     try {
@@ -74,7 +75,7 @@ export function bajar() {
       const c = await caches.open(CACHE); let got = 0;
       const left = [];
       for (const p of ix.piezas) { const m = await c.match(DIR + p.f); if (m && +m.headers.get('x-n') === p.n) got += p.n; else left.push(p); }
-      patch({ got, total: ix.total }); save({ total: ix.total });
+      patch({ got, total: ix.total }); save({ ...(vieja ? { ok: vieja } : null), total: ix.total });
       const onBytes = (n) => { got += n; patch({ got: Math.max(0, got) }); };
       // dos a la vez: más rápido, y si una se corta la otra sigue
       const one = async () => { while (left.length) { const p = left.shift(); const b = await piece(p, onBytes, st); await c.put(DIR + p.f, new Response(b, { headers: { 'x-n': String(p.n), 'content-type': 'application/octet-stream' } })); } };
@@ -83,7 +84,7 @@ export function bajar() {
       save({ ok: VER, total: ix.total, at: Date.now() });
       patch({ status: 'ready', got: ix.total, total: ix.total });
       // lo que guardaba el oído anterior (40 MB) ya no hace falta
-      try { localStorage.removeItem('fdp3.voz'); indexedDB.deleteDatabase('/vosk'); caches.delete('fdp3-oido'); } catch (e) { /* nada */ }
+      try { localStorage.removeItem('fdp3.voz'); indexedDB.deleteDatabase('/vosk'); caches.delete('fdp3-oido'); for (const v of ANTES) caches.delete(cacheDe(v)); } catch (e) { /* nada */ }
     } catch (e) {
       st.v = true;
       patch({ status: 'error', error: (e && e.message) || 'No se pudo descargar' });
@@ -95,12 +96,12 @@ export function bajar() {
 /** con wifi (o en una computadora) se baja solo, sin que nadie se acuerde: es una sola vez. Con datos del celular, solo si lo piden */
 export function bajarSolo() {
   const c = typeof navigator !== 'undefined' && navigator.connection, movil = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
-  if (oidoListo() || P || !oidoSupported() || navigator.onLine === false || (c && c.saveData) || (movil && !(c && c.type === 'wifi')) || read().borrado) return false;
+  if (oidoAlDia() || P || !oidoSupported() || navigator.onLine === false || (c && c.saveData) || (movil && !(c && c.type === 'wifi')) || read().borrado) return false;
   bajar().catch(() => {}); return true;
 }
 /** lo guardado, ya armado: {nombre: ArrayBuffer} (descomprimido) */
 export async function leer() {
-  const c = await caches.open(CACHE), r = await c.match(DIR + 'indice.json');
+  const ver = read().ok || VER, DIR = dirDe(ver), c = await caches.open(cacheDe(ver)), r = await c.match(DIR + 'indice.json');
   if (!r) { save({}); patch({ status: 'off' }); return null; }
   const ix = await r.json(), parts = [];
   for (const p of ix.piezas) { const m = await c.match(DIR + p.f); if (!m) { save({}); patch({ status: 'off' }); return null; } parts.push(await m.arrayBuffer()); }
@@ -108,4 +109,4 @@ export async function leer() {
   for (const f of ix.archivos) out[f.nombre] = await new Response(all.slice(f.desde, f.desde + f.largo).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return out;
 }
-export async function borrar() { try { await caches.delete(CACHE); } catch (e) { /* nada */ } save({ borrado: 1 }); patch({ status: 'off', got: 0, error: null }); }
+export async function borrar() { try { for (const v of [VER, ...ANTES]) await caches.delete(cacheDe(v)); } catch (e) { /* nada */ } save({ borrado: 1 }); patch({ status: 'off', got: 0, error: null }); }

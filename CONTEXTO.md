@@ -1,4 +1,4 @@
-# Cancionero «Fuego de Pentecostés» — versión 7 (19 dic 2026)
+# Cancionero «Fuego de Pentecostés» — versión 7.2 (19 dic 2026)
 
 Leer esto primero en cada chat nuevo sobre el cancionero. Con Ram (en el grupo, **Paolo**) se habla en español
 sencillo, sin palabras técnicas; quiere las cosas completas y probadas, no descripciones. Cuida sus créditos.
@@ -7,8 +7,9 @@ sencillo, sin palabras técnicas; quiere las cosas completas y probadas, no desc
 
 - Repositorio `RamPaolo/cancionero` (GitHub Pages). Rama **main** = el sitio publicado (lo que hace `node tools/build.mjs`
   en `dist/`). Rama **codigo** = este proyecto (fuentes, pruebas, herramientas). En un chat nuevo: clonar la rama
-  `codigo`, `npm install`, cambiar, probar, construir y copiar `dist/` a `main` (sin borrar `canciones.json` de la v2
-  ni `anterior/`). Ram pidió trabajar así, directo en GitHub (17 dic).
+  `codigo`, `npm install`, cambiar, probar, `node tools/build.mjs` y `bash tools/publicar.sh "mensaje"` (trae lo que él haya cambiado
+  desde la app, copia `dist/` a `main`, sube y espera a verlo en vivo; necesita `main` clonada en `../cancionero`). Ram pidió
+  trabajar así, directo en GitHub (17 dic).
 - Sus archivos de diseño están en su PC: `Downloads\Cancionero App` (modelo dibujado, Jesús de Canva sin marca, fotos).
 
 ## Qué es
@@ -17,6 +18,47 @@ App web instalable (PWA) para el grupo de oración de la Renovación Carismátic
 Ministerio de música: Paolo (guitarra y voz, dirige), su mamá (bombo), Diego (piano con números 1-7, Do = 1; viene poco
 ahora) y una niña pequeña. Sirve para practicar y memorizar (la meta es soltar la app), tocar y que todos sigan la letra
 en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**, **En vivo**, **Crear y organizar**.
+
+## El pedido del 19 dic (tarde) y cómo quedó (v7.1)
+
+En vivo no siempre cantan en el orden planeado: se saltan o repiten partes, cambian de canción, alguien empieza otra. Pidió que la gente vea
+**la canción en general** cuando la app no sabe el renglón exacto, como respaldo implícito (sin botón), y que no salte sin ton ni son. Mandó dos
+grabaciones con bombo y pandereta: «Valiente» (21:12) y «No hay Dios» → «Somos soldados» (21:14). En las dos **el oído de la voz no estaba
+descargado** (solo acordes): por eso no cambiaba. Con la voz instalada dijo que va bien, pero que al cambiar de canción tardaba ~7 s.
+
+- **`src/engine/oyente.js`** (decide QUÉ SE MUESTRA; lo usan el hilo del oído y el teclado por cable). Dos seguidores: S sigue la canción de
+  ahora; D escucha con todas a la vez. La canción la decide D (antes S podía irse a una de la lista solo porque era la menos mala). Cambia sola
+  si D está segura (95 %) 0,3 a 0,5 s seguidos (menos si es clarísimo), esté o no en la lista. Frenos: un renglón que también está en la canción
+  de ahora no prueba nada (`parecido`: «Lo siento en mis manos…» está en la 4 y la 16); recién cambió, pide más; si la eligió quien dirige a
+  mano, no vuelve sola a la anterior en 12 s; **si hablan o rezan no cambia nunca** (sonidos por segundo de voz: cantando 3-7, hablando 9-17);
+  solo con acordes, únicamente a una de la lista.
+- **Cuatro niveles** (`r.nivel`): 3 marca el renglón y lo sigue; 2 marca la parte; 1 no marca nada (letra entera, quieta); 0 duda de la canción: no
+  salta y ofrece las más probables (`r.cand`). La seguridad (`cr`, `cp`, `cs`) está calibrada con sus grabaciones: cuando dice 0,9 acierta 9 de 10
+  (`tools/oido/estudio/calib.mjs`).
+- **`src/ui/vista.js` + `useVista.js`**: la pantalla se mueve lo menos posible. Si la letra entra entera, se acomoda una vez y no se mueve (55 de 66
+  canciones en la hoja de los que cantan, 40 de 66 en Tocar); si es larga, sigue el renglón, o la parte, o la zona más probable.
+- **Quien sigue** (`Follow.jsx`): ya no se destiñe lo «ya cantado»; «¿Cambiaron de canción? Toca la que están cantando» cuando la app duda (cada
+  uno la ve en su celular hasta que cambie la del grupo); también desde «Canciones de hoy». Si mueve la pantalla, vuelve sola a los 15 s.
+  Por la sala viajan `niv`, `pt` (parte), `z` (renglones probables) y `cand` (los celulares con la v7 siguen entendiendo `block`/`line`).
+- Sin escuchar (quien dirige baja la pantalla a mano), al grupo se le muestra el pedazo que él mira, sin marcar.
+- **El oído de la voz se baja solo con wifi** al entrar a Tocar (`bajarSolo`), y si termina con la canción empezada se suma sin cortar (`convoz`).
+  «Guardar lo que oyó» ahora anota si la voz estaba descargada y el nivel.
+- **Medido** (sus grabaciones cortadas y pegadas en otro orden, 57 min con 59 cambios; tools/oido/estudio/mezclas.py + vivo.mjs): a una canción fuera de
+  la lista, mediana 9,5 → 3 s; canción correcta en pantalla 80 → 92 %. Rezos y avisos hablados (con y sin guitarra): 21 cambios falsos → 0. En la app
+  de verdad, dos celulares (`test/oido/e2e_envivo.py`): «No hay Dios» → «Somos soldados» en 4,6 s (antes 10,6) y «Valiente» con otra puesta en 4 s
+  (antes nunca); el renglón cantado a la vista 94-95 % del tiempo, sin que la pantalla se mueva.
+- **v7.2 (noche)**: **oído v8** = el mismo modelo, 80 min más de entrenamiento con sus dos grabaciones nuevas (bombo y pandereta) y varias voces
+  juntas cantando el mismo renglón (`tren/mezcla.py: coro`). Medido sin trampa (dejando afuera la grabación de «Somos soldados»): error de sonidos
+  52 → 38 %; con todas, en las mezclas: cambio de canción mediana 2,5 s, 80 % en 3,5 s (con el oído v7 y el mismo programa, 2,7 y 4,9); canción
+  correcta 94,5 % del tiempo; rezos: 0 cambios falsos, también hablando lento. `descarga.js`: `VER` (la de ahora) y `ANTES` (las que siguen sirviendo):
+  el celular sigue con la vieja, baja la nueva callado con wifi y la usa la próxima vez (`test/oido/e2e_cambio_oido.py`). En `main` se deja `oido/v7/`
+  mientras haya celulares con la 7.1.
+- **Actualizar**: si la versión nueva ya quedó bajada, se pone sola al abrir la app (así los que siguen tienen siempre la última); el aviso no sale en
+  medio de un en vivo (`update.js`, `app.jsx`; `SOLA=1 test/e2e_actualizar.py`).
+- **Lo que se ve** (posición real de cada renglón, partes y canciones en cualquier orden): el renglón que cantan está a la vista 96-98 % del tiempo
+  (v7: 87-89 %) y la pantalla se mueve un tercio (`pantalla.mjs`).
+- **Lo que le cuesta**: partes donde el modelo no entiende la voz y letra distinta a la hoja: en
+  «No hay Dios» él canta «y esas almas se salvarán» y la hoja dice «y esos montes se moverán»; en «Mi Dios está vivo», «las manos / los pies».
 
 ## El pedido del 19 dic y cómo quedó (v7)
 
@@ -43,7 +85,7 @@ Prueba con conexión mala: `python3 test/oido/e2e_descarga.py`.
 - `src/oido/worker.js` (→ `oido-hilo.js`, un hilo aparte): recibe el sonido; cada 40 ms las 12 notas → parecido con cada acorde
   (`src/engine/acordes.js`); cada 320 ms el modelo propio dice qué **sonidos de la letra** se cantan y si alguien canta
   (ONNX Runtime; ~60 ms de cálculo por trozo). `src/oido/oido.js` lo maneja desde la pantalla; `rasgos.js` prepara el sonido.
-- **El modelo** es nuestro: partió de uno público de castellano (Bookbot, Apache 2.0) y se entrenó para oír la voz DEBAJO de
+- **El modelo** (desde la 7.2, v8) es nuestro: partió de uno público de castellano (Bookbot, Apache 2.0) y se entrenó para oír la voz DEBAJO de
   la guitarra, con habla peruana, voces sintéticas cantando el cancionero y las grabaciones de Paolo. Todo en
   `tools/oido/estudio/` (leer su LEEME) y los pesos en la rama `oido-modelo`.
 - `src/engine/seguidor.js`: **una sola cuenta** con todas las pistas (orden de los renglones, cuánto dura cada uno, acordes, letra, si hay
@@ -51,8 +93,6 @@ Prueba con conexión mala: `python3 test/oido/e2e_descarga.py`.
   eso no salta: para ir a otra parte tiene que oírla clara. Las intros y puentes se pueden saltar; los renglones iguales cuentan
   juntos y se elige por el orden; un acorde distinto al de la hoja resta poco; que no se oiga la voz casi no dice nada.
 - Aprende cuánto dura cada renglón cuando la cantan (`src/oido/ritmo.js`, en ese celular) y la próxima vez va mejor.
-- Las canciones de la lista las pasa sola (en 2–3 s); si cantan una que NO está en la lista, pregunta abajo («¿Están tocando
-  «X»?») y si la letra lo confirma ~6 s la pone sola en la parte por donde van. Nunca cambia de canción solo por acordes.
 - Al tocar «Escuchar» parte del renglón que se ve en la pantalla. Mantener presionado un renglón = «aquí estamos».
 - Se ve «Siguiendo la letra y los acordes» o «Siguiendo los acordes», la seguridad y entre «comillas» los sonidos que va oyendo.
 - **Resultados** (renglón exacto / ese o el de al lado, en la app de verdad con su grabación entrando por el micrófono): «Mi Dios está
@@ -176,10 +216,10 @@ de nubes y música a la derecha (la enredadera y la tira se repiten). Canción c
 src/main.jsx, app.jsx (rutas)  ·  sw.js (sin internet, «Hay una versión nueva»)  ·  index.html
 src/screens/ Home, Cantar (+SharedList), Follow, Practicar (+WhoBar, PiecesList), Notas, Vivo, Tocar, Crear, Editor,
              Setlists, Componer, Tiempo, Ajustes (+fichas), Grupo (encargado, nube, propuestas, lista), Ayuda, shared
-src/ui/ kit, Paper (hoja de Paolo) + paper-shapes, SongSheet, VozCard (descarga del oído), instruments, InstrumentDock,
+src/ui/ kit, vista + useVista (qué pedazo se ve), Paper (hoja de Paolo) + paper-shapes, SongSheet, VozCard (descarga del oído), instruments, InstrumentDock,
         PianoRoll, art, QR, icons, router
 src/oido/ oido (desde la pantalla), worker (el hilo), rasgos (sonido → lo que ve el modelo), descarga, ritmo (lo aprendido)
-src/engine/ seguidor (el de Tocar), acordes, fonemas (letra → sonidos), tracker (seguidor de acordes de Practicar),
+src/engine/ oyente (decide qué se muestra en Tocar), seguidor, acordes, fonemas (letra → sonidos), tracker (seguidor de acordes de Practicar),
             audio (micrófono), legacy-core (oído 4 de la v2), midi, synth, judge, steps, voice, recorder, prac-core
 src/lib/ music, song, voicings, liturgy, util, update, idb, media (YouTube/audio/reloj), zip
 src/state/ store (ajustes, cancionero, repertorios, avance por persona, encargado, propuestas), library (ejercicios y
@@ -188,8 +228,8 @@ src/sync/ mqtt, room (salas firmadas), buzon (avisos y propuestas cifradas para 
 data/canciones.json  (el cancionero; en el sitio = cancionero.json)  ·  anterior/ (v2)
 tools/build.mjs  ·  tools/pdf/ (del PDF al cancionero)  ·  tools/art/ (íconos, og; hoja/: piezas del dibujo, tira.py,
 cinta.py, perfiles.py)  ·  tools/oido/ empacar.mjs (modelo + motor → piezas) y estudio/ (cómo se entrenó y cómo se mide)
-test/ unit.test.mjs, oido.test.mjs, tocar_renglones.py, e2e_actualizar.py (de lo publicado a lo nuevo), sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar,
-      e2e_rutas, hoja_todas.py, shots.py, oido/ (e2e_real: sus grabaciones como micrófono; e2e_otra; e2e_descarga)
+test/ unit.test.mjs, oido.test.mjs, oyente.test.mjs, vista.test.mjs, tocar_renglones.py, e2e_actualizar.py (de lo publicado a lo nuevo), sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar,
+      e2e_rutas, hoja_todas.py, shots.py, oido/ (e2e_envivo: dirige y sigue, lo que VE la gente; e2e_mano; e2e_real: sus grabaciones como micrófono; e2e_otra; e2e_descarga)
 ```
 
 Construir: `npm install` → `node tools/build.mjs` (`--dev` sin minificar; si falta `.cache/oido/v7`, trae las piezas del oído de `main`). Probar con Playwright:
@@ -226,3 +266,5 @@ Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una 
   achicar hasta 85 % o partir parejo); oído de la voz sin internet (a capela) junto con el de acordes.
 - 19 dic: v7: renglones sin partir, número del cancionero impreso, oído nuevo (modelo propio adaptado a su voz con la guitarra
   encima, seguidor de una sola cuenta), descarga en piezas.
+- 19 dic (tarde): v7.1: respaldo por niveles, cambio de canción en ~3 s, no salta cuando hablan, pantalla quieta, oído que se baja solo.
+- 19 dic (noche): v7.2: oído v8 (bombo, pandereta, varias voces), se actualiza solo; la app se pone al día sola al abrirla.

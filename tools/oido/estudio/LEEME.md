@@ -32,7 +32,20 @@ Las rutas de los programas son las que usé: este directorio = `/home/claude/ear
   repeticiones y vueltas al coro); `evals.mjs`, `tuneT.mjs` las miden. `evalC.mjs`: una canción después de otra. `evalD.mjs`: avisos de otra canción.
 - En la app de verdad, con el sonido entrando por el micrófono de Chrome: `test/oido/e2e_real.py` y `test/oido/e2e_otra.py`.
 
+## Medir lo que VE la gente (desde la v7.1)
+La canción y el nivel (renglón, parte, solo canción, duda) los decide `src/engine/oyente.js`. Estas pruebas lo corren entero, con los retrasos del celular:
+- `saca.mjs carpeta nombres…` (Node, sin PyTorch): los sonidos que oye el modelo publicado, o `MOD=otro.int8.onnx`. `DIR=` carpeta de los wav.
+- `mezclas.py`: corta SUS grabaciones por partes y las pega en otro orden (`v*` misma canción con vueltas, `c*` cambios de canción, `a*` a capela) → `mez/`.
+- `sesion.py semilla carpeta n -8 ids…`: sábados simulados con cualquier lista (voz sintética + guitarra). `habla.py`: rezos y avisos hablados.
+- `SES=mez:mezf:^c MODO=fuera,lista VER=1 node vivo.mjs '[{"od":{…}}]'`: canción correcta, cuánto tarda en cambiar, cambios falsos y cuánto señala mal.
+  `node hablar.mjs`: cambios de canción mientras hablan (tiene que dar 0 en `h*` y `g*`). `salto.mjs`: cuánto tarda en ubicarse al saltar de parte.
+  `calib.mjs` + la regresión de `PESOS` (oyente.js): que «seguridad 90 %» sea 90 %. `geo.py` + `pantalla.mjs`: ¿el renglón que cantan está a la vista?
+  `mira.mjs sesión desde hasta`: paso a paso, qué cree cada seguidor. `hilo7.mjs` = cómo lo hacía la v7 (necesita sus fuentes en `/home/claude/v7src`).
+- Siempre mirar las dos caras: más rápido al cambiar SUELE ser más cambios falsos al hablar.
+
 ## Con grabaciones nuevas
 Paolo manda el .zip de «Guardar lo que oyó» (o está en su carpeta `Downloads\Cancionero App`): pasar el sonido a wav (16 kHz y 48 kHz),
 anotar cuándo empieza y termina cada renglón en `truth.json`, separar la voz, `mio.py`, y seguir entrenando desde los últimos pesos
-(rama `oido-modelo` del repositorio). Sus grabaciones NO se suben al repositorio (es público): solo los tiempos.
+(rama `oido-modelo` del repositorio). Orden que funcionó el 19 dic: `sep.py`, `w2v.py`, `truth2.py` (revisar a ojo los renglones con puntaje raro), `mio.py`,
+`canta.py` + `junta.py`, `habla.py`/`guitarset.py` de `tren/`, y `entrena.py` 55 min dejando AFUERA una grabación para medir (nv bajó de 52 a 38 % de error), y después
+26 min más con todas. Sus grabaciones NO se suben al repositorio (es público): solo los tiempos.

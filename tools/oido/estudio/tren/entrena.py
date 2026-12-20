@@ -35,10 +35,11 @@ def ed(x, y):
         for j in range(1, len(N)): N[j] = min(N[j], N[j - 1] + 1)
         D = N
     return D[-1]
+PR = ['nv', 'va', 'mp', 'nh', 'vf1', 'vf2', 'vaA']
 def prueba():
     st = {k: v.clone() for k, v in m.state_dict().items()}; m.load_state_dict({**st, **ema}); m.eval(); r = []
-    saca(m, ['mp', 'vf1', 'vf2', 'nh', 'nhA', 'vaA'], a.out + '_ph')
-    for f in ('mp', 'nh', 'vf1', 'vf2', 'nhA', 'vaA'):
+    saca(m, PR, a.out + '_ph')
+    for f in PR:
         p = np.fromfile(f'{a.out}_ph/{f}.f32', np.float32).reshape(-1, 36).argmax(1); p = np.array([J.get(int(c), int(c)) for c in p]); h = [int(c) for j, c in enumerate(p) if c and (j == 0 or p[j - 1] != c)]; r.append(f'{f} {100 * ed(h, TRUE[f]) / len(TRUE[f]):.0f}% ({len(h)}/{len(TRUE[f])})')
     save_file({k: v.clone().contiguous() for k, v in m.state_dict().items()}, a.out + '.safetensors'); m.load_state_dict(st); m.train(); return ' | '.join(r)
 t0 = time.time(); k = 0; acc = 0.0; av = 0.0; na = 0; tl = t0; tot = a.min * 60; nxt = 0; ya = 0.0
