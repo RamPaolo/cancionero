@@ -57,6 +57,8 @@ descargado** (solo acordes): por eso no cambiaba. Con la voz instalada dijo que 
   medio de un en vivo (`update.js`, `app.jsx`; `SOLA=1 test/e2e_actualizar.py`).
 - **Lo que se ve** (posición real de cada renglón, partes y canciones en cualquier orden): el renglón que cantan está a la vista 96-98 % del tiempo
   (v7: 87-89 %) y la pantalla se mueve un tercio (`pantalla.mjs`).
+- **Dos horas seguidas** (`largo.mjs`): no se pone lento (2 ms por cuadro de 40) ni junta memoria; 3 cambios falsos, los tres por entrar a la 16
+  («Mi Dios está vivo») desde «Lo siento en mis manos», que también es letra de la 4.
 - **Lo que le cuesta**: partes donde el modelo no entiende la voz y letra distinta a la hoja: en
   «No hay Dios» él canta «y esas almas se salvarán» y la hoja dice «y esos montes se moverán»; en «Mi Dios está vivo», «las manos / los pies».
 

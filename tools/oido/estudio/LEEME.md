@@ -40,6 +40,7 @@ La canción y el nivel (renglón, parte, solo canción, duda) los decide `src/en
 - `SES=mez:mezf:^c MODO=fuera,lista VER=1 node vivo.mjs '[{"od":{…}}]'`: canción correcta, cuánto tarda en cambiar, cambios falsos y cuánto señala mal.
   `node hablar.mjs`: cambios de canción mientras hablan (tiene que dar 0 en `h*` y `g*`). `salto.mjs`: cuánto tarda en ubicarse al saltar de parte.
   `calib.mjs` + la regresión de `PESOS` (oyente.js): que «seguridad 90 %» sea 90 %. `geo.py` + `pantalla.mjs`: ¿el renglón que cantan está a la vista?
+- `largo.mjs [minutos]`: una reunión entera sin reiniciar (2 h): mide que no se ponga lento ni gaste memoria y nombra cada cambio falso. `jf.mjs`: lista los saltos falsos dentro de la canción.
   `mira.mjs sesión desde hasta`: paso a paso, qué cree cada seguidor. `hilo7.mjs` = cómo lo hacía la v7 (necesita sus fuentes en `/home/claude/v7src`).
 - Siempre mirar las dos caras: más rápido al cambiar SUELE ser más cambios falsos al hablar.
 

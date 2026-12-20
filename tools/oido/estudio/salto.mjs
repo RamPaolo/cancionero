@@ -13,7 +13,7 @@ for (const voz of VOZ) for (const opts of grid) {
       // saltos falsos: se fue a un renglón lejos del que cantaban
       for (let i = 1; i < ev.length; i++) { const t = ev[i].t, v = T.segs.filter((z) => t >= z.s - 1.5 && t <= z.e + 1.5).map((z) => z.line); if (v.length && !v.some((x) => Math.abs(x - ev[i].l) <= 1) && !sig[T.song].has(ev[i - 1].l + '>' + ev[i].l)) jf++; }
     } }
-  for (const n of ['mp', 'nh', 'nhA', 'vf1', 'vf2', 'vaA', 'va']) { if (!voz && /A$|vf2/.test(n)) continue; const r = live(n, 'fin', { opts, useP: !!voz }); R.ok += r.ok; R.near += r.near; R.j += r.jumps; R.n++; }
+  for (const n of ['mp', 'nh', 'nhA', 'vf1', 'vf2', 'vaA', 'va']) { if (!voz && /A$|vf2/.test(n)) continue; const r = live(n, process.env.FIN || 'fin', { opts, useP: !!voz }); R.ok += r.ok; R.near += r.near; R.j += r.jumps; R.n++; }
   rec.sort((a, b) => a - b); const q = (p) => (rec.length ? rec[Math.min(rec.length - 1, Math.floor(p * rec.length))].toFixed(1) : '-');
   console.log(voz ? 'VOZ' : 'ACO', JSON.stringify(opts).padEnd(70), `en orden ${(100 * R.ok / R.n).toFixed(1)}/${(100 * R.near / R.n).toFixed(1)} s${R.j} | vueltas ${(100 * A.ok / A.n).toFixed(1)}/${(100 * A.near / A.n).toFixed(1)} | tras un salto (${rec.length + no}): mediana ${q(0.5)} s, 80 % ${q(0.8)}, 95 % ${q(0.95)}, nunca ${no} | saltos falsos ${jf} en ${(dur / 60).toFixed(0)} min`);
 }
