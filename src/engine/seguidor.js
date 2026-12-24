@@ -12,7 +12,7 @@
    Mismo resultado que el oído anterior: {song: {id, tr}, pos: {block, line, seg, oi}, status, conf, fit, suggest}. */
 import { textPhones, IGUAL, fonId } from './fonemas.js';
 import { chordOf, mod12 } from '../lib/music.js';
-import { lineText, lineRepeat } from '../lib/song.js';
+import { lineText, enOrden, deVuelta, lugares } from '../lib/song.js';
 import { Moldes } from './acordes.js';
 
 export const HZ = 25, DT = 1 / HZ;
@@ -28,25 +28,8 @@ export function sungText(l) {
     .replace(/^\s*(?:mujeres|hombres|todos|solista|coro)\s*:/i, (m) => ' '.repeat(m.length)).replace(/[0-9]/g, ' ');
 }
 
-/** los renglones en el orden en que se cantan: [{line, block, oi, pass}] (con «(x2)» y «DE NUEVO …» desplegados) */
-export function sungLines(model) {
-  const out = [];
-  model.order.forEach((bid, oi) => {
-    const b = model.blocks[bid];
-    if (!b) return;
-    let grp = [];
-    const put = (li, pass) => out.push({ line: li, block: bid, oi, pass });
-    for (const li of b.lines) {
-      const l = model.lines[li];
-      if (!l.segs) continue;
-      grp.push(li);
-      const rep = l.type === 'instr' ? 1 : lineRepeat(l);
-      if (rep > 1) { for (let r = 0; r < rep; r++) for (const g of grp) put(g, r); grp = []; }
-    }
-    for (const g of grp) put(g, 0);
-  });
-  return out;
-}
+/** los renglones en el orden en que se cantan (con «(x2)» y «DE NUEVO …» desplegados) */
+export const sungLines = enOrden;
 
 /* ---------- una canción desplegada en casilleros ---------- */
 export class Camino {
@@ -54,23 +37,30 @@ export class Camino {
     this.id = id; this.tr = tr; this.model = model;
     const ph = [], ch = [], ch2 = [], k = [], seg = [], kind = [];      // kind: 0 sonido, 1 descanso, 2 acorde solo, 3 libre
     const inst = [];
-    let cur = -1;
-    const push = (p, c, i, s, kd) => { ph.push(p); ch.push(c); ch2.push(-1); k.push(i); seg.push(s); kind.push(kd); };
+    let cur = -1, otro = -1;
+    const push = (p, c, i, s, kd) => { ph.push(p); ch.push(c); ch2.push(kd === 3 ? -1 : otro); k.push(i); seg.push(s); kind.push(kd); };
     const seq = sungLines(model);
     push(0, -1, 0, -1, 3);                                              // antes de empezar (intro, afinar…)
     for (const s of seq) {
       const l = model.lines[s.line], a = ph.length, K = inst.length;
-      const marks = []; let pos = 0;
-      l.segs.forEach((g, si) => { if (g.c != null && chordOf(g.c)) marks.push({ i: pos, c: moldes.tok(g.c, tr), seg: si }); pos += g.t.length; });
+      // los acordes de ESTA vuelta. o: «también puede ser este otro» (el de la otra vuelta, o un adorno que a veces toca)
+      const marks = [], st = deVuelta(l, s.v, s.n), en = []; let pos = 0; for (const g of l.segs) { en.push(pos); pos += g.t.length; }
+      const id = (k) => moldes.tok(l.segs[k].c, tr);
+      for (const u of lugares(l)) {
+        const ks = [...u.main, ...u.par.flat()].sort((x, y) => x - y), si = ks.filter((k) => st[k] === 'si'), ad = ks.filter((k) => st[k] === 'ad'), ot = ks.find((k) => st[k] === 'otra'), pr = marks[marks.length - 1];
+        if (si.length) for (const k of si) marks.push({ i: en[k], c: id(k), seg: k, o: ot != null ? id(ot) : -1 });
+        else if (ad.length && (u.cola || !pr || l.type === 'instr')) for (const k of ad) marks.push({ i: en[k], c: id(k), seg: k, o: pr ? pr.c : -1 });
+        else if (ad.length) marks.push({ i: en[ad[0]], c: pr.c, seg: pr.seg, o: id(ad[0]) });
+      }
       const P = l.type === 'instr' ? [] : textPhones(sungText(l)).map((x) => ({ p: IGUAL[x.p], i: x.i }));
       let ci = 0, cs = -1;
-      for (const x of P) { while (ci < marks.length && marks[ci].i <= x.i) { cur = marks[ci].c; cs = marks[ci].seg; ci++; } push(x.p, cur, K, cs, 0); }
+      for (const x of P) { while (ci < marks.length && marks[ci].i <= x.i) { cur = marks[ci].c; otro = marks[ci].o; cs = marks[ci].seg; ci++; } push(x.p, cur, K, cs, 0); }
       const np = ph.length - a;
       if (!np && !marks.length) continue;
-      if (!np) { for (const m of marks) { cur = m.c; push(0, cur, K, m.seg, 2); } }
+      if (!np) { for (const m of marks) { cur = m.c; otro = m.o; push(0, cur, K, m.seg, 2); } }
       else {
         const r0 = ph.length; push(0, cur, K, cs, 1);
-        for (; ci < marks.length; ci++) { cur = marks[ci].c; if (ph.length - r0 < 3) push(0, cur, K, marks[ci].seg, 1); }      // acordes después de la última sílaba
+        for (; ci < marks.length; ci++) { cur = marks[ci].c; otro = marks[ci].o; if (ph.length - r0 < 3) push(0, cur, K, marks[ci].seg, 1); }      // acordes después de la última sílaba
       }
       inst.push({ ...s, a, b: ph.length, np, rest: a + np, instr: !np, key: P.map((x) => x.p).join() + '|' + marks.map((m) => m.c).join() });
     }
@@ -81,7 +71,7 @@ export class Camino {
     const f = ch.find((c) => c >= 0); for (let i = 1; i < n - 1; i++) if (this.ch[i] < 0) this.ch[i] = f == null ? -1 : f;
     this.hasChords = f != null;
     // en el descanso ya puede sonar el primer acorde del renglón que sigue
-    inst.forEach((x, q) => { const nx = inst[q + 1]; for (let i = x.rest; i < x.b; i++) this.ch2[i] = nx ? this.ch[nx.a] : -1; });
+    this.ch3 = new Int16Array(n).fill(-1); inst.forEach((x, q) => { const nx = inst[q + 1]; for (let i = x.rest; i < x.b; i++) this.ch3[i] = nx ? this.ch[nx.a] : -1; });
     // cuánto dura cada renglón (desde que empieza hasta que empieza el que sigue)
     this.D0 = inst.map((x) => (durs && durs[x.line]) || (x.instr ? 2.2 * (x.b - x.a) : Math.min(7, 2.7 + 0.1 * x.np)));
     this.known = !!durs;
@@ -159,6 +149,7 @@ const DEF = {
   ahead: 8,                                     // cuadros que se adelanta la pantalla (lo que tarda en llegar el sonido)
   toNext: 0.55,           // del último sonido directo al renglón que sigue (sin descanso)
   pSkipI: 1 / (5 * HZ), pRepI: 0.35,            // una parte instrumental se puede dejar en cualquier momento, o repetir
+  otroAc: 0.93,                                 // el acorde de la otra vuelta («E (A)»), o un adorno: casi igual de bien
   same: 0.5,                                    // renglones iguales: cuál se muestra lo decide el orden si están así de parejos
   maxAhead: 24,
 };
@@ -294,7 +285,7 @@ export class Seguidor {
     }
     let tot = 0; const outs = [];
     for (const s of songs) {
-      const { c, a, b } = s, { n, ph, ch, ch2, lam, kind, inst, k } = c;
+      const { c, a, b } = s, { n, ph, lam, kind, inst, k } = c;
       if (!(s.mass > 1e-12)) { s.sum = 0; if (s.live) { b.fill(0); a.fill(0); s.live = false; } continue; }
       s.live = true; b.fill(0);
       const K = inst.length, GO = NV * n, MO = (NV >> 1) * n; let J = 0, mass = 0, end = 0;
@@ -370,11 +361,11 @@ export class Seguidor {
     }
     for (const s of songs) {
       if (!s.live) continue;
-      const { c, b } = s, { n, ch, ch2, kind } = c;
+      const { c, b } = s, { n, ch, ch2, ch3, kind } = c;
       let sum = 0;
       for (let i = 0; i < n; i++) {
         let e = 1;
-        if (Lc) { const x = ch[i]; if (x < 0) e = neu; else { e = Lc[x]; const x2 = ch2[i]; if (x2 >= 0) { const e2 = Lc[x2] * 0.85; if (e2 > e) e = e2; } } }
+        if (Lc) { const x = ch[i]; if (x < 0) e = neu; else { e = Lc[x]; const x2 = ch2[i], x3 = ch3[i]; if (x2 >= 0) { const e2 = Lc[x2] * o.otroAc; if (e2 > e) e = e2; } if (x3 >= 0) { const e2 = Lc[x3] * 0.85; if (e2 > e) e = e2; } } }
         e *= ev[kind[i]];
         for (let v = 0; v <= NV; v++) { const z = v * n + i; b[z] *= e; sum += b[z]; }
       }
@@ -480,7 +471,7 @@ export class Seguidor {
     if (s && sh) {
       const I = s.c.inst[sh.q]; let seg = -1, bv = 0;
       if (g) { const { n, cls, inst } = s.c, N = g.a.length, off = []; inst.forEach((x, j) => { if (cls[j] === cls[sh.q]) off.push(x.a - I.a); }); for (let i = I.a; i < I.b; i++) { let x = 0; for (const d of off) for (let z = i + d; z < N; z += n) x += g.a[z]; if (x > bv) { bv = x; seg = s.c.seg[i]; } } }
-      pos = { block: I.block, line: I.line, seg, oi: I.oi, pass: I.pass, q: sh.q };
+      pos = { block: I.block, line: I.line, seg, oi: I.oi, pass: I.pass, v: I.v, n: I.n, q: sh.q };
     }
     const voz = this.letra();
     return { song: s ? { id: s.id, tr: s.hoja != null ? s.hoja : s.tr } : null, pos, status, conf: p, sure: Math.round(100 * p), guess: top && !s ? { id: top.id, p: top.mass } : null, det: this.det, src: voz ? 'letra' : 'acordes' };

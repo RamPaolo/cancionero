@@ -6,9 +6,10 @@ import { Btn, Chip, IconBtn } from '../ui/kit.jsx';
 import { Flame } from '../ui/art.jsx';
 import { credits, visibleSets, songById, displayTitle, numTitle, recent, isAdmin, pendingInbox, book, setting, myProps } from '../state/store.js';
 import { NameCard } from './Grupo.jsx';
-import { season } from '../lib/liturgy.js';
+import { misaDeAhora } from '../lib/liturgy.js';
 import { todayISO, fmtDate } from '../lib/util.js';
 import { useGroupLive, LiveBanner } from './Follow.jsx';
+import { VivoStrip } from '../ui/VivoStrip.jsx';
 import { SongRow } from './Cantar.jsx';
 import { installPrompt, promptInstall } from '../lib/update.js';
 
@@ -24,7 +25,7 @@ const ENVS_LECTOR = [ENVS[0], ENVS[1], { ...ENVS[2], text: 'Tocar con acordes o 
 
 export function Home() {
   const c = credits.value;
-  const s = season(todayISO());
+  const s = misaDeAhora();
   useGroupLive();
   useEffect(() => { document.body.dataset.env = 'home'; }, []);
   const today = todayISO();
@@ -41,6 +42,7 @@ export function Home() {
         <div class="home-brand"><small>Cancionero</small><b>{c.name}</b></div>
         <IconBtn icon="help" label="¿Cómo se usa?" onClick={() => go('/ayuda')} />
         <IconBtn icon="settings" label="Ajustes" onClick={() => go('/crear/ajustes')} />
+        <VivoStrip />
       </header>
       <main class="page-body home-body">
         <button type="button" class="home-search" onClick={() => go('/cantar?buscar=1')}><Icon name="search" /><span>Buscar canción o una frase…</span></button>
@@ -90,10 +92,10 @@ export function Home() {
             <Btn kind="primary" size="sm" onClick={promptInstall}>Instalar</Btn>
           </div>
         )}
-        <p class="season-hint"><Icon name="calendar" size={15} /> <span><b>{s.name}.</b> {s.hint}</span></p>
+        <p class="season-hint"><Icon name="calendar" size={15} /> <span><b>{s.name}.</b> En la misa de hoy {s.dia && s.dia !== 'Domingo' ? '(' + s.dia + ') ' : ''}{s.hint.replace(/^.*?: /, '')}.</span></p>
         <footer class="home-foot">
           <img src="imagenes/jesus-cordero.webp" alt="Jesús con un corderito" width="61" height="120" loading="lazy" />
-          <p><b>{c.group || c.subtitle}</b>{c.place ? ' · ' + c.place : ''}<br />{c.meeting ? 'Nos reunimos los ' + c.meeting.toLowerCase().replace(/^sábados?,?\s*/, 'sábados, ') + '. ' : ''}{c.invite}<br /><small>Hecho con cariño por {c.by || 'Paolo'}</small></p>
+          <p><b>{c.group || c.subtitle}</b>{c.place ? ' · ' + c.place : ''}<br />{c.meeting ? 'Nos reunimos los ' + c.meeting.toLowerCase().replace(/^sábados?,?\s*/, 'sábados, ').replace(/\.$/, '') + '. ' : ''}{c.invite}<br /><small>Hecho con cariño por {c.by || 'Paolo'}</small></p>
         </footer>
       </main>
     </div>

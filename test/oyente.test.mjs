@@ -31,7 +31,7 @@ test('cambian a una canción que NO está en la lista: pasa sola en menos de 4 s
   assert.ok(R.slice(-60).filter((x) => x.r.pos && x.r.pos.line === x.li).length > 40, 'queda en el renglón');
 });
 test('entran por el coro o por otra estrofa: también la reconoce', () => {
-  const O = nuevo(['s07', 's16'], 's07'); canta(O, 's07', [0, 1, 2, 3]); const t0 = O.t, R = canta(O, 's16', [9, 11, 13]); const k = R.find((x) => x.cur === 's16'); assert.ok(k && k.t - t0 < 7, k ? (k.t - t0).toFixed(1) + ' s' : 'nunca');
+  const O = nuevo(['s07', 's16'], 's07'); canta(O, 's07', [0, 1, 2, 3]); const t0 = O.t, R = canta(O, 's16', [9, 11, 14]); const k = R.find((x) => x.cur === 's16'); assert.ok(k && k.t - t0 < 7, k ? (k.t - t0).toFixed(1) + ' s' : 'nunca');
 });
 test('no se va a otra canción por un renglón que también está en la de ahora («Lo siento en mis manos…»)', () => {
   const O = nuevo(['s16'], 's16'); const R = [...canta(O, 's16', [0, 1, 2, 3, 4, 5, 6]), ...canta(O, 's04', [1, 2], { seg: 5 })]; assert.ok(R.every((x) => x.cur === 's16'));
@@ -40,11 +40,11 @@ test('solo con acordes nunca salta a una canción que no está en la lista', () 
   const O = nuevo(['s07'], 's07'); canta(O, 's07', [0, 1, 2, 3], { letra: false }); const R = canta(O, 's10', [0, 1, 0, 1, 2, 3, 4], { letra: false }); assert.ok(R.every((x) => x.cur === 's07'));
 });
 test('si no se entiende la letra o no calza, deja de señalar el renglón (y no salta)', () => {
-  const O = nuevo(['s15'], 's15'); canta(O, 's15', [1, 2, 3]); const R = canta(O, 's15', [4, 6, 7, 9, 10, 11], { mal: true, rnd: azar(9) }), fin = R.slice(Math.round(R.length / 2));
+  const O = nuevo(['s15'], 's15'); canta(O, 's15', [1, 2, 3]); const R = canta(O, 's15', [4, 6, 7, 10, 11, 12], { mal: true, rnd: azar(9) }), fin = R.slice(Math.round(R.length / 2));
   assert.ok(fin.filter((x) => x.r.nivel >= 3).length < fin.length * 0.5, 'señala ' + Math.round((100 * fin.filter((x) => x.r.nivel >= 3).length) / fin.length) + ' %'); assert.ok(R.every((x) => x.cur === 's15'));
 });
 test('cantando en orden señala el renglón casi siempre', () => {
-  const O = nuevo(['s15'], 's15'), R = canta(O, 's15', [1, 2, 3, 4, 6, 7, 6, 7, 9, 10, 11, 12]); assert.ok(R.filter((x) => x.r.nivel === 3 && Math.abs(x.r.pos.line - x.li) <= 2).length > R.length * 0.8);
+  const O = nuevo(['s15'], 's15'), R = canta(O, 's15', [1, 2, 3, 4, 6, 7, 6, 7, 10, 11, 12, 13]); assert.ok(R.filter((x) => x.r.nivel === 3 && Math.abs(x.r.pos.line - x.li) <= 2).length > R.length * 0.8);
 });
 test('si quien dirige cambia a mano, no vuelve sola a la anterior aunque sigan cantándola un ratito', () => {
   const O = nuevo(['s07', 's15'], 's07'); canta(O, 's07', [0, 1, 0, 1]); O.actual('s15', 0, null); const R = canta(O, 's07', [2, 3]); assert.ok(R.every((x) => x.cur === 's15'));

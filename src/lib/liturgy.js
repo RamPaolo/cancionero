@@ -29,6 +29,32 @@ export function season(date) {
   if (t >= E.getTime() && t <= pent.getTime()) return { id: 'pascua', name: 'Pascua', color: '#d4a017', gloria: true, aleluya: true, hint: t === pent.getTime() ? '¡Pentecostés! Fiesta del Espíritu Santo.' : 'Tiempo de Pascua: Gloria y Aleluya con alegría.' };
   return { id: 'ordinario', name: 'Tiempo ordinario', color: '#2f8553', gloria: true, aleluya: true, hint: 'Tiempo ordinario: el Gloria va en la misa dominical.' };
 }
+/* Solemnidades y fiestas de fecha fija (calendario general y las propias del Perú): ese día se canta el Gloria aunque no sea domingo */
+const FIESTAS = {
+  '1-1': 'Santa María, Madre de Dios', '1-25': 'Conversión de San Pablo', '2-2': 'Presentación del Señor', '2-22': 'Cátedra de San Pedro', '3-19': 'San José', '3-25': 'Anunciación del Señor',
+  '4-25': 'San Marcos', '4-27': 'Santo Toribio de Mogrovejo', '5-3': 'Santos Felipe y Santiago', '5-14': 'San Matías', '5-31': 'Visitación de María', '6-24': 'San Juan Bautista', '6-29': 'San Pedro y San Pablo',
+  '7-3': 'Santo Tomás', '7-22': 'Santa María Magdalena', '7-25': 'Santiago', '8-6': 'Transfiguración del Señor', '8-10': 'San Lorenzo', '8-15': 'Asunción de María', '8-24': 'San Bartolomé', '8-30': 'Santa Rosa de Lima',
+  '9-8': 'Natividad de María', '9-14': 'Exaltación de la Santa Cruz', '9-21': 'San Mateo', '9-29': 'Santos Arcángeles', '10-18': 'San Lucas', '10-28': 'Señor de los Milagros', '11-1': 'Todos los Santos', '11-3': 'San Martín de Porres',
+  '11-9': 'Dedicación de Letrán', '11-30': 'San Andrés', '12-8': 'Inmaculada Concepción', '12-12': 'Nuestra Señora de Guadalupe', '12-25': 'Navidad', '12-26': 'San Esteban', '12-27': 'San Juan', '12-28': 'Santos Inocentes',
+};
+/**
+ * La misa de un día: {kind: 'dominical' | 'diaria', gloria, aleluya, name, color, hint}. tarde: ¿es ya de noche? (la misa del sábado
+ * por la tarde es la del domingo; la del 24 de diciembre en la noche, la de Navidad). Son avisos: quien toca decide.
+ */
+export function misaDe(date, { tarde = false } = {}) {
+  let dt = new Date(date + 'T12:00:00Z'); const mes = dt.getUTCMonth() + 1, dia = dt.getUTCDate(), dow0 = dt.getUTCDay();
+  if (tarde && (dow0 === 6 || (mes === 12 && (dia === 24 || dia === 31)))) dt = addDays(dt, 1);
+  const iso = dt.toISOString().slice(0, 10), s = season(iso), m = dt.getUTCMonth() + 1, d = dt.getUTCDate(), dom = dt.getUTCDay() === 0, f = FIESTAS[m + '-' + d];
+  const E = easter(dt.getUTCFullYear()), pascua = Math.round((Date.UTC(dt.getUTCFullYear(), m - 1, d) - E.getTime()) / 86400000);
+  const octava = (m === 12 && d >= 25) || (m === 1 && d === 1) || (pascua >= 0 && pascua <= 7);
+  const movil = { '-7': 'Domingo de Ramos', '-3': 'Jueves Santo', '-2': 'Viernes Santo', '-1': 'Vigilia Pascual', 0: 'Domingo de Resurrección', 49: 'Pentecostés', 60: 'Corpus Christi', 68: 'Sagrado Corazón de Jesús' }[pascua];
+  const fija = f && (!dom || ['1-1', '2-2', '6-24', '6-29', '8-6', '8-15', '9-14', '11-1', '11-9', '12-25'].includes(m + '-' + d)) ? f : null;       // en domingo, solo las más grandes
+  const gloria = pascua === -2 || pascua === -7 ? false : octava || pascua === -3 || pascua === -1 || pascua === 60 || pascua === 68 || !!fija || (dom && s.id !== 'adviento' && s.id !== 'cuaresma');
+  const nombre = m === 12 && d === 25 && tarde && dia === 24 ? 'Nochebuena' : movil || fija || (dom ? (m === 12 && d > 25 ? 'Sagrada Familia' : 'Domingo') : null);
+  return { ...s, kind: dom || !!fija || !!movil || octava ? 'dominical' : 'diaria', gloria, dia: nombre, hint: (nombre && nombre !== 'Domingo' ? nombre + ': ' : '') + (gloria ? (s.aleluya ? 'va el Gloria' : 'va el Gloria; el Aleluya no') : (s.aleluya ? 'no va el Gloria' : 'no van el Gloria ni el Aleluya')) };
+}
+/** la misa de ahora mismo (según la hora del celular) */
+export function misaDeAhora(now = new Date()) { const z = new Date(now.getTime() - now.getTimezoneOffset() * 60000); return misaDe(z.toISOString().slice(0, 10), { tarde: now.getHours() >= 16 }); }
 /** próximo día de la semana (0 = domingo, 6 = sábado), hoy incluido */
 export function nextWeekday(dow, from = new Date()) {
   const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());

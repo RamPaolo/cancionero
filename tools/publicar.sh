@@ -4,7 +4,17 @@
 set -e
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"; SITIO="${SITIO:-$RAIZ/../cancionero}"; cd "$SITIO"
 git fetch -q --depth 20 origin main; git checkout -q main; git reset -q --hard origin/main
-if ! cmp -s cancionero.json "$RAIZ/data/canciones.json"; then echo "El cancionero publicado cambió desde la app: se usa ese"; cp cancionero.json "$RAIZ/data/canciones.json"; (cd "$RAIZ" && npm test 2>&1 | grep -E "^not ok|# fail" && node tools/build.mjs | tail -1); fi
+# ¿quién tiene el cancionero más nuevo? (la versión es la hora). Lo que publicó él desde la app nunca se pisa
+QUIEN=$(python3 - "$RAIZ/data/canciones.json" <<'P'
+import json,sys
+a=json.load(open('cancionero.json')); b=json.load(open(sys.argv[1])); va,vb=a.get('version',''),b.get('version','')
+print('igual' if a==b else 'mio' if vb>va else 'dos' if b.get('pubBy')=='claude' and b.get('desde')!=va else 'suyo')
+P
+)
+case "$QUIEN" in
+  suyo) echo "El cancionero publicado cambió desde la app: se usa ese"; cp cancionero.json "$RAIZ/data/canciones.json"; (cd "$RAIZ" && npm test 2>&1 | grep -E "^not ok|# fail" && node tools/build.mjs | tail -1);;
+  dos) echo "¡OJO! Él cambió el cancionero después de que se tocó data/canciones.json: junta los dos a mano (tools/pdf/detalles.py) y vuelve a publicar"; exit 1;;
+esac
 python3 - "$SITIO" "$RAIZ/dist" <<'P'
 import re,os,shutil,sys
 M,D=sys.argv[1:]; viejos=set(re.findall(r'"((?:js|css)/[^"]+)"',open(M+'/sw.js').read()))      # los de la versión publicada se dejan (hay quien todavía no actualizó)

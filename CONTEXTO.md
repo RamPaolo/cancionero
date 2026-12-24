@@ -1,4 +1,4 @@
-# Cancionero «Fuego de Pentecostés» — versión 7.2 (19 dic 2026)
+# Cancionero «Fuego de Pentecostés» — versión 8.0 (24 dic 2026)
 
 Leer esto primero en cada chat nuevo sobre el cancionero. Con Ram (en el grupo, **Paolo**) se habla en español
 sencillo, sin palabras técnicas; quiere las cosas completas y probadas, no descripciones. Cuida sus créditos.
@@ -18,6 +18,35 @@ App web instalable (PWA) para el grupo de oración de la Renovación Carismátic
 Ministerio de música: Paolo (guitarra y voz, dirige), su mamá (bombo), Diego (piano con números 1-7, Do = 1; viene poco
 ahora) y una niña pequeña. Sirve para practicar y memorizar (la meta es soltar la app), tocar y que todos sigan la letra
 en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**, **En vivo**, **Crear y organizar**.
+
+## El pedido del 24 dic y cómo quedó (v8)
+
+- **Acordes entre paréntesis = la segunda vuelta** (o un adorno que a veces va). Así los escribió en su PDF: «E (A)» en una sílaba, «(A B7) (A)»
+  sobre el «(x2)» = una salida para cada vuelta. En el texto: `[E (A)]`, `[(A B7) (A)]`; `#` solo cierra una parte (la rayita de puntos).
+  `song.js`: `lugares` (qué hay en cada lugar), `deVuelta(l, v, n)` (qué se toca en la vuelta v de n), `enOrden(model)` (los renglones como se
+  cantan, con sus vueltas). Lo usan la hoja, los pasos de práctica y el seguidor. En la pantalla: los de paréntesis en violeta (`.c1`, como él los
+  pintó en la 47) y, en el renglón que suena, apagados los de la otra vuelta.
+- `tools/pdf/detalles.py` (24 dic) trajo de su PDF 64 lugares con varios acordes, 54 espacios entre estrofas y 15 cierres de coro; de paso se
+  arregló el orden de unas 12 canciones cuyo coro se tragaba la estrofa siguiente. No cambió letra ni acordes (comprobado).
+- **Hoja de letras** (`Paper.jsx`, `layoutPaper`): UN tamaño de letra por canción (el mayor con el que entra su renglón más largo; ninguno se
+  parte), todos centrados en el mismo eje (`PP.EJE`), y el alto que sobra se reparte entre renglones y estrofas (`PP.LH`, `PP.GAP`). Sin la barra
+  celeste de la izquierda: `tools/art/hoja/sinbarra.py` limpió SOLO los restos en la cinta y en el recuadro «Sgte canción» (copió en espejo su
+  otra esquina). Amarillo más pastel. Rayitas de puntos suaves solo en CORO, SECCIÓN, PRECORO y PUENTE (`b.guia`).
+- **En vivo** (`room.js`, `state/sesion.js`, `ui/VivoStrip.jsx`): la franja roja con **Terminar** se ve en toda la app mientras dirige; el en vivo
+  queda anotado en el celular (`fdp3.enVivo`) y se puede volver o terminar aunque se cierre la app (a las 3 h se cierra solo). El «Sin señal…
+  dirige Ram Paolo» que vio él era un en vivo suyo que quedó abierto: ahora un en vivo viejo se reconoce por la hora (`senal`: busca, vivo, mudo,
+  red, fin) y en su sala él ve lo mismo que el grupo (`eco`) sin cortarla. emqx dejó de guardar los mensajes: quien llega los pide (`hi` con `p:1`) y
+  quien dirige se los manda; hay un tercer servidor (shiftr.io, por el puerto 443). Late cada 15 s. Tema `mando`: si dirige desde otro equipo, el
+  de antes se suelta.
+- **Dos del grupo eligen la misma canción → cambia para todos** (tema `voto`; con «Deshacer»). Con uno solo, el oído la toma como pista (`votan`).
+- **La misa eligiendo en el momento** (`/tocar/misa`, `/vivo/dirigir/misa`; `state/misa.js`, `screens/tocar/Misa.jsx`): tira de momentos, los cantos de
+  cada uno (los que más usa, primero), quechua, todas; el oído usa los de este momento y el que sigue como pista (`ponLista(ids, sig)`) y pone lo que
+  reconoce en su momento. `liturgy.js`: `misaDe`/`misaDeAhora` (fiestas del Perú, sábado en la tarde, 24 dic en la noche).
+- **Repertorios**: se guardan solos; ordenar arrastrando ≡ (`ui/Ordenable.jsx`), quitar con «Deshacer», varios cantos por momento; también desde la lista
+  de Tocar. (Había un error: después de guardar uno nuevo, cada guardado creaba otro y «Borrar» no borraba: por eso tiene dos «Reunión de oración» del 19.)
+- **Editor de acordes** (`ui/EditorLetra.jsx`, `lib/editar.js`, `lib/silabas.js`): se toca la sílaba; abajo, lo de la 1.ª vuelta y lo de la 2.ª ( ), varios en
+  cada una; correrlos, cambiar la letra sin perderlos, traer los de otra estrofa, deshacer. Al pegar de internet, «E (A)» queda en un solo lugar.
+- Pruebas nuevas: `test/e2e_dirigir.py`, `test/e2e_editor.py`; `hoja_todas.py` comprueba que haya un solo tamaño de letra.
 
 ## El pedido del 19 dic (tarde) y cómo quedó (v7.1)
 
@@ -223,20 +252,20 @@ de nubes y música a la derecha (la enredadera y la tira se repiten). Canción c
 ```
 src/main.jsx, app.jsx (rutas)  ·  sw.js (sin internet, «Hay una versión nueva»)  ·  index.html
 src/screens/ Home, Cantar (+SharedList), Follow, Practicar (+WhoBar, PiecesList), Notas, Vivo, Tocar, Crear, Editor,
-             Setlists, Componer, Tiempo, Ajustes (+fichas), Grupo (encargado, nube, propuestas, lista), Ayuda, shared
-src/ui/ kit, vista + useVista (qué pedazo se ve), Paper (hoja de Paolo) + paper-shapes, SongSheet, VozCard (descarga del oído), instruments, InstrumentDock,
+             Setlists, tocar/ (Misa, ListaHoy), Componer, Tiempo, Ajustes (+fichas), Grupo (encargado, nube, propuestas, lista), Ayuda, shared
+src/ui/ VivoStrip (franja), Ordenable (arrastrar), EditorLetra, kit, vista + useVista (qué pedazo se ve), Paper (hoja de Paolo) + paper-shapes, SongSheet, VozCard (descarga del oído), instruments, InstrumentDock,
         PianoRoll, art, QR, icons, router
 src/oido/ oido (desde la pantalla), worker (el hilo), rasgos (sonido → lo que ve el modelo), descarga, ritmo (lo aprendido)
 src/engine/ oyente (decide qué se muestra en Tocar), seguidor, acordes, fonemas (letra → sonidos), tracker (seguidor de acordes de Practicar),
             audio (micrófono), legacy-core (oído 4 de la v2), midi, synth, judge, steps, voice, recorder, prac-core
 src/lib/ music, song, voicings, liturgy, util, update, idb, media (YouTube/audio/reloj), zip
-src/state/ store (ajustes, cancionero, repertorios, avance por persona, encargado, propuestas), library (ejercicios y
+src/state/ sesion (el en vivo que dirijo), misa (momentos y lo que más se usa), store (ajustes, cancionero, repertorios, avance por persona, encargado, propuestas), library (ejercicios y
             piezas), admin (GitHub: comprobar clave, publicar solo, copia privada)
 src/sync/ mqtt, room (salas firmadas), buzon (avisos y propuestas cifradas para el encargado)   ·   src/styles/ tokens, base, components, screens, song, paper, instruments, print
 data/canciones.json  (el cancionero; en el sitio = cancionero.json)  ·  anterior/ (v2)
 tools/build.mjs  ·  tools/pdf/ (del PDF al cancionero)  ·  tools/art/ (íconos, og; hoja/: piezas del dibujo, tira.py,
 cinta.py, perfiles.py)  ·  tools/oido/ empacar.mjs (modelo + motor → piezas) y estudio/ (cómo se entrenó y cómo se mide)
-test/ unit.test.mjs, oido.test.mjs, oyente.test.mjs, vista.test.mjs, tocar_renglones.py, e2e_actualizar.py (de lo publicado a lo nuevo), sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar,
+test/ e2e_dirigir (quien dirige, la misa, votos), e2e_editor, unit.test.mjs, oido.test.mjs, oyente.test.mjs, vista.test.mjs, tocar_renglones.py, e2e_actualizar.py (de lo publicado a lo nuevo), sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar,
       e2e_rutas, hoja_todas.py, shots.py, oido/ (e2e_envivo: dirige y sigue, lo que VE la gente; e2e_mano; e2e_real: sus grabaciones como micrófono; e2e_otra; e2e_descarga)
 ```
 
@@ -248,8 +277,8 @@ Micrófono con audio real: `python3 test/bajar_muestras.py` (a /tmp/muest), `nod
 
 ## Formato de canciones, en vivo y publicar
 
-Igual que en la v3 (ver la rama `codigo`, historial): `Ale[D]luya`, `# CORO`, `> nota`, `! [D] [G]`, `(x2)`; `song.timing`
-(acordes en el tiempo), `song.by` (quién la propuso). Sala en vivo por MQTT (emqx, hivemq; firmada por quien dirige).
+Igual que en la v3 (ver la rama `codigo`, historial): `Ale[D]luya`, `[E (A)]` (2.ª vuelta), `# CORO`, `#` (fin de la parte), `> nota`, `! [D] [G]`, `(x2)`; `song.timing`
+(acordes en el tiempo), `song.by` (quién la propuso). Sala en vivo por MQTT (hivemq, shiftr, emqx; firmada por quien dirige).
 Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una versión nueva en `main`, no pisar el
 `cancionero.json` de `main` si es más nuevo que `data/canciones.json` (Paolo publica desde la app): traerlo primero a
 `data/canciones.json`.** `respaldo/encargado.json` en `main` es su copia privada cifrada: no borrarla.
@@ -276,3 +305,4 @@ Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una 
   encima, seguidor de una sola cuenta), descarga en piezas.
 - 19 dic (tarde): v7.1: respaldo por niveles, cambio de canción en ~3 s, no salta cuando hablan, pantalla quieta, oído que se baja solo.
 - 19 dic (noche): v7.2: oído v8 (bombo, pandereta, varias voces), se actualiza solo; la app se pone al día sola al abrirla.
+- 24 dic: v8.0: acordes por vuelta, hoja de un solo tamaño, en vivo que no se pierde, misa eligiendo en el momento, editor nuevo.

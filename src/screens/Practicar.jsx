@@ -199,7 +199,7 @@ export function PracticeSong({ id }) {
   const fmt = useMemo(() => chordFormatter({ shift: shift - capoV, notation: setting('notation'), key: m && m.key, instrument: inst }), [m, shift, capoV, settings.value.notation, inst]);
   const step = steps[i] || null;
   const nextStep = steps[i + 1] || null;
-  const cur = step ? { block: step.block, line: step.line, seg: step.seg } : null;
+  const cur = step ? { block: step.block, line: step.line, seg: step.seg, v: step.v, n: step.n } : null;      // (v de n: en qué vuelta va, para apagar los acordes de la otra)
   const soundTok = (st) => (st ? transposeSafe(st.tok, shift) : null);
 
   useEffect(() => { keepAwake.want = true; keepAwake(true); window.scrollTo(0, 0); return () => { keepAwake.want = false; keepAwake(false); }; }, []);

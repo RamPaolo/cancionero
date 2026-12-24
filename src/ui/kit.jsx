@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { Icon } from './icons.jsx';
 import { back } from './router.js';
+import { VivoStrip } from './VivoStrip.jsx';
 import { toast } from '../state/store.js';
 
 export function Btn({ kind = 'soft', icon, children, onClick, size, block, disabled, title, href, class: cls, type, ...rest }) {
@@ -20,8 +21,9 @@ export function IconBtn({ icon, label, onClick, active, class: cls, size = 22, b
   );
 }
 
-/** Pantalla con barra de arriba: volver, título, acciones. env = 'cantar' | 'practicar' | 'vivo' | 'crear' */
-export function Page({ env, title, sub, backTo, onBack, actions, children, class: cls, bare, headerExtra }) {
+/** Pantalla con barra de arriba: volver, título, acciones. env = 'cantar' | 'practicar' | 'vivo' | 'crear'.
+    strip: la franja «En vivo» (la pone sola mientras se dirige; la pantalla de tocar pone la suya) */
+export function Page({ env, title, sub, backTo, onBack, actions, children, class: cls, bare, headerExtra, strip }) {
   useEffect(() => { document.body.dataset.env = env || 'home'; }, [env]);
   return (
     <div class={'page env-' + (env || 'home') + ' ' + (cls || '')}>
@@ -33,6 +35,7 @@ export function Page({ env, title, sub, backTo, onBack, actions, children, class
             {sub && <p>{sub}</p>}
           </div>
           <div class="topbar-actions">{actions}</div>
+          {strip === undefined ? <VivoStrip /> : strip}
           {headerExtra}
         </header>
       )}

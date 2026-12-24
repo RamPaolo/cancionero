@@ -123,8 +123,10 @@
 .lead-txt { font-size: .8125rem; color: var(--ink2); margin: 0 .15rem .6rem; }
 .rep-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .3rem .5rem; padding: .45rem .55rem; border-bottom: 1px solid var(--line); min-height: 52px; }
 .rep-row:last-child { border-bottom: 0; }
-.rep-row .sr-t b, .rep-row .sr-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-row .sr-t b, .rep-row .sr-t small { overflow: hidden; text-overflow: ellipsis; }
+.rep-row .sr-t b { white-space: nowrap; }
 .rep-act { display: flex; gap: .3rem; }
+.rep-ver { border: 0; background: none; padding: 0; color: inherit; text-align: left; font: inherit; min-width: 0; }
 .rep-row .btn { padding: .25rem .5rem; gap: .25rem; }
 @media (max-width: 420px) { .rep-row { grid-template-columns: auto 1fr; } .rep-act { grid-column: 2; } }
 .qr-box { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
@@ -334,3 +336,102 @@ label.btn { cursor: pointer; }
 .help-body ul { margin: .3rem 0; padding-left: 1.1rem; }
 .help-body li { margin: .35rem 0; line-height: 1.4; }
 .help-body .btn { margin-top: .4rem; }
+
+/* ---------- la franja «En vivo» (en toda la app, mientras se dirige) ---------- */
+.vivo-strip { order: 9; flex: 1 0 100%; display: flex; align-items: center; gap: .4rem; margin: .15rem -.3rem -.2rem; padding: .18rem .45rem .18rem .7rem; background: #c8372c; color: #fff; min-height: 34px; }
+.home-top { flex-wrap: wrap; }
+.home-top .vivo-strip { margin: .2rem -.6rem -.45rem -.75rem; }
+.vivo-strip.corte { background: #7a4a12; }
+.vs-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: .4rem; border: 0; background: none; color: inherit; text-align: left; padding: .15rem 0; font: inherit; }
+.vs-t b { font-weight: 700; font-size: .82rem; flex: none; }
+.vs-t small { font-size: .75rem; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.vs-t .ic { flex: none; opacity: .9; }
+.vivo-strip .live-dot { background: #fff; box-shadow: none; flex: none; }
+.vivo-strip .live-dot.off { animation: none; opacity: .55; }
+.vs-b { flex: none; border: 1px solid rgba(255, 255, 255, .55); background: transparent; color: #fff; font: 700 .78rem/1 var(--f-ui); border-radius: 999px; padding: .42rem .7rem; }
+.vs-b.fin { background: #fff; color: #b02a20; border-color: #fff; }
+.vivo-strip.corte .vs-b.fin { color: #7a4a12; }
+
+/* ---------- tocar la misa eligiendo en el momento ---------- */
+.momentos { order: 10; flex: 1 0 100%; display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: none; margin: .2rem -.3rem -.2rem; padding: .3rem .5rem; position: relative; border-top: 1px solid var(--line); }
+.momentos::-webkit-scrollbar { display: none; }
+.mom { flex: none; display: inline-flex; align-items: center; gap: .2rem; border: 1px solid var(--line2); background: var(--surface); color: var(--ink2); border-radius: 999px; padding: .3rem .65rem; min-height: 32px; font: 600 .8rem/1 var(--f-ui); }
+.mom.lleno { background: var(--env-soft); border-color: color-mix(in srgb, var(--env) 35%, var(--line2)); color: var(--ink); }
+.mom.no { opacity: .5; border-style: dashed; }
+.mom.on { background: var(--env); border-color: var(--env); color: var(--env-ink); font-weight: 700; opacity: 1; }
+.mom.mas { padding: .3rem .5rem; }
+.play .vivo-strip + .momentos { margin-top: .2rem; }
+.elige-cuando { display: flex; gap: .4rem; align-items: flex-start; font-size: .82rem; line-height: 1.35; color: var(--ink2); margin: 0 .15rem .6rem; }
+.elige-cuando .ic { margin-top: .12rem; color: var(--env); flex: none; }
+.elige-cuando em { color: var(--muted); }
+.elige .search { margin-bottom: .5rem; }
+.elige-f { display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none; margin: 0 -.75rem .5rem; padding: 0 .75rem .1rem; }
+.elige-f::-webkit-scrollbar { display: none; }
+.elige-f .chip { flex: none; }
+.elige-f .chip small { opacity: .65; font-weight: 600; }
+.fila-2 { display: flex; align-items: center; border-bottom: 1px solid var(--line); } .fila-2:last-child { border-bottom: 0; } .fila-2 .song-row { flex: 1; min-width: 0; border-bottom: 0; } .fila-2 .ibtn { color: var(--env); flex: none; }
+.elige-r { display: flex; flex-direction: column; align-items: flex-end; gap: .1rem; flex: none; }
+.elige-r b { font: 700 1rem/1 var(--f-chord); color: var(--chord); }
+.elige-r i { font-style: normal; font-size: .68rem; color: var(--muted); font-weight: 600; }
+.play-end { flex-wrap: wrap; gap: .5rem; }
+.play-end .linkish { flex-basis: 100%; }
+
+/* ---------- listas que se ordenan arrastrando ---------- */
+.ordena { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); overflow: hidden; }
+.orow { position: relative; background: var(--surface); border-bottom: 1px solid var(--line); }
+.orow:last-child { border-bottom: 0; }
+.ordena.moviendo { overflow: visible; user-select: none; -webkit-user-select: none; }
+.ordena.moviendo .orow { transition: transform .16s ease; }
+.ordena.moviendo .orow.va { transition: none; z-index: 5; box-shadow: 0 6px 18px rgba(20, 20, 30, .22); border-radius: 10px; border-bottom-color: transparent; }
+.asa { flex: none; width: 42px; align-self: stretch; min-height: 48px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); touch-action: none; cursor: grab; }
+.asa:active { cursor: grabbing; color: var(--env); }
+.hoy-row { display: flex; align-items: center; }
+.hoy-row.cur { background: var(--env-soft); }
+.hoy-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: .55rem; border: 0; background: none; color: var(--ink); text-align: left; padding: .4rem .2rem; font: inherit; min-height: 48px; }
+.hoy-t .sr-t b.falta { color: var(--muted); font-weight: 500; font-style: italic; }
+.hoy-row .ibtn { color: var(--muted); }
+.sl-item .asa { margin: -.35rem 0 -.35rem -.5rem; } .asa-no { width: .1rem; flex: none; }
+.ordena .sl-item { border: 0; }
+.mb-s { margin-bottom: .45rem; }
+.mass-part.no { opacity: .62; }
+
+/* ---------- editor de la letra y los acordes ---------- */
+.ed-datos { display: flex; align-items: center; gap: .4rem; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-m); padding: .55rem .7rem; color: var(--ink); font: inherit; }
+.ed-datos span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .ed-datos small { color: var(--muted); font-size: .76rem; } .ed-datos i { font-style: normal; color: var(--env); font-weight: 700; font-size: .8rem; }
+.ed-help .c1 { color: var(--chord2); }
+.song-sheet.ed-hoja { font-size: 1.05rem; }
+.el-r { display: flex; align-items: flex-end; border-radius: 8px; margin: 0 -.3rem; padding: 0 0 0 .3rem; }
+.el-r.sel { background: var(--now); }
+.el-r > :first-child { flex: 1; min-width: 0; }
+.el-r .ln { margin: 0; text-align: left; border: 0; background: none; font-size: inherit; }
+.el-r .ln-note, .el-r .ln-in { font-size: .84rem; padding: .35rem 0; }
+.el-r .ln-in { color: var(--chord); font-weight: 600; }
+.el-r .blk-label, .el-r .blk-fin { border: 0; background: none; padding: .5rem 0 .2rem; font: inherit; }
+.el-r .blk-fin { display: block; height: 22px; padding: 0; margin: 0; background: radial-gradient(circle at 1.5px 1.5px, var(--guia) 1.05px, transparent 1.45px) 0 50% / 7px 3px repeat-x; }
+.el-vacio { height: 20px; border: 0; background: none; }
+.el-mas { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 0; background: none; color: var(--line2); }
+.el-r:hover .el-mas, .el-r.sel .el-mas { color: var(--muted); }
+.el-u { cursor: pointer; border-radius: 5px; }
+.el-u.fin { color: var(--line2); padding: 0 .5em 0 .15em; }
+.el-u.on { background: color-mix(in srgb, var(--env) 22%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--env) 60%, transparent); }
+.ed-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 22px rgba(20, 20, 30, .14); padding: .45rem .45rem calc(.5rem + var(--safe-b)); }
+.ed-lug { max-width: 760px; margin: 0 auto .45rem; display: flex; align-items: stretch; gap: .15rem; }
+.ed-lug > .ibtn { width: 34px; flex: none; height: auto; align-self: center; }
+.ed-ok { background: var(--env); color: var(--env-ink) !important; border-radius: 10px; width: 40px !important; height: 40px !important; }
+.ed-cajas { flex: 1; min-width: 0; display: flex; gap: .3rem; overflow-x: auto; }
+.ed-caja { flex: 1 1 0; min-width: 6.6rem; border: 1.5px solid var(--line2); border-radius: 11px; padding: .2rem .35rem .3rem; cursor: pointer; }
+.ed-caja > small { display: block; font-size: .66rem; font-weight: 700; color: var(--muted); }
+.ed-caja > div { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; min-height: 32px; }
+.ed-caja.on { border-color: var(--chord); background: var(--chord-bg); }
+.ed-caja.par.on { border-color: var(--chord2); background: color-mix(in srgb, var(--chord2) 12%, var(--surface)); }
+.ed-ac { display: inline-flex; align-items: center; gap: .1rem; border: 1px solid var(--line2); background: var(--surface); color: var(--chord); font: 700 1.02rem/1 var(--f-chord); border-radius: 8px; padding: .28rem .1rem .28rem .42rem; }
+.par .ed-ac { color: var(--chord2); }
+.ed-ac.on { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
+.ed-ac i { font: 500 1.05rem/1 var(--f-ui); color: var(--muted); padding: .1rem .3rem; }
+.ed-mas { width: 28px; height: 28px; border-radius: 8px; border: 1.5px dashed var(--line2); background: none; color: var(--muted); font: 700 1rem/1 var(--f-ui); }
+.ed-mas.on { border-color: var(--chord); color: var(--chord); } .par .ed-mas.on { border-color: var(--chord2); color: var(--chord2); }
+.ed-pal { max-width: 760px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .3rem; max-height: 8.6rem; overflow-y: auto; }
+.ed-pal button { min-width: 44px; height: 40px; padding: 0 .55rem; border: 1px solid var(--line2); border-radius: 9px; background: var(--surface); color: var(--ink); font: 700 1.05rem/1 var(--f-chord); }
+.ed-pal button.otro { background: var(--surface2); } .ed-pal button.on { background: var(--chord); border-color: var(--chord); color: #fff; } .ed-pal .arma { font: 600 .82rem var(--f-ui); color: var(--env); }
+.editor .page-body { padding-bottom: 13rem; }
+.editor .toolbar .seg { flex: none; } .editor .toolbar .seg span { overflow: visible; }

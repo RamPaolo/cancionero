@@ -17,7 +17,7 @@ p { margin: 0; }
 .pad { padding: .5rem .75rem; }
 .mt { margin-top: .75rem; } .mb { margin-bottom: .75rem; } .mt-s { margin-top: .4rem; }
 .row { display: flex; align-items: center; }
-.row.gap { gap: .5rem; } .row.wrap { flex-wrap: wrap; } .row.end { justify-content: flex-end; } .row.center { justify-content: center; } .row.between { justify-content: space-between; }
+.row.gap, .col.gap { gap: .5rem; } .row.wrap { flex-wrap: wrap; } .row.end { justify-content: flex-end; } .row.center { justify-content: center; } .row.between { justify-content: space-between; }
 .col { display: flex; flex-direction: column; }
 .grow { flex: 1; min-width: 0; }
 .hide { display: none !important; }

@@ -12,8 +12,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 }
 
 export class MqttLink {
-  constructor(url, { clientId, onMessage, onState, keepAlive = 30 } = {}) {
-    this.url = url; this.clientId = clientId || 'fdp3-' + Math.random().toString(36).slice(2, 10);
+  constructor(url, { clientId, onMessage, onState, keepAlive = 30, user = '', pass = '' } = {}) {
+    this.url = url; this.user = user; this.pass = pass; this.clientId = clientId || 'fdp3-' + Math.random().toString(36).slice(2, 10);
     this.onMessage = onMessage || (() => {}); this.onState = onState || (() => {});
     this.keepAlive = keepAlive; this.subs = new Set(); this.queue = [];
     this.ws = null; this.buf = new Uint8Array(0); this.ok = false; this.closed = false; this.tries = 0; this.pid = 1;
@@ -30,7 +30,8 @@ export class MqttLink {
     this.ws = ws; ws.binaryType = 'arraybuffer';
     const timer = this.ct = setTimeout(() => { if (!this.ok && this.ws === ws) { this.suelta(); this.setState('error'); this.retry(); } }, 9000);
     ws.onopen = () => {
-      const body = [...str('MQTT'), 4, 2, this.keepAlive >> 8, this.keepAlive & 255, ...str(this.clientId)];
+      const u = this.user ? [...str(this.user), ...(this.pass ? str(this.pass) : [])] : [];
+      const body = [...str('MQTT'), 4, 2 | (this.user ? 0x80 : 0) | (this.user && this.pass ? 0x40 : 0), this.keepAlive >> 8, this.keepAlive & 255, ...str(this.clientId), ...u];
       this.raw(packet(0x10, body));
     };
     ws.onmessage = (ev) => {
@@ -84,7 +85,7 @@ export class MqttLink {
         if ((flags >> 1) & 3) off += 2;
         let text = '';
         try { text = td.decode(body.subarray(off)); } catch (e) { continue; }
-        try { this.onMessage(topic, text, !!(flags & 1)); } catch (e) { console.warn('mensaje', e); }
+        try { this.onMessage(topic, text, !!(flags & 1), this); } catch (e) { console.warn('mensaje', e); }
       }
     }
   }

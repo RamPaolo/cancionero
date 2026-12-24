@@ -1,6 +1,14 @@
 /* Hoja de canción para quien toca: compacta, alineada a la izquierda, acordes en azul sobre su sílaba */
-.song-sheet { --sheet-scale: 1; --fit: 1; font-family: var(--f-song); font-weight: 400; color: var(--ink); text-align: left; }
-.song-sheet .blk { margin: 0 0 .7em; padding: .12em .35em; border-radius: 8px; transition: background .25s ease, opacity .25s ease; }
+.song-sheet { --sheet-scale: 1; --fit: 1; font-family: var(--f-song); font-weight: 400; font-size: calc(1rem * var(--sheet-scale)); color: var(--ink); text-align: left; }
+.song-sheet .blk { margin: 0 0 1.25em; padding: .12em .35em; border-radius: 8px; transition: background .25s ease, opacity .25s ease; }
+.song-sheet .blk.con-guia { margin: 1.5em 0 1.6em; }
+.song-sheet .blk.con-guia:first-child { margin-top: .2em; }
+.song-sheet .ln-gap { height: .95em; }
+/* las rayitas de puntos de su cancionero: arriba (con el nombre) y abajo de cada coro o sección. Suaves: solo guían */
+.blk-label.guia { display: flex; align-items: center; gap: .6em; }
+.blk-label.guia::before, .blk-label.guia::after, .blk-fin { content: ''; flex: 1; height: 3px; background: radial-gradient(circle at 1.5px 1.5px, var(--guia) 1.05px, transparent 1.45px) 0 0 / 7px 3px repeat-x; }
+.blk-label.guia::before { flex: 0 0 1.1em; }
+.blk-fin { margin: .5em .25em 0; }
 .song-sheet .ln { --ln-fs: calc(1.0625rem * var(--sheet-scale) * var(--fit)); font-size: var(--ln-fs); line-height: 1.38; padding: .02em .25em; border-radius: 6px; overflow-wrap: anywhere; }
 .mode-lyrics .ln-ly { --ln-fs: calc(1.125rem * var(--sheet-scale) * var(--fit)); line-height: 1.42; }
 /* un renglón del cancionero = un renglón en la pantalla (SongSheet.fitRows) */
@@ -16,28 +24,34 @@
   letter-spacing: .01em; pointer-events: none; padding: .06em .1em; border-radius: 5px;
 }
 .ch-mark { color: var(--muted); font-weight: 600; }
-.ch.now { background: var(--chord); color: #fff; }
-:root[data-theme='dark'] .ch.now { color: #0d1424; }
+/* «E (A)»: afuera, la primera vuelta; entre paréntesis (violeta, como él los pintó en la 47), la segunda o un adorno */
+.ch .c1 { color: var(--chord2); font-weight: 600; font-size: .92em; }
+.ch .c1.ch-mark { color: var(--muted); }
+.ch .now { background: var(--chord); color: #fff; border-radius: 4px; padding: .02em .14em; margin: 0 -.14em; }
+.ch .c1.now { background: var(--chord2); }
+.ch .va { font-weight: 700; font-size: 1em; }
+.ch .no { opacity: .36; }
+:root[data-theme='dark'] .ch .now { color: #0d1424; }
 .ch.dot { color: var(--muted); }
 .ln-in { font: 600 1rem/1.6 var(--f-chord); color: var(--ink2); }
 .ch-in { color: var(--chord); font-weight: 700; margin-right: .3em; }
-.ln-note { font: italic 700 .82rem/1.4 var(--f-song); color: var(--muted); margin: .2em 0; }
+.ln-note { font: italic 700 .76rem/1.4 var(--f-song); color: var(--muted); margin: .2em 0; }
 .ln-note.head { font-style: normal; font-weight: 600; font-size: .8rem; }
 .ln-note.fin { color: var(--brand); }
 .ln-note.again { color: var(--brand); }
+.ln-note.pre { font-weight: 400; margin: 0 0 .1em; }
 .rep { color: var(--muted); font-size: .84em; white-space: nowrap; }
 .paren { color: var(--ink2); }
 .v-mujeres { color: #a3244a; }
 .v-hombres { color: var(--blue); }
 :root[data-theme='dark'] .v-mujeres { color: #f08fb0; }
-.blk-label { margin: .1em 0 .1em; }
+.blk-label { margin: .1em 0 .15em; }
 .blk-label span { display: inline-block; font: 700 .68rem/1.3 var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
-.k-coro { background: color-mix(in srgb, var(--brand) 4%, transparent); }
 .blk-cur { background: color-mix(in srgb, var(--env) 8%, transparent); box-shadow: inset 3px 0 0 var(--env); }
 .blk-done { opacity: .55; }
 .ln.cur { background: var(--now); color: var(--now-ink); }
 .ln.done { opacity: .62; }
-.cm-near .ln-ch:not(.cur) .ch:not(.now) { opacity: .25; }
+.cm-near .ln-ch:not(.cur) .ch { opacity: .25; }
 .cm-near .ln-ch.cur + .ln-ch .ch { opacity: 1; }
 .cm-dots .ch { font-size: 1.1em; top: -1.05em; }
 .song-sheet .ln[data-i] { cursor: default; }
@@ -93,7 +107,7 @@
 .follow-reader.pad-chords { padding-bottom: 11rem; }
 .follow-reader.pad-piano { padding-bottom: 14rem; }
 .follow-paper { padding: 0; }
-.follow-float { position: fixed; left: 0; right: 0; bottom: calc(.8rem + var(--safe-b)); display: flex; justify-content: center; z-index: 25; pointer-events: none; }
+.follow-float { position: fixed; left: 0; right: 0; bottom: calc(.8rem + var(--safe-b)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; z-index: 25; pointer-events: none; }
 .follow-float > * { pointer-events: auto; box-shadow: 0 4px 16px rgba(40, 30, 20, .25); }
 .song-sheet .nw { white-space: nowrap; }
 @media (min-width: 600px) { .follow-paper { padding: .5rem 0 0; } }
@@ -115,6 +129,8 @@
 .follow-cand b { display: block; max-width: 34rem; margin: 0 auto .4rem; font-size: .85rem; color: var(--ink2); }
 .follow-cand > div { max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column; gap: .35rem; }
 .follow-cand button { min-height: 46px; padding: .5rem .8rem; border: 1px solid var(--line2); border-radius: 12px; background: var(--now); color: var(--now-ink); font: 700 1rem/1.2 var(--f-ui); text-align: left; }
+.ff-nota { display: inline-flex; align-items: center; gap: .3rem; background: var(--surface); color: var(--ok); border-radius: 999px; padding: .35rem .8rem; font-weight: 600; font-size: .78rem; margin: 0 .6rem; }
+.card.mia { display: flex; align-items: center; gap: .7rem; } .card.mia p { flex: 1; font-size: .85rem; }
 .follow-float.arriba { bottom: auto; top: 3.8rem; }
 .follow-chords.duda { opacity: .5; }
 @keyframes sube { from { transform: translateY(40%); opacity: 0; } }

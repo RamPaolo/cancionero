@@ -13,9 +13,11 @@
   --brand: #a3322a;
   --blue: #2a63ad;
   --chord: #1f55c6;
+  --chord2: #7450c4;
   --chord-bg: #e7edfb;
-  --now: #fff0bd;
-  --now-ink: #4d3300;
+  --guia: color-mix(in srgb, #f0803c 62%, transparent);
+  --now: #fff4cf;
+  --now-ink: #33260a;
   --ok: #1d7a45;
   --ok-bg: #e2f2e8;
   --bad: #b42318;
@@ -55,7 +57,9 @@
   --brand: #ef8a80;
   --blue: #7aa7ec;
   --chord: #8db2ff;
+  --chord2: #bda6ff;
   --chord-bg: #1d2640;
+  --guia: color-mix(in srgb, #ff945f 45%, transparent);
   --now: #3b3214;
   --now-ink: #ffe9a8;
   --ok: #6fd39b;

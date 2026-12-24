@@ -16,6 +16,7 @@ export const OD = {
   calma: 7, calmaX: 2.5,         // recién cambió sola: los siguientes segundos pide más (que no vaya y venga)
   mano: 12,                      // la eligió quien dirige: no vuelve sola a la anterior en este rato
   soloAc: 0.93, esperaAc: 1.6,   // solo con acordes: únicamente a una de la lista
+  conVoto: 0.7,                  // si además alguien del grupo avisó que cantan esa
   comun: 0.8, propio: 0.5, esperaComun: 9,   // un renglón que también está (casi igual) en la canción de ahora no prueba que cambiaron
   // ---- ¿hablan o cantan? Sonidos por segundo de voz: cantando 3 a 7; rezando o avisando algo, 9 a 17. Hablando no se cambia nunca;
   // si salen rápido o calzan poco con la letra de la nueva (calza: cuánto prueba cada sonido), se espera el triple
@@ -65,7 +66,8 @@ export class Oyente {
     return true;
   }
   aqui(block, line, oi) { this.S.anchor(block, line, oi); this.niv = { n: 3, pide: null }; this.td = null; }
-  ponLista(ids) { this.lista = ids.slice(); if (!this.otras) { if (ids.some((x) => !this.D.lib.has(x))) this.nuevoD(); } this.D.setlist = ids.slice(); }
+  /** ids: la lista de hoy, en orden. sig: las que pueden venir ahora (en la misa, los cantos del momento de ahora y del que sigue) */
+  ponLista(ids, sig = null) { this.sig = sig && sig.length ? new Set(sig) : null; this.lista = ids.slice(); if (!this.otras) { if (ids.some((x) => !this.D.lib.has(x))) this.nuevoD(); } this.D.setlist = ids.slice(); }
   libre() { this.S.free(); this.S.songs = []; this.cur = null; this.D.free(); this.dk = null; }
   /** de los demás celulares: cuántos dicen que es otra canción */
   votan(v) { this.votos = new Map(Object.entries(v || {})); }
@@ -99,18 +101,20 @@ export class Oyente {
     // ---- ¿otra canción?
     const otra = L.find((x) => x.id !== this.cur);
     if (otra && otra === top && !S.locked) {
-      const sig = this.sigue(), enLista = this.lista.includes(otra.id) || otra.id === sig, b = D.best(otra.x);
+      const sig = this.viene(otra.id), enLista = this.lista.includes(otra.id) || sig, b = D.best(otra.x);
       const com = this.cur && S.cur ? this.parecido(otra.x, b.q, S.cur) >= o.comun : false;
-      if (habla || otra.p < (entiende ? o.seguro : o.soloAc)) this.dk = null;
+      const voto = this.votos.get(otra.id) > 0;                                  // alguien del grupo avisó que cantan esta: basta con menos
+      if (habla || otra.p < Math.min(entiende ? o.seguro : o.soloAc, voto ? o.conVoto : 1)) this.dk = null;
       else {
         if (!this.dk || this.dk.id !== otra.id) this.dk = { id: otra.id, at: t, ya: t, propio: 0 }; if (!com && b.p > 0.5) this.dk.propio += t - this.dk.ya; this.dk.ya = t;
         const va = t - this.dk.at, rato = t - this.ult.at; let pide = Infinity;
-        if (entiende) pide = otra.id === sig ? o.esperaSig : enLista ? o.esperaLista : o.esperaOtra;
+        if (entiende) pide = sig ? o.esperaSig : enLista ? o.esperaLista : o.esperaOtra;
         else if (enLista) pide = o.esperaAc;
         if (entiende && otra.p > o.clarisimo && this.calza > 0.8 && this.vel < o.rapido) pide = Math.min(pide, 0.16);     // clarísimo: ya
         if (entiende && (this.vel > o.rapido || this.velm > o.habla || this.calza < o.calza)) pide *= 3;       // quizás hablan (o hablaban hace un momento)
         if (!this.cur) pide = Math.min(pide, entiende ? 0.6 : 1.2);
         else if (this.ult.mano && rato < o.mano) pide = otra.id === this.ult.de ? Infinity : pide * 2; else if (!this.ult.mano && rato < o.calma && this.ult.de) pide *= o.calmaX;
+        if (voto) pide *= 0.5;
         if (va >= pide && (!this.cur || this.dk.propio >= Math.min(pide, o.propio) || va >= o.esperaComun)) { this.pasa(otra); paso = true; }
       }
     } else this.dk = null;
@@ -136,6 +140,8 @@ export class Oyente {
     r.nivel = N.n; r.parte = N.n === 2 && r.pbl != null ? r.pbl : r.pos ? r.pos.block : r.pbl;
     return r;
   }
+  /** ¿es de las que pueden venir ahora? */
+  viene(id) { return this.sig ? this.sig.has(id) : id === this.sigue(); }
   sigue() { const i = this.lista.indexOf(this.cur); return (i >= 0 && this.lista[i + 1]) || this.medleys[this.cur] || null; }
 
   /** cómo se reparte lo que cree S: por renglón (r.z), en el renglón que muestra y sus vecinos (r.pz) y en la parte más probable (r.pb) */

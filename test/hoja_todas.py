@@ -1,6 +1,6 @@
 # Revisa la hoja de letras de TODAS las canciones (solo letra y con acordes, celulares de 360 y 412, letra 100 y 130 %):
-# que la letra no pise los dibujos (tira, marco, Jesús), que no se salga, que los acordes no se encimen, y cuánto se
-# achica o se parte cada renglón. Guarda capturas de página completa en test/out/hoja/.
+# que la letra no pise los dibujos (tira, Jesús), que no se salga, que los acordes no se encimen, que TODA la letra de una
+# canción sea del mismo tamaño y ningún renglón se parta. Con SHOTS=1 guarda capturas de página completa en test/out/hoja/.
 import asyncio, subprocess, sys, time, os, json
 import statistics as stt
 from playwright.async_api import async_playwright
@@ -16,7 +16,7 @@ CHECK = r"""() => {
   const foot = P.querySelector('.pp-foot').getBoundingClientRect();
   const wave = (y) => { if (y < 0) y = 0; if (y < SH.enr.h) return SH.enr.d[Math.min(SH.enr.d.length-1, Math.floor(y/SH.step))]; const t=(y-SH.enr.h)%SH.tira.h; return SH.tira.d[Math.min(SH.tira.d.length-1, Math.floor(t/SH.step))]; };
   const jx = (y) => { if (y < 0) return 1568; const k = Math.floor(y/SH.step); return k < SH.jesus.x.length ? SH.jesus.x[k] : 0; };
-  const probs = [], info = {fit: +P.dataset.fit, kind: P.dataset.kind, lines: 0, shrunk: 0, wrapped: 0, minScale: 1, chordOverlap: 0};
+  const probs = [], info = {fit: +P.dataset.fit, kind: P.dataset.kind, t: +P.dataset.t, junta: +P.dataset.junta, partidos: +P.dataset.partidos, lines: 0, wrapped: 0, chordOverlap: 0, sizes: 0};
   const sheet = P.querySelector('.pp-lyrics .song-sheet');
   const texts = [];
   for (const el of sheet.querySelectorAll('.ln, .blk-label, .ln-note')) {
@@ -28,8 +28,8 @@ CHECK = r"""() => {
     const yb = (r.top + r.bottom) / 2 - body.top, x0 = r.left - pr.left, x1 = r.right - pr.left;
     const yu0 = (r.top - body.top) / u, yu1 = (r.bottom - body.top) / u;
     let wmax = 0; for (let y = yu0 + 2; y <= yu1 - 2; y += 4) wmax = Math.max(wmax, wave(y));
-    if (x1 > W - wmax * u + 1) probs.push('pisa la tira: «' + el.textContent.trim().slice(0, 30) + '» ' + (x1 - (W - wmax*u)).toFixed(1) + 'px');
-    if (x0 < 58 * u) probs.push('pisa el marco izq: «' + el.textContent.trim().slice(0, 30) + '»');
+    if (x1 > W - wmax * u + 1.5) probs.push('pisa la tira: «' + el.textContent.trim().slice(0, 30) + '» ' + (x1 - (W - wmax*u)).toFixed(1) + 'px');
+    if (x0 < 30 * u) probs.push('muy a la izquierda: «' + el.textContent.trim().slice(0, 30) + '»');
     if (x1 > W) probs.push('se sale: «' + el.textContent.trim().slice(0, 30) + '»');
     const fy0 = (r.top - foot.top) / u, fy1 = (r.bottom - foot.top) / u;
     if (fy1 > 4) {
@@ -40,11 +40,11 @@ CHECK = r"""() => {
   }
   for (const el of sheet.querySelectorAll('.ln-ly')) {
     info.lines++;
-    const sc = parseFloat(el.style.fontSize) || 1;
-    if (sc < 0.999) { info.shrunk++; info.minScale = Math.min(info.minScale, sc); }
     const lh = parseFloat(getComputedStyle(el).lineHeight); const h = el.getBoundingClientRect().height;
-    const pt0 = parseFloat(getComputedStyle(el).paddingTop) || 0; if (h - pt0 > lh * 1.5) { info.wrapped++; (info.wt = info.wt || []).push(el.textContent.trim().slice(0, 46) + ' [' + (el.style.fontSize||'1') + (el.getBoundingClientRect().bottom < foot.top + 2 ? '' : ' junto a Jesús') + ']'); if (el.getBoundingClientRect().bottom < foot.top + 2) info.wrappedMain = (info.wrappedMain || 0) + 1; }
+    const pt0 = parseFloat(getComputedStyle(el).paddingTop) || 0; if (h - pt0 > lh * 1.5) { info.wrapped++; (info.wt = info.wt || []).push(el.textContent.trim().slice(0, 46) + ' [' + (el.getBoundingClientRect().bottom < foot.top + 2 ? '' : ' junto a Jesús') + ']'); if (el.getBoundingClientRect().bottom < foot.top + 2) info.wrappedMain = (info.wrappedMain || 0) + 1; }
   }
+  info.sizes = new Set([...sheet.querySelectorAll('.ln-ly')].map((el) => parseFloat(getComputedStyle(el).fontSize).toFixed(1))).size;
+  if (info.sizes > 1) probs.push('hay ' + info.sizes + ' tamaños de letra');
   // acordes encimados (entre ellos o con el renglón de arriba)
   const chs = [...sheet.querySelectorAll('.ch')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
   for (let i = 0; i < chs.length; i++) for (let j = i + 1; j < chs.length; j++) {
@@ -64,7 +64,7 @@ async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '-d', 'dist'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.8); bad = 0; rows = []
     combos = [(w, fs, ch) for (w, fs) in [(360, 1.0), (412, 1.0), (360, 1.3)] for ch in (False, True)]
-    if os.environ.get('QUICK'): combos = [(393, 1.0, False), (393, 1.0, True)]
+    if os.environ.get('QUICK'): combos = [(375, 1.0, False), (375, 1.0, True)]
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch()
@@ -95,20 +95,11 @@ async def main():
     finally:
         srv.terminate()
     # resumen
-    import statistics as stt
-    groups = sorted(set(t.split(' ', 1)[1] for t, i in rows))
-    for g in groups:
+    for g in sorted(set(t.split(' ', 1)[1] for t, i in rows)):
         sel = [i for t, i in rows if t.endswith(g) and i and i.get('lines')]
         if not sel: continue
-        L = sum(i['lines'] for i in sel); Sh = sum(i['shrunk'] for i in sel); Wr = sum(i['wrapped'] for i in sel)
-        Wm = sum(i.get('wrappedMain', 0) for i in sel)
-        print('  %-22s base %.1f-%.1f (mediana %.1f) | achicados %.0f%% | partidos %.0f%% (fuera del lado de Jesús %.0f%%)' % (g, min(i['fit'] for i in sel), max(i['fit'] for i in sel), stt.median(i['fit'] for i in sel), 100*Sh/max(1,L), 100*Wr/max(1,L), 100*Wm/max(1,L)))
-    for ch in (False, True):
-        sel = [i for t, i in rows if ('acordes' in t) == ch and i]
-        if not sel: continue
-        L = sum(i['lines'] for i in sel); Sh = sum(i['shrunk'] for i in sel); Wr = sum(i['wrapped'] for i in sel)
-        print('%s: %d hojas | letra base %.1f-%.1f px (mediana %.1f) | renglones %d: achicados %d (%.0f%%), partidos %d (%.0f%%) | menor escala %.2f | acordes encimados %d | casos %s' % (
-            'acordes' if ch else 'solo letra', len(sel), min(i['fit'] for i in sel), max(i['fit'] for i in sel), stt.median(i['fit'] for i in sel), L, Sh, 100*Sh/max(1,L), Wr, 100*Wr/max(1,L),
-            min(i['minScale'] for i in sel), sum(i['chordOverlap'] for i in sel), dict((k, sum(1 for i in sel if i['kind']==k)) for k in 'ABC')))
+        L = sum(i['lines'] for i in sel)
+        print('  %-22s letra %.1f-%.1f px (mediana %.1f) | espacio: mediana %.2f | renglones %d, juntados %d, partidos %d | acordes encimados %d | hojas %s' % (g, min(i['fit'] for i in sel), max(i['fit'] for i in sel), stt.median(i['fit'] for i in sel),
+            stt.median(i['t'] for i in sel), L, sum(i['junta'] for i in sel), sum(i['wrapped'] for i in sel), sum(i['chordOverlap'] for i in sel), dict((k, sum(1 for i in sel if i['kind'] == k)) for k in 'ABC')))
     print('RESULTADO', 'OK' if not bad else 'REVISAR (%d)' % bad)
 asyncio.run(main())

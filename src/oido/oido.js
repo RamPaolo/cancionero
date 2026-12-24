@@ -50,7 +50,9 @@ export class Oido {
   send(m) { if (this.O) this.local(m); else if (W && this.live) W.postMessage(m); else this.q.push(m); }
   setCurrent(id, tr, pos, inicio) { this.cur = id; this.send({ t: 'actual', id, tr, pos, inicio }); }
   anchor(block, line, oi) { this.send({ t: 'aqui', block, line, oi }); }
-  setSetlist(ids) { this.send({ t: 'lista', ids }); }
+  setSetlist(ids, sig) { this.send({ t: 'lista', ids, sig }); }
+  /** lo que avisan los celulares del grupo: {canción: cuántos} */
+  setVotos(v) { this.send({ t: 'votos', v }); }
   free() { this.send({ t: 'libre' }); }
   /** con el micrófono */
   async startMic({ deviceId, voz = true } = {}) {
@@ -137,7 +139,7 @@ export class Oido {
   }
   local(m) {
     const O = this.O;
-    if (m.t === 'actual') O.actual(m.id, m.tr || 0, m.pos, m.inicio); else if (m.t === 'aqui') O.aqui(m.block, m.line, m.oi); else if (m.t === 'lista') O.ponLista(m.ids); else if (m.t === 'libre') O.libre();
+    if (m.t === 'actual') O.actual(m.id, m.tr || 0, m.pos, m.inicio); else if (m.t === 'aqui') O.aqui(m.block, m.line, m.oi); else if (m.t === 'lista') O.ponLista(m.ids, m.sig); else if (m.t === 'votos') O.votan(m.v); else if (m.t === 'libre') O.libre();
   }
   /** lo que se aprendió del compás de la canción: {id, d: {renglón: segundos}} */
   ritmo() {

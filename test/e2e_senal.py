@@ -41,7 +41,7 @@ async def main():
             await la.goto('http://localhost:8765/?nosw#/vivo/dirigir/libre'); await la.wait_for_selector('text=Elige la primera canción', timeout=10000)
             async def pon(txt):
                 if await la.query_selector('.empty >> text=Buscar canción'): await la.click('.empty >> text=Buscar canción')
-                else: await la.click('button[aria-label="Canciones"]'); await la.click('.sheet >> text=Agregar canción')
+                else: await la.click('button[aria-label^="Canciones de hoy"]'); await la.click('.sheet >> text=Agregar canción')
                 await la.fill('.sheet input[type=search]', txt); await la.click('.sheet .song-row >> nth=0'); await la.wait_for_timeout(300); await la.keyboard.press('Escape')
             await pon('alabaré'); await la.wait_for_timeout(900); await la.keyboard.press('Escape')
             room = await la.evaluate("JSON.parse(localStorage.getItem('fdp3.leaderKey')).room")

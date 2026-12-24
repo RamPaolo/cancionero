@@ -1,10 +1,13 @@
 /* Canción: del texto con [acordes] a un modelo con renglones, estrofas (bloques) y orden de interpretación.
    Formato del texto (el mismo de siempre):
      '# CORO 1'               rótulo de una parte
+     '#'                      (solo) aquí termina esa parte: la rayita de puntos que cierra, como en su cancionero
      '> (DE NUEVO CORO 1)'    nota o indicación
      '! Intro: [G] [A]'       renglón instrumental (acordes sin letra)
-     ''                       espacio entre estrofas
-     'Yo le a[D]labo'         letra con cada acorde anclado a su sílaba */
+     ''                       espacio entre estrofas (adentro de una parte que cierra con «#», solo separa)
+     'Yo le a[D]labo'         letra con cada acorde anclado a su sílaba
+     'en [E (A)]ti'           varios acordes en la misma sílaba: afuera del paréntesis, la primera vuelta; adentro, la segunda
+     'Se[E]ñor. [(A B7) (A)](x2)'   al final de lo que se repite: lo que va después de la 1.ª vuelta y lo que va después de la 2.ª */
 import { splitTok, parseChord, isChordTok, detectKey, parseKey, chordOf } from './music.js';
 
 export const REPEAT_RE = /\(\s*[xX]\s*(\d+)\s*\)|(?:^|\s)[xX]\s?(\d+)(?=\s*$)/;
@@ -30,10 +33,26 @@ export function segsOf(s) {
   }
   cur.t += s.slice(last);
   if (cur.c !== null || cur.t !== '' || !segs.length) segs.push(cur);
+  return juntos(segs);
+}
+/** Los acordes que van en un mismo lugar forman un grupo (g). alt: 0 = afuera del paréntesis; 1, 2… = primer, segundo paréntesis.
+    «E (A)» → E {g:0, alt:0}, (A) {g:0, alt:1};  «(A B7) (A)» → alt 1, 1, 2 */
+function juntos(segs) {
+  let g = -1, ab = false, alt = 0;
+  segs.forEach((s, i) => {
+    if (s.c == null) { ab = false; return; }
+    const p = splitTok(s.c), par = p.pre.includes('('), fin = p.post.includes(')'), rep = /^\(?[xX]\s?\d+\)?$/.test(s.c), pr = segs[i - 1];
+    const aqui = pr && pr.c != null && (pr.t === '' || (ab && /^\s*\(\s*[xX]\s*\d+\s*\)\s*$/.test(pr.t)));
+    if (!(aqui && (ab || par || rep))) { g++; alt = 0; }
+    if (par && !ab && !rep) alt++;
+    s.g = g; s.alt = ab || (par && !rep) ? alt : rep && pr && aqui ? pr.alt : 0;
+    ab = (ab || (par && !rep)) && !fin;
+  });
   return segs;
 }
 export function parseLine(raw) {
   if (raw === '' || /^\s*$/.test(raw)) return { type: 'blank' };
+  if (/^#\s*$/.test(raw)) return { type: 'cierre' };
   if (raw[0] === '#') return { type: 'label', text: raw.replace(/^#\s?/, '').trim() };
   if (raw[0] === '>') return { type: 'note', text: raw.replace(/^>\s?/, '').trim() };
   if (raw[0] === '!') return { type: 'instr', segs: segsOf(raw.replace(/^!\s?/, '')) };
@@ -41,11 +60,62 @@ export function parseLine(raw) {
 }
 export const lineText = (l) => (l.segs ? l.segs.map((s) => s.t).join('') : l.text || '');
 export const lineChords = (l) => (l.segs ? l.segs.filter((s) => s.c != null && chordOf(s.c)).map((s) => s.c) : []);
-/** repeticiones que pide el renglón: «(x2)» → 2 */
+/** repeticiones que pide el renglón: «(x2)» → 2. (Un «x2» escrito arriba, entre los acordes, repite esos acordes, no la letra) */
 export function lineRepeat(l) {
-  const t = lineText(l) + ' ' + (l.segs || []).filter((s) => s.c && /^\(?[xX]\d+\)?$/.test(s.c)).map((s) => s.c).join(' ');
+  const t = lineText(l);
   const m = /\(\s*[xX]\s*(\d+)\s*\)|\b[xX]\s?(\d+)\b/.exec(t);
   return m ? Math.max(1, Math.min(9, +(m[1] || m[2]))) : 1;
+}
+
+/* ---------- ¿qué acordes van en cada vuelta? ---------- */
+const LETRA = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/;
+/** los lugares con acordes de un renglón: [{main: [k…], par: [[k…], …], cola: ¿después de la última sílaba?}] */
+export function lugares(l) {
+  if (l._lug) return l._lug;
+  const out = []; let ult = -1;
+  l.segs.forEach((s, k) => { if (LETRA.test(String(s.t || '').replace(/\(\s*[xX]\s*\d+\s*\)/g, ''))) ult = k; });
+  l.segs.forEach((s, k) => {
+    if (s.c == null || !chordOf(s.c)) return;
+    let o = out[out.length - 1]; if (!o || o.g !== s.g) { o = { g: s.g, main: [], par: [], cola: k > ult }; out.push(o); }
+    if (!s.alt) o.main.push(k); else (o.par[s.alt - 1] = o.par[s.alt - 1] || []).push(k);
+  });
+  for (const o of out) o.par = o.par.filter(Boolean);
+  l._lug = out; return out;
+}
+/** Qué se toca en la vuelta v (0 = la primera) de un renglón que se canta n veces: [por segmento] 'si', 'ad' (adorno: a veces
+    lo toca, a veces no) u 'otra' (es de otra vuelta). null si ese segmento no tiene acorde. */
+export function deVuelta(l, v = 0, n = 1) {
+  const key = v + '/' + n; if (!l._vue) l._vue = {}; if (l._vue[key]) return l._vue[key];
+  const st = l.segs.map(() => null), L = lugares(l), pon = (ks, x) => { for (const k of ks) st[k] = x; }, elige = (P, i) => P.forEach((ks, j) => pon(ks, j === Math.min(i, P.length - 1) ? 'si' : 'otra'));
+  const fin = L.filter((o) => o.cola), PC = fin.flatMap((o) => o.par);
+  for (const o of L) {
+    if (o.cola) { pon(o.main, 'si'); continue; }
+    if (o.main.length && o.par.length === 1) { pon(o.main, v ? 'otra' : 'si'); pon(o.par[0], v ? 'si' : 'otra'); }
+    else if (o.main.length) { pon(o.main, 'si'); elige(o.par, v); }                                 // «Dm (D) (Dm)»: el Dm siempre, y la salida de cada vuelta
+    else if (o.par.length > 1) elige(o.par, v); else if (o.par.length) pon(o.par[0], 'ad');
+  }
+  // la cola (sobre el «(x2)»): la salida de cada vuelta; si hay una sola, es la de la última vuelta
+  if (PC.length > 1) elige(PC, v); else if (PC.length) pon(PC[0], n > 1 ? (v >= n - 1 ? 'si' : 'otra') : 'ad');
+  l._vue[key] = st; return st;
+}
+/** los renglones en el orden en que se cantan, con «(x2)» y «DE NUEVO …» desplegados: [{line, block, oi, pass, reps, v, n}]
+    pass: vuelta dentro del «(x2)»; v de n: qué vuelta es para los acordes (la del «(x2)» o, si no tiene, la vez que va esa parte) */
+export function enOrden(model) {
+  const out = [], veces = new Map(); for (const b of model.order) veces.set(b, (veces.get(b) || 0) + 1);
+  const van = new Map();
+  model.order.forEach((bid, oi) => {
+    const b = model.blocks[bid]; if (!b) return;
+    const vez = van.get(bid) || 0, tot = veces.get(bid); van.set(bid, vez + 1);
+    let grp = [];
+    const put = (li, pass, reps) => out.push({ line: li, block: bid, oi, pass, reps, v: reps > 1 ? pass : vez, n: reps > 1 ? reps : tot });
+    for (const li of b.lines) {
+      const l = model.lines[li]; if (!l.segs) continue;
+      grp.push(li); const rep = l.type === 'instr' ? 1 : lineRepeat(l);
+      if (rep > 1) { for (let r = 0; r < rep; r++) for (const g of grp) put(g, r, rep); grp = []; }
+    }
+    for (const g of grp) put(g, 0, 1);
+  });
+  return out;
 }
 
 const KIND = [
@@ -78,17 +148,23 @@ export function buildModel(song) {
   const blocks = [], head = [];
   let cur = null, unl = 0;
   const open = (label) => {
-    cur = { id: blocks.length, label: label || '', lines: [], notes: [] };
+    // pre: indicaciones antes de la letra («Alternativo: …»); gaps: renglones después de los que va un espacio; guia: rayitas de puntos
+    cur = { id: blocks.length, label: label || '', lines: [], notes: [], pre: [], gaps: [], guia: /^\s*(coro|estribillo|secci[oó]n|pre-?coro|puente)/i.test(label || '') };
     blocks.push(cur);
   };
+  /** ¿la parte que empieza en i dice dónde termina («#» solo, antes del rótulo siguiente)? */
+  const cierraEn = (i) => { for (let k = i + 1; k < lines.length; k++) { if (lines[k].type === 'cierre') return k; if (lines[k].type === 'label') return -1; } return -1; };
   for (const l of lines) {
-    if (l.type === 'blank') { if (cur && cur.lines.length) cur = null; continue; }
-    if (l.type === 'label') { open(l.text); l.block = cur.id; continue; }
+    const dentro = cur && cur.hasta > l.i;
+    if (l.type === 'blank') { if (cur && cur.lines.length) { if (dentro) cur.gaps.push(cur.lines[cur.lines.length - 1]); else cur = null; } continue; }
+    if (l.type === 'cierre') { cur = null; continue; }
+    if (l.type === 'label') { open(l.text); cur.hasta = cierraEn(l.i); l.block = cur.id; continue; }
     if (l.type === 'note') {
       const tgt = cur || blocks[blocks.length - 1];
       if (!tgt) { if (!/^tempo\s*:\s*-*\s*bpm\s*$/i.test(l.text.trim())) head.push(l.i); continue; }   // notas del comienzo (tempo, autor…); «tempo: --bpm» vacío no se muestra
+      if (cur && !cur.lines.length && !/DE NUEVO|REPETIR/i.test(l.text)) { cur.pre.push(l.i); l.block = cur.id; continue; }
       tgt.notes.push(l.i); l.block = tgt.id;
-      if (cur && cur.lines.length) cur = null;
+      if (cur && cur.lines.length && !dentro) cur = null;
       continue;
     }
     if (!cur) open('');

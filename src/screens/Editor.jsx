@@ -1,13 +1,15 @@
-/* Editor de canciones: datos, letra con acordes (texto o visual: tocas la sílaba y eliges el acorde) y vista previa */
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+/* Editor de canciones: datos, letra con acordes (tocando cada sílaba, ver EditorLetra; o como texto) y vista previa */
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { go, back, route } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Field, Chip, Sheet, MenuItem, useConfirm, Empty } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
 import { songById, saveSong, deleteSong, revertSong, sections, massParts, notify, setting, setSetting, book, displayTitle, isAdmin, inbox, decisions, credits } from '../state/store.js';
 import { propose } from '../sync/buzon.js';
-import { buildModel, segsOf, lineText } from '../lib/song.js';
-import { isChordTok, diatonic, chordOf, detectKey, keyName, parseKey, mod12 } from '../lib/music.js';
+import { buildModel } from '../lib/song.js';
+import { EditorLetra } from '../ui/EditorLetra.jsx';
+import { esQuechua } from '../state/misa.js';
+import { isChordTok, diatonic, chordOf, keyName } from '../lib/music.js';
 
 /* «acordes arriba, letra abajo» (como se copia de internet) → letra con [acordes] */
 export function importChordsOverLyrics(text) {
@@ -30,7 +32,12 @@ export function importChordsOverLyrics(text) {
     if (isChordLine(l)) {
       const chords = [];
       const re = /\S+/g; let m;
-      while ((m = re.exec(l))) if (isChordTok(m[0].replace(/[|/]+$/g, ''))) chords.push({ col: m.index, tok: m[0].replace(/[|/]+$/g, '') });
+      let ab = false, fin = -9;                                                  // «E (A)» y «(A B7) (A)»: lo que va entre paréntesis es del mismo lugar
+      while ((m = re.exec(l))) {
+        const t = m[0].replace(/[|/]+$/g, ''), u = chords[chords.length - 1]; if (!isChordTok(t)) { ab = false; continue; }
+        if (u && (ab || (t[0] === '(' && m.index - fin <= 2))) u.tok += ' ' + t; else chords.push({ col: m.index, tok: t });
+        ab = (ab || t[0] === '(') && !/\)$/.test(t); fin = m.index + m[0].length;
+      }
       const nx = lines[i + 1];
       if (nx != null && nx.trim() && !isChordLine(nx) && !header(nx)) {
         let lyric = nx;
@@ -49,23 +56,6 @@ export function importChordsOverLyrics(text) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/* ---- edición visual de un renglón: texto plano + acordes por posición ---- */
-function lineParts(raw) {
-  const prefix = raw.startsWith('!') ? '! ' : '';
-  const body = prefix ? raw.replace(/^!\s?/, '') : raw;
-  let text = '', chords = [];
-  const re = /\[([^\]]*)\]/g; let last = 0, m;
-  while ((m = re.exec(body))) { text += body.slice(last, m.index); chords.push({ pos: text.length, tok: m[1] }); last = re.lastIndex; }
-  text += body.slice(last);
-  return { prefix, text, chords };
-}
-function joinParts({ prefix, text, chords }) {
-  const cs = chords.slice().sort((a, b) => a.pos - b.pos);
-  let out = '', last = 0;
-  for (const c of cs) { out += text.slice(last, c.pos) + '[' + c.tok + ']'; last = c.pos; }
-  return prefix + out + text.slice(last);
-}
-
 export function SongEditor({ id }) {
   const isNew = !id || id === 'nueva';
   const orig = isNew ? null : songById.value.get(id);
@@ -81,35 +71,31 @@ export function SongEditor({ id }) {
   const [note, setNote] = useState('');
   const [myName, setMyName] = useState(setting('name') || '');
   const [mode, setMode] = useState('visual');
-  const [sel, setSel] = useState(null);           // {li, pos}
+  const [datos, setDatos] = useState(isNew || lector);          // los datos (título, tono…): abiertos solo en una nueva
   const [paste, setPaste] = useState(false);
   const [pasteText, setPasteText] = useState('');
-  const [custom, setCustom] = useState('');
   const [confirm, confirmUi] = useConfirm();
   const [dirty, setDirty] = useState(false);
   const model = useMemo(() => buildModel(s), [s.src, s.key]);
   const fmt = useMemo(() => chordFormatter({ shift: 0, notation: setting('notation'), key: model.key, keepSpelling: true }), [model]);
-  const upd = (k, v) => { setS((x) => ({ ...x, [k]: v })); setDirty(true); };
-  const rawLines = String(s.src || '').split('\n');
+  // deshacer y rehacer (la letra): lo que se escribe seguido cuenta como un solo paso
+  const H = useRef({ a: [], d: [], at: 0 }), [, tic] = useState(0);
+  const upd = (k, v) => {
+    if (k === 'src') { const h = H.current, t = Date.now(); if (mode !== 'texto' || t - h.at > 900 || !h.a.length) { h.a.push(s.src); if (h.a.length > 80) h.a.shift(); } h.d = []; h.at = t; }
+    setS((x) => ({ ...x, [k]: v })); setDirty(true);
+  };
+  const vuelve = (de, a) => { const h = H.current; if (!h[de].length) return; h[a].push(s.src); const v = h[de].pop(); h.at = 0; setS((x) => ({ ...x, src: v })); setDirty(true); tic((x) => x + 1); };
   const keyGuess = model.key;
   const palette = useMemo(() => {
     const used = []; const seen = new Set();
     for (const l of model.lines) if (l.segs) for (const sg of l.segs) if (sg.c && chordOf(sg.c) && !seen.has(sg.c)) { seen.add(sg.c); used.push(sg.c); }
     const dia = diatonic(keyGuess).map((d) => d.name);
-    const extra = dia.map((n) => n + '7').slice(4, 5);
-    return { dia, used: used.filter((u) => !dia.includes(u)).slice(0, 16), extra };
+    const quinta = dia[4].replace(/m$|dim$/, ''), extra = [...(dia.includes(quinta) ? [] : [quinta]), quinta + '7'];         // en tono menor, la quinta mayor (A y A7 en Dm)
+    const limpio = [...new Set(used.map((u) => u.replace(/[()]/g, '')))];
+    return { dia: [...dia, ...extra], used: limpio.filter((u) => !dia.includes(u) && !extra.includes(u)).slice(0, 14) };
   }, [model, keyGuess]);
   if (!isNew && !orig) return <Page env="crear" title="Canción" backTo="/crear"><Empty title="No encontré esta canción" /></Page>;
 
-  const setChordAt = (li, pos, tok) => {
-    const lines = rawLines.slice();
-    const p = lineParts(lines[li]);
-    p.chords = p.chords.filter((c) => c.pos !== pos);
-    if (tok) p.chords.push({ pos, tok });
-    lines[li] = joinParts(p);
-    upd('src', lines.join('\n'));
-  };
-  const pick = (tok) => { if (!sel) return; setChordAt(sel.li, sel.pos, tok); setSel(null); };
   const save = () => {
     if (!s.title.trim()) { notify('Ponle un título a la canción', { kind: 'bad' }); return; }
     if (lector) { setSendOpen(true); return; }
@@ -153,7 +139,8 @@ export function SongEditor({ id }) {
       {lector && <div class="tip"><Icon name="info" /><span>{isNew ? 'Escribe la canción como quieras que quede.' : 'Corrige lo que haga falta (letra, acordes, tono).'} Al tocar <b>Enviar</b>, le llega a {who} con tu nombre; si la aprueba, le llega a todos.</span></div>}
       <div class="ed-grid">
         <div>
-          <div class="card">
+          {!datos && <button type="button" class="ed-datos" onClick={() => setDatos(true)}><span><b>{displayTitle(s)}</b><small>{[s.author, 'tono ' + keyName(keyGuess, 'en'), (s.mass || []).map((x) => (massParts.value.find((p) => p.id === x) || {}).name).filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</small></span><i>Datos</i><Icon name="down" size={18} /></button>}
+          {datos && <div class="card">
             <div class="ed-meta">
               <Field label="Título"><input value={s.title} onInput={(e) => upd('title', e.currentTarget.value)} placeholder="Ej.: Alabaré" /></Field>
               <Field label="Autor o grupo"><input value={s.author || ''} onInput={(e) => upd('author', e.currentTarget.value)} placeholder="Opcional" /></Field>
@@ -172,9 +159,11 @@ export function SongEditor({ id }) {
             <Field label="Parte de la misa (si es canto de misa)">
               <div class="chips-wrap">{massParts.value.map((p) => <Chip active={(s.mass || []).includes(p.id)} onClick={() => toggleMass(p.id)}>{p.name}</Chip>)}</div>
             </Field>
-          </div>
+            <Field label="Idioma"><div class="chips-wrap">{[['', 'Castellano'], ['qu', 'Quechua']].map(([v, n]) => <Chip key={v} active={(esQuechua(s) ? 'qu' : '') === v} onClick={() => upd('lang', v || 'es')}>{n}</Chip>)}</div></Field>
+          </div>}
           <div class="toolbar mt">
-            <Seg value={mode} onChange={setMode} options={[{ v: 'visual', label: 'Poner acordes', icon: 'hand' }, { v: 'texto', label: 'Texto', icon: 'text' }]} label="Modo de edición" />
+            <Seg value={mode} onChange={setMode} options={[{ v: 'visual', label: 'Acordes', icon: 'hand' }, { v: 'texto', label: 'Texto', icon: 'text' }]} label="Modo de edición" />
+            <span class="row"><IconBtn icon="undo" label="Deshacer" disabled={!H.current.a.length} onClick={() => vuelve('a', 'd')} /><IconBtn icon="redo" label="Rehacer" disabled={!H.current.d.length} onClick={() => vuelve('d', 'a')} /></span>
             <Btn kind="ghost" size="sm" icon="copy" onClick={() => setPaste(true)}>Pegar de internet</Btn>
           </div>
           {mode === 'texto' ? (
@@ -182,30 +171,13 @@ export function SongEditor({ id }) {
               <Field label="Letra con acordes">
                 <textarea class="ed-text" value={s.src} onInput={(e) => upd('src', e.currentTarget.value)} spellcheck={false} rows={22} />
               </Field>
-              <p class="ed-help">El acorde va entre corchetes justo antes de su sílaba: <code>Yo le a[D]labo</code>. Partes: <code># CORO 1</code>. Indicaciones: <code>&gt; (DE NUEVO CORO 1)</code>. Solo acordes: <code>! [G] [D] [Em]</code>. Repetir: <code>(x2)</code>. Una línea en blanco separa estrofas.</p>
+              <p class="ed-help">El acorde va entre corchetes justo antes de su sílaba: <code>Yo le a[D]labo</code>. Varios en la misma: <code>[E (A)]</code> = E la primera vuelta y A la segunda (o un adorno). Partes: <code># CORO 1</code>, y <code>#</code> solo donde termina. Indicaciones: <code>&gt; (DE NUEVO CORO 1)</code>. Solo acordes: <code>! [G] [D] [Em]</code>. Repetir: <code>(x2)</code>. Una línea en blanco separa estrofas.</p>
             </div>
           ) : (
             <div class="card">
-              <p class="ed-help mb">Toca la sílaba donde va el acorde y elígelo abajo. Toca un acorde para cambiarlo o quitarlo.</p>
-              <div class="vis">
-                {rawLines.map((raw, li) => {
-                  if (raw.startsWith('#')) return <p class="vis-label">{raw.replace(/^#\s?/, '')}</p>;
-                  if (raw.startsWith('>')) return <p class="vis-note">{raw.replace(/^>\s?/, '')}</p>;
-                  if (!raw.trim()) return <div style={{ height: '.8rem' }} />;
-                  const p = lineParts(raw);
-                  const text = p.text || ' ';
-                  const at = new Map(p.chords.map((c) => [c.pos, c.tok]));
-                  const chars = [];
-                  for (let k = 0; k <= text.length; k++) {
-                    const ch = k < text.length ? text[k] : ' ';
-                    const tok = at.get(k);
-                    const picked = sel && sel.li === li && sel.pos === k;
-                    chars.push(<span class={'vis-ch' + (picked ? ' pick' : '')} onClick={() => setSel({ li, pos: k, tok })}>{tok && <b>{tok}</b>}{ch === ' ' ? ' ' : ch}</span>);
-                  }
-                  return <div class={'vis-line' + (sel && sel.li === li ? ' sel' : '')}>{p.prefix && <span class="muted small">♪ </span>}{chars}</div>;
-                })}
-              </div>
-              {!s.src.trim() && <p class="muted">Escribe o pega la letra en «Texto» primero.</p>}
+              <p class="ed-help mb">Toca una sílaba y elige el acorde abajo. <b>Sin paréntesis</b>, lo de la primera vuelta; <b class="c1">(entre paréntesis)</b>, lo de la segunda o un adorno: caben varios en cada lugar. Con <b>⋯</b> cambias la letra del renglón.</p>
+              {!String(s.src || '').trim() && <p class="muted small mb">Para empezar rápido, pega la letra en «Texto», o con «Pegar de internet» si ya trae los acordes. También puedes escribirla renglón por renglón aquí.</p>}
+              <EditorLetra src={s.src || ''} onChange={(v) => upd('src', v)} dia={palette.dia} usados={palette.used} tono={keyName(keyGuess, 'en')} />
             </div>
           )}
         </div>
@@ -227,19 +199,6 @@ export function SongEditor({ id }) {
         <Field label="¿Qué cambiaste o por qué? (opcional)"><textarea rows={3} value={note} onInput={(e) => setNote(e.currentTarget.value)} placeholder={isNew ? 'La cantamos en el retiro…' : 'En el coro decía «…», es «…»'} /></Field>
         <Btn kind="primary" block icon="upload" onClick={send}>Enviar la propuesta</Btn>
         <p class="muted small mt-s">Necesita internet para llegar. Si ahora no hay, se manda sola cuando vuelvas a abrir la app con internet.</p>
-      </Sheet>
-      <Sheet open={!!sel} onClose={() => setSel(null)} title={sel && sel.tok ? 'Cambiar «' + sel.tok + '»' : 'Poner un acorde'}>
-        <p class="muted small mb">Acordes del tono {keyName(keyGuess, 'en')}:</p>
-        <div class="palette mb">
-          {palette.dia.map((t, k) => <button type="button" class={sel && sel.tok === t ? 'on' : ''} onClick={() => pick(t)}>{t}<small>{k + 1}</small></button>)}
-          {palette.extra.map((t) => <button type="button" onClick={() => pick(t)}>{t}<small>5⁷</small></button>)}
-        </div>
-        {palette.used.length > 0 && (<><p class="muted small mb">Otros de esta canción:</p><div class="palette mb">{palette.used.map((t) => <button type="button" onClick={() => pick(t)}>{t}</button>)}</div></>)}
-        <div class="row gap">
-          <input class="input grow" value={custom} onInput={(e) => setCustom(e.currentTarget.value)} placeholder="Otro: F#m7, Bb/D…" />
-          <Btn kind="primary" disabled={!isChordTok(custom.trim())} onClick={() => { pick(custom.trim()); setCustom(''); }}>Poner</Btn>
-        </div>
-        {sel && sel.tok && <Btn kind="danger" block class="mt" icon="trash" onClick={() => pick(null)}>Quitar este acorde</Btn>}
       </Sheet>
       <Sheet open={paste} onClose={() => setPaste(false)} title="Pegar canción de internet">
         <p class="muted small">Pega la letra con los acordes arriba (como en las páginas de acordes). Se convierten solos al formato del cancionero.</p>

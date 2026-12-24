@@ -133,7 +133,8 @@ onmessage = async (e) => {
     case 'actual': if (O) { O.actual(m.id, m.tr || 0, m.pos, m.inicio); view(); } break;
     case 'aqui': if (O) { O.aqui(m.block, m.line, m.oi); view(); } break;
     case 'libre': if (O) { O.libre(); view(); } break;
-    case 'lista': if (O) O.ponLista(m.ids); break;
+    case 'lista': if (O) O.ponLista(m.ids, m.sig); break;
+    case 'votos': if (O) O.votan(m.v); break;
     // el oído de la voz terminó de bajar con la canción ya empezada: el sonido se empieza a juntar desde ahora (join lo usa)
     case 'convoz': if (!wantP && inbox) { rem = new Remuestreo(sr); ras = new Rasgos(); fr = []; fr0 = Math.round((got / sr) * 100); wantP = true; if (sess && !useP) join(); } break;
     case 'ritmo': postMessage({ t: 'ritmo', r: O ? O.ritmo() : null }); break;

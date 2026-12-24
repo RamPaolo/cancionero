@@ -46,15 +46,15 @@ function Router() {
       if (b === 'equipo') return <DevicesPage />;
       if (b === 'notas') return <NotasPractice id={c} />;
       return b ? <PracticeSong id={b} /> : <PracticarHome />;
-    case 'vivo': return b === 'dirigir' ? <Tocar key={'v' + (c || 'libre')} setId={c || 'libre'} share /> : <VivoHome />;
+    case 'vivo': if (b !== 'dirigir') return <VivoHome />; return <Tocar key={'t' + (c || 'libre')} setId={c || 'libre'} share />;   // (la misma pantalla que «tocar»: compartir o dejar de compartir no la reinicia)
     case 'tocar': return <Tocar key={'t' + (b || 'libre')} setId={b || 'libre'} />;
     case 'lista': return <SharedList name={b} ids={c} />;
     case 'ayuda': return <Ayuda />;
     case 'encargado': return <EncargadoSetup />;
     case 'grupo': return b === 'propuesta' ? <PropuestaView id={c} /> : <GrupoHome />;
     case 'crear':
-      if (b === 'cancion') return <SongEditor id={c} />;
-      if (b === 'repertorio') return <SetlistEditor id={c} />;
+      if (b === 'cancion') return <SongEditor key={c || 'nueva'} id={c} />;
+      if (b === 'repertorio') return <SetlistEditor key={c || 'nuevo'} id={c} />;
       if (b === 'ajustes') return <Ajustes section={c} />;
       if (b === 'componer') return <Componer />;
       if (b === 'tiempo') return isAdmin.value ? <Tiempo id={c} /> : <CrearHome tab="repertorios" />;

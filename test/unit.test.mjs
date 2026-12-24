@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { transposeTok, chordOf, chordPcs, detectKey, suggestCapo, closeVoicing, noteName, spellForKey } from '../src/lib/music.js';
-import { buildModel, lineText, firstLine } from '../src/lib/song.js';
+import { buildModel, lineText, firstLine, segsOf, parseLine, deVuelta, enOrden } from '../src/lib/song.js';
 import { practiceSteps } from '../src/engine/steps.js';
 import { targetOf, judgeNotes } from '../src/engine/judge.js';
 import { guitarShape } from '../src/lib/voicings.js';
@@ -83,4 +83,48 @@ test('seguidor: reconoce la canción tocada por cable y avanza de parte', () => 
   }
   assert.equal(out.song && out.song.id, 's54');
   assert.ok(seen.size >= 2, 'pasó por más de una parte');
+});
+
+test('acordes en la misma sílaba: «E (A)» = E la primera vuelta, A la segunda', () => {
+  const l = parseLine('Bajando en [E (A)]ti, cayendo en [A (E)]ti,');
+  assert.deepEqual(l.segs.filter((s) => s.c).map((s) => [s.c, s.g, s.alt]), [['E', 0, 0], ['(A)', 0, 1], ['A', 1, 0], ['(E)', 1, 1]]);
+  assert.equal(lineText(l), 'Bajando en ti, cayendo en ti,');
+  const toca = (li, v, n) => li.segs.map((s, k) => [s.c, deVuelta(li, v, n)[k]]).filter((x) => x[1] === 'si').map((x) => x[0].replace(/[()]/g, ''));
+  assert.deepEqual(toca(l, 0, 2), ['E', 'A']); assert.deepEqual(toca(l, 1, 2), ['A', 'E']);
+  // la salida de cada vuelta, sobre el «(x2)»
+  const c = parseLine('A[F#m]laba[B7]ré a mi Se[E]ñor. [(A B7) (A)](x2)');
+  assert.deepEqual(toca(c, 0, 2), ['F#m', 'B7', 'E', 'A', 'B7']); assert.deepEqual(toca(c, 1, 2), ['F#m', 'B7', 'E', 'A']);
+  // una sola salida: es la de la última vuelta; sin repetir, es un adorno
+  const d = parseLine('pro[Gm]clama[A]ré su salva[Dm]ción. [(D7)](x2)');
+  assert.deepEqual(toca(d, 0, 2), ['Gm', 'A', 'Dm']); assert.deepEqual(toca(d, 1, 2), ['Gm', 'A', 'Dm', 'D7']);
+  const e = parseLine('Y todos alababan al Se[E]ñor.[(A E)]'); assert.deepEqual(deVuelta(e, 0, 1).filter(Boolean), ['si', 'ad', 'ad']);
+  // como se escribía antes (en corchetes seguidos) se lee igual
+  assert.deepEqual(segsOf('Se[E]ñor.[(A][E)]').map((s) => s.alt), segsOf('Se[E]ñor.[(A E)]').map((s) => s.alt));
+});
+test('«#» solo cierra la parte: el coro no se come la estrofa que sigue', () => {
+  const m = buildModel({ id: 'x', src: '# CORO 1\nuno\ndos\n#\ntres\n\ncuatro\n> (DE NUEVO CORO 1)' });
+  assert.deepEqual(m.order.map((b) => m.blocks[b].lines.length), [2, 1, 1, 2]);
+  const s = buildModel({ id: 'y', src: '# SECCIÓN 1\nuno\n\ndos\n#\ntres' }); assert.equal(s.blocks[0].lines.length, 2); assert.equal(s.blocks[0].gaps.length, 1);
+  // en su cancionero: «Ten piedad» = coro, estrofa, coro
+  const t = buildModel(byId.get('s50')); assert.deepEqual(t.order.map((b) => t.blocks[b].kind), ['coro', 'verso', 'coro']);
+  assert.ok(enOrden(t).length > 6);
+});
+
+test('editar: varios acordes por lugar, correrlos, cambiar la letra y copiarlos a otra estrofa', async () => {
+  const E = await import('../src/lib/editar.js'), { silabasDe } = await import('../src/lib/silabas.js');
+  const S = (w) => { const p = silabasDe(w); return p.map((a, i) => w.slice(a, p[i + 1])).join('-'); };
+  assert.equal(['importa', 'traído', 'guiar', 'abrirán', 'instrumento', 'María', 'ahora', 'qespirichiwayku'].map(S).join(' '), 'im-por-ta tra-í-do guiar a-bri-rán ins-tru-men-to Ma-rí-a a-ho-ra qes-pi-ri-chi-way-ku');
+  assert.deepEqual(E.leeLugar('E (A) (B7)'), [['E'], ['A'], ['B7']]);
+  assert.deepEqual(E.leeLugar('(A B7) (A)'), [[], ['A', 'B7'], ['A']]);
+  assert.equal(E.escribeLugar([['E'], ['A']]), 'E (A)');
+  assert.equal(E.ponEn('ha tra[C]ido', 6, 'C (Am)'), 'ha tra[C (Am)]ido');
+  assert.equal(E.cambiaLetra('ha tra[C]ido la espe[F]ranza', 'nos ha traído la esperanza'), 'nos ha tra[C]ído la espe[F]ranza');
+  assert.equal(E.copiaAcordes('[Dm]Desde el cielo ha ba[C]jado', 'A un rey han esperado'), '[Dm]A un rey han espe[C]rado');
+  assert.deepEqual(E.corre('a[E]b[A]c', 2, -1), ['a[E A]bc', 1]);
+  assert.equal(E.sueltosA('Intro: Dm C (Bb)'), '! Intro: [Dm] [C] ([Bb])');
+});
+test('la misa de cada día: Gloria y Aleluya', async () => {
+  const { misaDe } = await import('../src/lib/liturgy.js'), g = (d, tarde) => { const m = misaDe(d, { tarde }); return (m.gloria ? 'G' : '-') + (m.aleluya ? 'A' : '-') + (m.dia ? ' ' + m.dia : ''); };
+  assert.equal(g('2026-12-24'), '-A'); assert.equal(g('2026-12-24', true), 'GA Nochebuena'); assert.equal(g('2026-12-20'), '-A Domingo'); assert.equal(g('2027-02-14'), '-- Domingo');
+  assert.equal(g('2027-06-19', true), 'GA Domingo'); assert.equal(g('2027-06-18'), '-A'); assert.equal(g('2027-08-30'), 'GA Santa Rosa de Lima'); assert.equal(g('2027-03-25'), 'G- Jueves Santo'); assert.equal(g('2027-03-28'), 'GA Domingo de Resurrección');
 });

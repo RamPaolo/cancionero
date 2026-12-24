@@ -17,8 +17,9 @@
 /* --- arriba: banda roja, título y cinta --- */
 .pp-head {
   position: relative; z-index: 3; flex: none; padding-top: calc(var(--u) * 10);
-  /* la banda no llega al último par de píxeles (si no, asomaba una rayita roja debajo de la cinta) */
-  background: url(../imagenes/hoja/banda.webp) 0 0 / 100% calc(100% - 2px) no-repeat, linear-gradient(#e8746c, #e8746c) 0 0 / 100% calc(100% - 2px) no-repeat;
+  /* la banda no llega al último par de píxeles (si no, asomaba una rayita roja debajo de la cinta), salvo en la esquinita de la derecha,
+     afuera de la cinta: ahí el rojo sigue de largo hasta el dibujo de abajo (si no, se veía un cortecito blanco) */
+  background: linear-gradient(#e66b66, #e66b66) 100% 100% / calc(var(--u) * 17) 4px no-repeat, url(../imagenes/hoja/banda.webp) 0 0 / 100% calc(100% - 2px) no-repeat, linear-gradient(#e8746c, #e8746c) 0 0 / 100% calc(100% - 2px) no-repeat;
 }
 .pp-top {
   display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 30);
@@ -60,62 +61,57 @@
   font-size: calc(var(--u) * 62); font-weight: 600; white-space: nowrap;
 }
 
-/* --- el cuerpo: borde del marco a la izquierda, enredadera y tira a la derecha (hasta la línea de abajo del marco),
-       la letra en medio y Jesús al final --- */
+/* --- el cuerpo: enredadera y tira a la derecha (hasta la línea de abajo del marco), la letra en medio y Jesús al final.
+       (Hasta la v7 iba también la barra celeste del borde izquierdo; la pidió quitar: ese espacio es para la letra.) --- */
 .pp-body { position: relative; flex: none; }
-.pp-body::before {
-  content: ''; position: absolute; z-index: 0; left: calc(var(--u) * 24); width: calc(var(--u) * 44); top: 0; bottom: calc(var(--u) * 84);
-  background: url(../imagenes/hoja/franja.webp) 0 0 / 100% auto repeat-y;
-}
 .pp-right {
-  position: absolute; z-index: 2; right: 0; top: 0; bottom: calc(var(--u) * 86); width: calc(var(--u) * 286);
+  position: absolute; z-index: 2; right: 0; top: -2px; bottom: calc(var(--u) * 86); width: calc(var(--u) * 286);
   display: flex; flex-direction: column; overflow: hidden; pointer-events: none;
 }
 .pp-right > img { display: block; flex: none; width: 100%; height: auto; }
 .pp-strip { flex: 1 0 0; margin: -1px 0 0 calc(var(--u) * 48); background: url(../imagenes/hoja/tira.webp) 0 0 / 100% auto repeat-y; }
 
-/* la letra: caja con márgenes un poco más anchos que antes; la tira y Jesús se rodean con dos «floats» con forma */
-.pp-flow { position: relative; z-index: 1; padding-top: calc(var(--u) * 72 + var(--sp1, 0px)); }
-.pp-lyrics { position: relative; display: flow-root; margin: 0 calc(var(--u) * 150) 0 calc(var(--u) * 70); }
-.pp-fl { display: block; float: right; clear: right; width: 0; height: 0; shape-margin: 0; pointer-events: none; }
+/* la letra: los tamaños, los espacios y dónde va cada renglón los calcula Paper.jsx (layoutPaper) */
+.pp-flow { position: relative; z-index: 1; padding-top: calc(var(--u) * 84 + var(--sp1, 0px)); }
+.pp-lyrics { position: relative; display: flow-root; margin: 0 calc(var(--u) * 150) 0 calc(var(--u) * 40); }
 .pp-foot { margin-top: var(--foot-mt, 0px); }
 
-/* la letra (SongSheet dentro de la hoja): Balsamiq Sans como en su cancionero en PDF; el tamaño base lo calcula la hoja
-   (--fit-px) y se multiplica por el que elige la persona; cada renglón largo puede achicarse un poco (font-size en em) */
-.paper .song-sheet { font-family: 'Balsamiq Sans', 'Nunito', system-ui, sans-serif; font-weight: 400; font-size: calc(var(--fit-px, 1.3rem) * var(--lyric-scale, 1)); line-height: 1.3; text-align: center; color: var(--pp-ink); }
-.paper .song-sheet .blk { margin: 0 0 .5em; padding: .02em .1em; border-radius: 10px; transition: background .25s, opacity .25s; }
+/* la letra (SongSheet dentro de la hoja): Balsamiq Sans como en su cancionero en PDF, toda del mismo tamaño (--fit-px por el que
+   elige la persona) */
+.paper .song-sheet { font-family: 'Balsamiq Sans', 'Nunito', system-ui, sans-serif; font-weight: 400; font-size: calc(var(--fit-px, 1.3rem) * var(--lyric-scale, 1)); line-height: var(--pp-lh, 1.4); text-align: center; color: var(--pp-ink); }
+.paper .song-sheet .blk, .paper .song-sheet .blk.con-guia { margin: 0 0 var(--pp-gap, .8em); padding: 0; border-radius: 10px; }
 .paper .song-sheet .blk:last-child { margin-bottom: 0; }
-.paper .song-sheet .blk-label { margin: .05em 0 0; }
-.paper .song-sheet .blk-label span { display: inline; font: 700 .9em/1.2 'Balsamiq Sans', 'Fredoka', sans-serif; color: var(--pp-label); letter-spacing: .01em; background: none; padding: 0; text-transform: none; border: 0; }
-.paper .song-sheet .blk-label span::after { content: ':'; }
-.paper .song-sheet .ln { padding: 0; font-size: 1em; border-radius: 6px; overflow-wrap: normal; }
-.paper .song-sheet.mode-lyrics .ln-ly, .paper .song-sheet .ln-ly { line-height: 1.3; }
-.paper .song-sheet .ln-ly { text-wrap: balance; }
-/* «(x2)» va en el mismo renglón, pegado a su última palabra (nunca baja solo) */
-.paper .song-sheet .nw { white-space: nowrap; }
+.paper .song-sheet .ln-gap { height: var(--pp-gap, .8em); }
+.paper .song-sheet .blk-label { margin: 0; line-height: 1.35; width: max-content; }
+.paper .song-sheet .blk-label span { display: inline; font: 700 .86em/1.35 'Balsamiq Sans', 'Fredoka', sans-serif; color: var(--pp-label); letter-spacing: .01em; background: none; padding: 0; text-transform: none; border: 0; white-space: nowrap; }
+.paper .song-sheet .blk-label.guia { width: auto; margin-bottom: calc(var(--pp-raya, .5em) * .5); gap: .55em; }
+.paper .song-sheet .blk-label.guia::before { flex: 1; }
+.paper .song-sheet .blk-label.guia::before, .paper .song-sheet .blk-label.guia::after, .paper .song-sheet .blk-fin { --guia: #f0b48e; height: 3px; background-size: 7px 3px; background-repeat: space no-repeat; }
+.paper .song-sheet .blk-fin { margin-top: var(--pp-raya, .5em); }
+.paper .song-sheet .ln { padding: 0; font-size: 1em; border-radius: 7px; overflow-wrap: normal; width: max-content; white-space: nowrap; }
+.paper .song-sheet.mode-lyrics .ln-ly, .paper .song-sheet .ln-ly { line-height: var(--pp-lh, 1.4); }
+.paper .song-sheet .ln.parte { width: auto; white-space: normal; text-wrap: balance; line-height: 1.3; }
 .paper .song-sheet .rep { color: #8c4a57; font-weight: 700; font-size: .9em; white-space: nowrap; }
 .paper .song-sheet .paren { color: #4d4446; }
-.paper .song-sheet .ln-note { font: italic 700 .74em/1.3 'Balsamiq Sans', 'Nunito', sans-serif; color: #b0566a; margin: .15em 0; text-align: center; background: none; }
-.paper .song-sheet .ln-note.head { margin-bottom: .45em; color: #7d6a6c; font-weight: 400; }
+.paper .song-sheet .ln-note { font: italic 700 .74em/1.4 'Balsamiq Sans', 'Nunito', sans-serif; color: #b0566a; margin: .25em 0 0; text-align: center; background: none; }
+.paper .song-sheet .ln-note.head { margin: 0 0 .45em; color: #7d6a6c; font-weight: 400; }
+.paper .song-sheet .ln-note.pre { margin: 0 0 .2em; color: #7d6a6c; font-weight: 400; }
 .paper .song-sheet .v-mujeres { color: #a0244a; }
 .paper .song-sheet .v-hombres { color: #1f4f8f; }
-.paper .song-sheet .blk-cur { background: #fff3c2; box-shadow: 0 0 0 .2em #fff3c2; }
+/* lo que se canta ahora: un amarillo suave (pastel), que no tape la letra */
+.paper .song-sheet .blk-cur { background: none; box-shadow: none; }
+.paper .song-sheet .blk-cur .ln-ly { background: #fff9e3; box-shadow: 0 0 0 .16em #fff9e3; }
 .paper .song-sheet .blk-done { opacity: .5; }
-.paper .song-sheet .ln.cur { background: #ffe487; }                /* el renglón de ahora (solo cuando la app está segura) */
+.paper .song-sheet .ln.cur, .paper .song-sheet .blk-cur .ln.cur { background: #ffedb0; box-shadow: 0 0 0 .16em #ffedb0; color: var(--pp-ink); position: relative; z-index: 1; }
 /* con acordes: el acorde encima de su sílaba, con lugar para que no pise el renglón de arriba (antes se encimaban) */
 .paper.paper-ch .song-sheet { line-height: 1.3; }
-.paper.paper-ch .song-sheet .ln-ch { line-height: 2.25; padding-top: .42em; }
-.paper.paper-ch .song-sheet .ln-ch.noch { line-height: 1.35; padding-top: 0; }
+.paper.paper-ch .song-sheet .ln-ch { line-height: calc(var(--pp-lh, 1.34) * .45 + 1.6); padding-top: .42em; }
+.paper.paper-ch .song-sheet .ln-ch.noch { line-height: var(--pp-lh, 1.35); padding-top: 0; }
 .paper.paper-ch .song-sheet .ch { top: -.95em; font: 700 .8em/1 'Barlow Condensed', 'Arial Narrow', sans-serif; color: #1f4f8f; padding: .04em .06em; letter-spacing: .01em; }
-.paper.paper-ch .song-sheet .ch.now { background: #1f4f8f; color: #fff; }
+.paper.paper-ch .song-sheet .ch .now { background: #1f4f8f; color: #fff; }
+.paper.paper-ch .song-sheet .ch .c1 { color: #6d4bb8; } .paper.paper-ch .song-sheet .ch .c1.now { background: #6d4bb8; color: #fff; }
 .paper.paper-ch .song-sheet .ln-in { font: 700 .82em/1.6 'Barlow Condensed', 'Arial Narrow', sans-serif; color: #3a3835; text-align: center; }
 .paper.paper-ch .song-sheet .ch-in { color: #1f4f8f; }
-/* para medir cada renglón sin cortes (invisible) */
-.pp-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; font-size: 100px; line-height: 1; white-space: nowrap; }
-.pp-measure > div { width: max-content; }
-.pp-meas .ln-ch { white-space: nowrap; width: max-content; text-wrap: nowrap; }
-.pp-meas .ln-ch .sg { white-space: pre; }
-
 /* --- al final: «Sgte canción», letrero y Jesús con el cordero sobre el marco --- */
 .pp-foot { position: relative; z-index: 3; pointer-events: none; }
 .pp-foot > img { display: block; width: 100%; height: auto; pointer-events: none; }

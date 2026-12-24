@@ -85,12 +85,12 @@ async def main():
             await pa.evaluate("location.hash = '#/crear/repertorio/nuevo'")
             await pa.wait_for_selector('text=Agregar canción')
             await pa.fill('.card input >> nth=0', 'Reunión de prueba')
-            for q in ['alabaré', 'gozo']:
-                await pa.click('text=Agregar canción')
+            await pa.click('text=Agregar canción')
+            for q in ['alabaré', 'gozo']:                       # varias seguidas, sin cerrar la hoja; se guarda solo
                 await pa.fill('.sheet input[type=search]', q)
                 await pa.click('.sheet .song-row >> nth=0')
                 await pa.wait_for_timeout(200)
-            await pa.click('.topbar button:has-text("Guardar")')
+            await pa.click('.sheet-foot >> text=Listo')
             n0 = gh.puts.count('cancionero.json')
             for _ in range(40):
                 if gh.puts.count('cancionero.json') > n0: break
