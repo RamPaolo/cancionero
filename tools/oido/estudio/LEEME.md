@@ -50,6 +50,8 @@ Con una voz que NUNCA se usa para entrenar (`tts_prueba/`: Daniela), para medir 
   canto y canto; con `eco` 0, una reunión en un salón. `vivo.mjs` las mide con `MODO=misa` (la app sabe qué cantos son de ese momento) o `MODO=gestos` (quien dirige elige cada uno).
 - `une.mjs carpeta_vN voz.onnx`: arma el modelo publicado con sus piezas (para `saca.mjs`). `mide.sh etiqueta modelo.int8.onnx`: todo junto (misas, reuniones, sus grabaciones y gente hablando).
 - `porque.mjs carpeta fonemas sesión`: paso a paso, por qué tarda en cambiar de canción.
+- `iglesia.py mez igl c00,…`: SUS grabaciones como si sonaran en una iglesia (eco y gente detrás). Es la medida que más se parece a una misa con él.
+- `per.mjs`: error de sonidos sin el seguidor. `falsos.mjs`: cuándo cambió mal de canción. `lupa.mjs`: qué cree la app entre dos momentos. `dice.mjs`: lo que oyó, tal cual.
 - `habla.py` y `hablar.mjs`: oraciones y avisos, sin y con guitarra suave: los cambios de canción tienen que ser 0.
 - `mezcla.py` ahora pone eco de iglesia (38 % de los ejemplos), asambleas y gente que habla cerca.
 
@@ -59,3 +61,20 @@ anotar cuándo empieza y termina cada renglón en `truth.json`, separar la voz, 
 (rama `oido-modelo` del repositorio). Orden que funcionó el 19 dic: `sep.py`, `w2v.py`, `truth2.py` (revisar a ojo los renglones con puntaje raro), `mio.py`,
 `canta.py` + `junta.py`, `habla.py`/`guitarset.py` de `tren/`, y `entrena.py` 55 min dejando AFUERA una grabación para medir (nv bajó de 52 a 38 % de error), y después
 26 min más con todas. Sus grabaciones NO se suben al repositorio (es público): solo los tiempos.
+
+## v9 (24 dic)
+Desde v8, 75 min más (`--lr 1.6e-4 --B 8 --seg 10`), con 7 h nuevas de canto (`canta.py`, 4 voces), eco de iglesia, asambleas y gente hablando (`mezcla.py`).
+
+| | v8 | v9 |
+|---|---|---|
+| Su voz en una iglesia simulada (22 min): error de sonidos | 67 % | 50 % |
+| … canción correcta / renglón correcto, sin tocar nada | 71 / 48 % | 87 / 64 % |
+| … eligiendo él cada canción: renglón correcto | 57 % | 72 % |
+| Sus grabaciones tal cual (37 min): canción correcta | 96,5 % | 96,6 % |
+| Misas con una voz que nunca oyó (31 min): canción correcta | 76,7 % | 76,2 % |
+| Reuniones con esa voz (16 min): canción correcta | 85,0 % | 83,3 % |
+| Gente hablando: cambios falsos | 0 | 0 |
+
+Ojo: las grabaciones suyas también se usaron para entrenar (las dos versiones), así que con canciones que no ha grabado puede ir menos bien. Con mucho eco tiende a oír «No hay Dios
+tan grande como tú» (es la que más veces está en sus grabaciones): la próxima vez, repartir parejo por canción en `mio.py`. Para voces nuevas no mejoró: ahí hacen falta más
+voces distintas, y sobre todo grabaciones de misas y reuniones de verdad (Tocar › ⋯ › Guardar lo que oyó).

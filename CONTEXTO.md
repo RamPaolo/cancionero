@@ -1,4 +1,4 @@
-# Cancionero «Fuego de Pentecostés» — versión 8.1 (24 dic 2026)
+# Cancionero «Fuego de Pentecostés» — versión 8.2 (24 dic 2026)
 
 Leer esto primero en cada chat nuevo sobre el cancionero. Con Ram (en el grupo, **Paolo**) se habla en español
 sencillo, sin palabras técnicas; quiere las cosas completas y probadas, no descripciones. Cuida sus créditos.
@@ -69,6 +69,9 @@ en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**
   las demás, 85 % (antes 95). Entre canto y canto (`descanso` en oyente.js: nadie canta hace rato, paró la música o alguien habla) la app espera que venga otra (`pausa`).
 - Medido: misas simuladas con eco, 13 s → 5-6 s en cambiar y la canción correcta del 66 al 80 %; reuniones, 6,5 → 5,1 s; sus grabaciones, igual de bien (2,1 s) y sin cambios falsos;
   gente hablando, 0 cambios. `test/oido/e2e_misa.py` corre una misa simulada en la app, sin tocar nada.
+- En la misa, a una canción que NO es de ese momento se le pide 95 % (`seguroNo`): evita saltos a alabanzas que se parecen en un «aleluya».
+- **Oído v9 (v8.2)**: entrenado con eco de iglesia y la asamblea detrás. Su voz en una iglesia simulada: canción correcta 71 → 87 %, renglón 48 → 64 % (72 % si él elige la canción).
+  Con voces que nunca oyó, igual que antes. Tabla y límites en `tools/oido/estudio/LEEME.md`. Las piezas que no cambian no se bajan otra vez. En `main/oido/` queda la v8 para quien no actualizó.
 - **La 8.1 salió con un error**: faltaba un nombre (`cantosDe`) y la misa con el micrófono prendido dejaba de escuchar. Desde entonces `npm test` y `tools/publicar.sh` pasan
   antes por ESLint (`npm run revisa`): nombres sin definir o sin usar.
 
@@ -331,3 +334,4 @@ Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una 
 - 24 dic: v8.0: acordes por vuelta, hoja de un solo tamaño, en vivo que no se pierde, misa eligiendo en el momento, editor nuevo.
 - 24 dic (tarde): v8.1: practicar bajo, voz y piano con el micrófono, afinador, ejercicios, metrónomo exacto, y el oído de la letra se puede bajar con datos.
 - 24 dic (tarde): v8.1.1: arregla la misa con el micrófono; se da cuenta antes de que cambiaron de canción.
+- 24 dic (noche): v8.2: oído v9, para iglesias con eco y gente cantando.

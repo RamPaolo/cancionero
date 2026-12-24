@@ -13,6 +13,7 @@ export const OD = {
   // ---- cambiar de canción
   seguro: 0.85, clarisimo: 0.9975,         // qué tan segura tiene que estar D de la canción nueva
   seguroSig: 0.6, calzaSig: 0,             // … y si es de las que pueden venir ahora (los cantos de este momento de la misa, la siguiente de la lista)
+  seguroNo: 0.95, calzaNo: 0.45,           // … y en la misa, si NO es de esas (una alabanza que se parece en un «aleluya»)
   esperaSig: 0.3, esperaLista: 0.5, esperaOtra: 0.5,        // y cuántos segundos seguidos: la que sigue, una de la lista, cualquier otra
   calma: 7, calmaX: 2.5,         // recién cambió sola: los siguientes segundos pide más (que no vaya y venga)
   mano: 12,                      // la eligió quien dirige: no vuelve sola a la anterior en este rato
@@ -110,17 +111,17 @@ export class Oyente {
     // ---- ¿otra canción?
     const otra = L.find((x) => x.id !== this.cur);
     if (otra && otra === top && !S.locked) {
-      const sig = this.viene(otra.id), enLista = this.lista.includes(otra.id) || sig, b = D.best(otra.x);
+      const sig = this.viene(otra.id), no = !sig && this.sig && this.sig.size >= 3, enLista = this.lista.includes(otra.id) || sig, b = D.best(otra.x);
       const com = this.cur && S.cur ? this.parecido(otra.x, b.q, S.cur) >= o.comun : false;
       const voto = this.votos.get(otra.id) > 0;                                  // alguien del grupo avisó que cantan esta: basta con menos
-      if (habla || otra.p < Math.min(entiende ? (sig ? o.seguroSig : o.seguro) : o.soloAc, voto ? o.conVoto : 1)) this.dk = null;
+      if (habla || otra.p < Math.min(entiende ? (sig ? o.seguroSig : no ? o.seguroNo : o.seguro) : o.soloAc, voto ? o.conVoto : 1)) this.dk = null;
       else {
         if (!this.dk || this.dk.id !== otra.id) this.dk = { id: otra.id, at: t, ya: t, propio: 0 }; if (!com && b.p > 0.5) this.dk.propio += t - this.dk.ya; this.dk.ya = t;
         const va = t - this.dk.at, rato = t - this.ult.at; let pide = Infinity;
         if (entiende) pide = sig ? o.esperaSig : enLista ? o.esperaLista : o.esperaOtra;
         else if (enLista) pide = o.esperaAc;
         if (entiende && otra.p > o.clarisimo && this.calza > 0.8 && this.vel < o.rapido) pide = Math.min(pide, 0.16);     // clarísimo: ya
-        if (entiende && (this.vel > o.rapido || this.velm > o.habla || this.calza < (sig ? o.calzaSig : o.calza))) pide *= 3;       // quizás hablan (o hablaban hace un momento)
+        if (entiende && (this.vel > o.rapido || this.velm > o.habla || this.calza < (sig ? o.calzaSig : no ? o.calzaNo : o.calza))) pide *= 3;       // quizás hablan (o hablaban hace un momento)
         if (!this.cur) pide = Math.min(pide, entiende ? 0.6 : 1.2);
         else if (this.ult.mano && rato < o.mano) pide = otra.id === this.ult.de ? Infinity : pide * 2; else if (!this.ult.mano && rato < o.calma && this.ult.de) pide *= o.calmaX;
         if (voto) pide *= 0.5;

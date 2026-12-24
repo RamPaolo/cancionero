@@ -7,8 +7,8 @@
    - no se baja dos veces (antes el reconocedor la volvía a pedir por su cuenta). */
 import { signal } from '@preact/signals';
 
-export const VER = 'v8';                            // v8 (19 dic, noche): entrenado también con bombo, pandereta y varias voces
-const ANTES = ['v7'];                                 // versiones anteriores que siguen sirviendo mientras baja la nueva (sin que nadie haga nada)
+export const VER = 'v9';                            // v9 (24 dic): también con eco de iglesia, la asamblea cantando detrás y gente que habla
+const ANTES = ['v8', 'v7'];                           // versiones anteriores que siguen sirviendo mientras baja la nueva (sin que nadie haga nada)
 const dirDe = (v) => 'oido/' + v + '/', cacheDe = (v) => 'fdp3-oido-' + v, DIR = dirDe(VER), CACHE = cacheDe(VER), FLAG = 'fdp3.oido7';
 const RESPALDO = 'https://raw.githubusercontent.com/RamPaolo/cancionero/main/' + DIR;
 const read = () => { try { return JSON.parse(localStorage.getItem(FLAG) || 'null') || {}; } catch (e) { return {}; } };
@@ -74,7 +74,11 @@ export function bajar() {
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* nada */ }
       const c = await caches.open(CACHE); let got = 0;
       const left = [];
-      for (const p of ix.piezas) { const m = await c.match(DIR + p.f); if (m && +m.headers.get('x-n') === p.n) got += p.n; else left.push(p); }
+      for (const p of ix.piezas) {
+        const m = await c.match(DIR + p.f); if (m && +m.headers.get('x-n') === p.n) { got += p.n; continue; }
+        let igual = null; if (vieja) { const v = await (await caches.open(cacheDe(vieja))).match(dirDe(vieja) + p.f); if (v && +v.headers.get('x-n') === p.n) igual = v; }      // (el nombre lleva su huella: si no cambió, no se vuelve a bajar)
+        if (igual) { await c.put(DIR + p.f, igual); got += p.n; } else left.push(p);
+      }
       patch({ got, total: ix.total }); save({ ...(vieja ? { ok: vieja } : null), total: ix.total });
       const onBytes = (n) => { got += n; patch({ got: Math.max(0, got) }); };
       // dos a la vez: más rápido, y si una se corta la otra sigue

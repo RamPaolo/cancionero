@@ -1,6 +1,6 @@
 {
   "name": "cancionero-fdp",
-  "version": "8.1.1",
+  "version": "8.2.0",
   "description": "Cancionero Fuego de Pentecostés (RCC Cusco)",
   "main": "index.js",
   "scripts": {

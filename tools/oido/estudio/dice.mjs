@@ -1,0 +1,3 @@
+// lo que oyó, tal cual, entre dos momentos.   node dice.mjs fonemas sesión desde hasta
+import fs from 'fs'; import { FON, leido } from '/home/claude/codigo/src/engine/fonemas.js'; const [F, n, a, b] = process.argv.slice(2), x = fs.readFileSync(`${F}/${n}.f32`), P = new Float32Array(x.buffer, x.byteOffset, x.length / 4), V = FON.length; let ant = 0, s = '';
+for (let i = Math.round(a * 25); i < b * 25; i++) { let k = 0; for (let c = 1; c < V; c++) if (P[i * V + c] > P[i * V + k]) k = c; if (k > 1 && k !== ant) s += leido(k); else if (k < 2 && ant > 1 && 0) s += ' '; ant = k; } console.log(F, n, a + '-' + b, s);
