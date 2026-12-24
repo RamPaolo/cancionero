@@ -1,6 +1,6 @@
 # Practicar con el micrófono, con sonidos de verdad (muestras grabadas; antes: JUEGOS=bajo_dedos,salamander,fluid_piano python3 test/bajar_muestras.py):
 #   bajo: toca la línea de la canción (con una nota equivocada en medio) y la app avanza · piano: acordes · voz: canta la nota de apoyo · afinador
-#   python3 test/e2e_practica.py [bajo piano voz afina]
+#   python3 test/e2e_practica.py [bajo piano voz ritmo notas afina]   («Seguir» se prueba con test/oido/e2e_seguir.py)
 import asyncio, subprocess, sys, time, os, json, wave, numpy as np
 from playwright.async_api import async_playwright
 P, SR, MU = 8774, 48000, '/tmp/muest/'
@@ -25,7 +25,7 @@ def canta(m, d, vib=25, seed=0):
         y += np.sin(2 * np.pi * k * ph) / k * (1 / (1 + ((fr - 750) / 220) ** 2) + .7 / (1 + ((fr - 1250) / 260) ** 2) + .12)
     e = np.minimum(1, np.minimum(t / .06, (d - t) / .1)); return (y * e).astype(np.float32)
 async def main():
-    cual = sys.argv[1:] or ['bajo', 'piano', 'voz', 'afina']; ok = True
+    cual = sys.argv[1:] or ['bajo', 'piano', 'voz', 'ritmo', 'notas', 'afina']; ok = True
     def check(n, c):
         nonlocal ok
         print(('  ok   ' if c else '  FALLA ') + n, flush=True); ok = ok and bool(c)
@@ -69,25 +69,26 @@ async def main():
                 pon(y, canta(54, 1.6), 1.6 + 2 * 2.6)
                 guarda(y, '/tmp/p_voz.wav'); b, g = await abre('/tmp/p_voz.wav', "instrument:'voz', vozGuia:false", '/practicar/s08'); await g.wait_for_selector('.pr-dock'); await g.click('.pr-transport .seg button:has-text("Esperar")'); await g.wait_for_timeout(5200); await g.screenshot(path='test/out/p_voz.png'); L, r = await mira(g, 10); print('   ', L[:14]); n = await g.evaluate("() => document.querySelector('.voz-tz b').textContent")
                 check('voz: dijo «más abajo» cuando estaba alta', any(x[3] and 'abajo' in x[3] for x in L)); check('voz: avanzó con cada nota afinada (ahora va %s, renglón %s)' % (n, r['linea']), n == 'Sol#' and r['linea'] == 3); check('sin errores %s' % g.errs, not g.errs); await b.close()
-            if 'seguir' in cual:                             # «Seguir» con su grabación (guitarra y voz, s07): ¿marca el renglón que canta?
-                D = '/home/claude/ear/'; T = json.load(open(D + 'truth.json'))['nv']['segs']
-                for ins in ('guitarra', 'voz'):
-                    b, g = await abre(D + 'nv_48.wav', f"instrument:'{ins}'".replace('vozOido:false', ''), '/practicar/s07'); await g.evaluate("() => { const s = JSON.parse(localStorage.getItem('fdp3.settings')); s.vozOido = true; localStorage.setItem('fdp3.settings', JSON.stringify(s)); }"); await g.context.add_init_script("{ const s = JSON.parse(localStorage.getItem('fdp3.settings')); s.vozOido = true; localStorage.setItem('fdp3.settings', JSON.stringify(s)); window.__oido = []; }")
-                    await g.reload(); await g.wait_for_selector('.pr-dock'); await g.click('.pr-transport .seg button:has-text("Seguir")'); await g.wait_for_function('() => window.__voz && window.__voz.ok', timeout=120000); await g.click('.pr-transport .seg button:has-text("Ver")'); await g.wait_for_timeout(300); await g.evaluate('() => { window.__oido.length = 0; }')
-                    await b.close(); print('   ', ins, 'el oído de la voz se baja y se prepara solo')
-                    # otra vez desde el comienzo del audio, ya con el oído guardado en el perfil
-                    import tempfile; pf = tempfile.mkdtemp(); args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', f'--use-file-for-fake-audio-capture={D}nv_48.wav%noloop', '--autoplay-policy=no-user-gesture-required']
-                    c = await p.chromium.launch_persistent_context(pf, args=args, viewport={'width': 375, 'height': 800}, permissions=['microphone']); await c.add_init_script(AD.replace('vozOido:false, ', '') % f"instrument:'{ins}'" + 'window.__oido = [];'); g = await c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)[:300]))
-                    await g.goto(f'http://localhost:{P}/?nosw#/practicar/s07'); await g.wait_for_selector('.pr-dock'); await g.evaluate("() => { window.__quita = 1; }"); await g.click('.pr-transport .seg button:has-text("Seguir")')
-                    n = bien = marca = 0; lp = 0
-                    while True:
-                        r = await g.evaluate("() => { const o = window.__oido[window.__oido.length - 1], l = document.querySelector('.ln.cur'); return { at: o ? o.at : 0, voz: !!(window.__voz && window.__voz.ok), l: l ? +l.dataset.i : null, fb: (document.querySelector('.pr-feedback') || {}).textContent }; }")
-                        if (r['at'] or 0) > float(os.environ.get('SEG', '70')): break
-                        s = next((x for x in T if x['s'] <= (r['at'] or 0) <= x['e']), None)
-                        if s and r['voz']: n += 1; marca += r['l'] is not None; bien += r['l'] is not None and abs(r['l'] - s['line']) <= 1
-                        if time.time() - lp > 6: lp = time.time(); print('      ', r, s and s['line'])
-                        await asyncio.sleep(.2)
-                    check(f'seguir ({ins}): marca bien el renglón {100 * bien / max(1, n):.0f} % del tiempo (marca algo {100 * marca / max(1, n):.0f} %)', bien / max(1, n) > .7); check('sin errores %s' % errs, not errs); await g.screenshot(path=f'test/out/p_seguir_{ins}.png'); await c.close()
+            if 'ritmo' in cual:                              # «Ritmo» + «Que me escuche»: bajo a 80, con una nota medio pulso tarde y otra sin tocar
+                N = json.loads(subprocess.check_output(['node', 'test/teclas.mjs', 's08', '9', 'pulsos'])); spb = 60 / 80; y = np.zeros(int(60 * SR), np.float32); t = 4 * spb + .1
+                for k, (be, m) in enumerate(N):
+                    if k != 5: pon(y, nota('bajo_dedos', m, min(1.4, be * spb * .9)), t + (spb * .5 if k == 3 else 0))
+                    t += be * spb
+                guarda(celular(y), '/tmp/p_rit.wav'); b, g = await abre('/tmp/p_rit.wav', "instrument:'bajo', bajoLinea:'simple'", '/practicar/s08'); await g.wait_for_selector('.pr-dock'); await g.click('.pr-transport .seg button:has-text("Ritmo")'); await g.click('.topbar-actions .ibtn'); await g.click('.sheet label:has-text("Que me escuche")'); await g.wait_for_timeout(300); await g.keyboard.press('Escape'); await g.wait_for_timeout(300)
+                await g.click('.pr-transport .ibtn[aria-label="Empezar"]'); L, r = await mira(g, t + 1, .06); print('   ', L); F = [x[3] for x in L if x[3]]; bien = sum(1 for i, x in enumerate(L) if x[3] == '¡A tiempo!'); print('    avisos', F)
+                check('ritmo: dijo que una entró tarde', any('tarde' in x for x in F)); check(f'ritmo: las demás a tiempo ({bien} de 7)', bien >= 6); check('sin errores %s' % g.errs, not g.errs); await b.close()
+            if 'notas' in cual:                              # «Notas que caen» con el micrófono: Estrellita con piano grabado
+                y = np.zeros(int(20 * SR), np.float32)
+                for k, m in enumerate([60, 60, 67, 67, 69, 69, 67]): pon(y, nota('fluid_piano', m, .8, .7), 1.6 + k * 1.1)
+                guarda(y, '/tmp/p_notas.wav'); b, g = await abre('/tmp/p_notas.wav', "instrument:'piano'", '/practicar?t=piezas'); await g.click('button:has-text("Estrellita")'); await g.wait_for_selector('.nt-ctl, .nt-dice'); print('   ', await g.inner_text('.nt-dice'))
+                for x in await g.query_selector_all('.seg button'):
+                    if 'derecha' in (await x.inner_text()).lower(): await x.click()
+                await g.click('.ibtn[aria-label^="Escuchar mi piano"]'); t0 = time.time(); D = []
+                while time.time() - t0 < 10.5:
+                    d = await g.inner_text('.nt-dice')
+                    if not D or D[-1][1] != d: D.append((round(time.time() - t0, 1), d))
+                    await asyncio.sleep(.08)
+                print('   ', D); await g.screenshot(path='test/out/p_notas.png'); n = sum(1 for _, d in D if d == '¡Bien!'); check('sin errores %s' % g.errs, not g.errs); await b.close()
             if 'afina' in cual:
                 y = np.concatenate([np.zeros(SR, np.float32), nota('fluid_guitar_steel', 45, 3)]); y = np.interp(np.arange(0, len(y), 2 ** (-18 / 1200)), np.arange(len(y)), y).astype(np.float32)        # La, 18 centésimas baja
                 guarda(y, '/tmp/p_af.wav'); b, g = await abre('/tmp/p_af.wav', "instrument:'guitarra'", '/practicar/afinador'); await g.wait_for_selector('.afina'); await g.click('.afina button:has-text("Escuchar")'); await g.wait_for_timeout(2800); t = await g.inner_text('.afina'); await g.screenshot(path='test/out/p_afina.png'); print('   ', t.replace('\n', ' ')[:200]); check('afinador: La, un poco baja', 'La' in t and '−1' in t.replace('-', '−')); check('sin errores %s' % g.errs, not g.errs); await b.close()

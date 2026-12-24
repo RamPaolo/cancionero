@@ -61,7 +61,7 @@ export function Ayuda() {
           <li><b>☰</b> (arriba): la lista de hoy. Arrastra <b>≡</b> para cambiar el orden, el tacho para quitar (se puede deshacer) y «Agregar canción»: tócala para pasar a ella ya, o <b>+</b> para dejarla después.</li>
           <li><b>🎤</b>: la app escucha (micrófono o teclado por cable) y sigue la canción sola, aunque nadie la elija. Si cambian de canción, se saltan una parte o la repiten, los va siguiendo; y cuando no está segura del renglón no marca nada: deja la letra entera a la vista. Si entra una llamada u otra app le quita el micrófono, lo vuelve a abrir sola.</li>
           <li>Si cambian de canción y la app duda, abajo aparece <b>«¿Cambiaron de canción?»</b> con las más probables: cada uno toca la que están cantando y la ve en su celular.</li>
-          <li><b>Oído de la voz</b> (23 MB, una sola vez: con wifi se baja solo al entrar a Tocar; con datos, desde ⋯ o Ajustes; después funciona sin internet): la app entiende la letra que cantan. Así sigue también <b>a capela</b> (solo voces), y con instrumentos distingue estrofas que tienen los mismos acordes. Sin instrumentos se guía solo por la letra; cuando entran la guitarra o el piano, por los dos.</li>
+          <li><b>Oído de la voz</b> (23 MB, una sola vez: con wifi se baja solo al entrar a Tocar; con los datos del celular, toca «Bajar ahora» en En vivo; después funciona sin internet): la app entiende la letra que cantan. Así sigue también <b>a capela</b> (solo voces), y con instrumentos distingue estrofas que tienen los mismos acordes. Sin instrumentos se guía solo por la letra; cuando entran la guitarra o el piano, por los dos.</li>
           <li>Para que entienda bien: el celular <b>cerca de quien canta</b> (más cerca de la voz que de la guitarra o del parlante) y cantar claro. Abajo se ve lo último que entendió, entre «comillas».</li>
           <li><b>La nota de arriba</b> (por ejemplo «E»): cambiar el tono. <b>⋯</b>: tamaño, acordes, mandar con la voz («siguiente», «anterior», «baja», «sube», «pausa», «dale»; necesita internet).</li>
         </ul>
@@ -80,7 +80,12 @@ export function Ayuda() {
       <Part icon="guitar" title="Practicar">
         <ul>
           <li>Elige quién practica (cada uno con su instrumento, sus números del 1 al 7 si los usa, y su avance).</li>
-          <li>Practica una canción por partes, al ritmo o con la grabación; también ejercicios y piezas con notas que caen.</li>
+          <li><b>Ver</b>: a tu ritmo, con el dibujo de cada acorde. <b>Esperar</b>: la canción no avanza hasta que suena bien. <b>Seguir</b>: tocas o cantas normal y la app te sigue. <b>Ritmo</b>: con metrónomo; en opciones, «Que me escuche» cuenta cuántos acordes entraron a tiempo.</li>
+          <li><b>Con el micrófono</b> no hace falta nada más. <b>Piano</b>: te dice qué tecla falta (brilla) o cuál sobra. <b>Bajo</b>: qué nota tocaste y en qué cuerda y traste está la que va. <b>Voz</b>: si estás alto o bajo, y cuánto falta. El piano o teclado también puede ir por cable.</li>
+          <li><b>Bajo</b>: elige qué tocar (solo la raíz, raíz y quinta, octavas o caminando). <b>Voz</b>: la app da el acorde y tu nota (la de abajo, una segunda voz, la tercera o la quinta) y te escucha; y para aprender la letra la va tapando: en «Seguir», cada renglón se destapa cuando ya lo cantaste.</li>
+          <li><b>Ejercicios y piezas</b>: calentar la voz, medir tu rango, repetir melodías, escalas y caminatas de bajo, acordes, y piezas con notas que caen (también con el micrófono).</li>
+          <li><b>Afinador</b> (el blanco, arriba): guitarra, bajo, charango, ukelele y voz. Reconoce sola la cuerda.</li>
+          <li>Para que te oiga bien: el celular cerca del instrumento o de tu boca, y sin música de fondo. Para que la app suene mientras tocas, usa audífonos.</li>
         </ul>
       </Part>
 

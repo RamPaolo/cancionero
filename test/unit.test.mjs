@@ -128,3 +128,32 @@ test('la misa de cada día: Gloria y Aleluya', async () => {
   assert.equal(g('2026-12-24'), '-A'); assert.equal(g('2026-12-24', true), 'GA Nochebuena'); assert.equal(g('2026-12-20'), '-A Domingo'); assert.equal(g('2027-02-14'), '-- Domingo');
   assert.equal(g('2027-06-19', true), 'GA Domingo'); assert.equal(g('2027-06-18'), '-A'); assert.equal(g('2027-08-30'), 'GA Santa Rosa de Lima'); assert.equal(g('2027-03-25'), 'G- Jueves Santo'); assert.equal(g('2027-03-28'), 'GA Domingo de Resurrección');
 });
+test('una nota a la vez: el bajo aunque el celular no deje pasar los graves, la voz con vibrato, y nada con puro ruido', async () => {
+  const { Tono, Notas, hzDe } = await import('../src/engine/tono.js'), SR = 48000;
+  let sem = 7; const azar = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647 - 0.5; };
+  const onda = (n, f, arm, ruido = 0) => { const x = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; arm.forEach((a, k) => { if (a) s += a * Math.sin((2 * Math.PI * f * (k + 1) * i) / SR); }); x[i] = 0.2 * s + ruido * azar(); } return x; };
+  const b = new Tono(SR, 'bajo'); for (const m of [28, 31, 33, 36, 40, 43, 48, 55]) { const r = b.mide(onda(b.n + 512, hzDe(m), [0, 0.15, 0.6, 0.5, 0.35, 0.2], 0.05)); assert.ok(Math.abs(r.m - m) < 0.06, 'bajo ' + m + ' → ' + r.m); }
+  const v = new Tono(SR, 'voz'); for (const m of [45, 52, 57.3, 64, 72]) { const r = v.mide(onda(v.n + 512, hzDe(m), [0.5, 0.7, 0.4, 0.2], 0.03)); assert.ok(Math.abs(r.m - m) < 0.06, 'voz ' + m + ' → ' + r.m); }
+  let falsos = 0; for (let k = 0; k < 60; k++) if (v.mide(onda(v.n + 512, 100, [], 0.4)).f) falsos++; assert.ok(falsos <= 1, falsos + ' notas en puro ruido');
+  // de mediciones a notas: Do, Re, y otra vez Re (vuelta a tocar)
+  const N = new Notas(), L = []; const pon = (m, db, t) => { const n = N.pon({ f: m ? 1 : 0, m, db }, t); if (n && n.nueva) L.push(n.m); };
+  for (let t = 0; t < 1500; t += 16) pon(t < 480 ? 36.05 : 38, t < 480 ? -20 - t / 40 : t < 1000 ? -20 - (t - 480) / 30 : -20 - (t - 1000) / 30, t); assert.deepEqual(L, [36, 38, 38]);
+});
+test('líneas del bajo y voz de apoyo: siempre notas del acorde (o de paso), cerca en el mástil', async () => {
+  const { lineaBajo, lineaVoz, LINEAS, PARTES_VOZ } = await import('../src/engine/linea.js'), cuerdas = [28, 33, 38, 43];
+  for (const s of book.songs) {
+    const m = buildModel(s); if (!m.hasChords) continue; const st = practiceSteps(m);
+    for (const { v } of LINEAS) lineaBajo(st, 0, v).forEach((L, i) => {
+      const c = chordOf(st[i].tok); if (!c) return; const pcs = chordPcs(c); assert.ok(L.length >= 1, s.id);
+      for (const q of L) { assert.equal(q.m, cuerdas[q.s] + q.f); assert.ok(q.f >= 0 && q.f <= 12, `${s.id} traste ${q.f}`); if (q.g !== 'paso') assert.ok(pcs.includes(q.m % 12) || (c.bass != null && q.m % 12 === c.bass), `${s.id} ${st[i].tok} → ${q.m}`); }
+      const tr = L.map((q) => q.f).filter(Boolean); if (tr.length > 1) assert.ok(Math.max(...tr) - Math.min(...tr) <= 5, `${s.id} ${st[i].tok}: la mano salta ${tr}`);
+    });
+    for (const { v } of PARTES_VOZ) { const L = lineaVoz(st, 0, v, 57); L.forEach((n, i) => { if (n != null) { assert.ok(chordPcs(chordOf(st[i].tok)).includes(n % 12), `${s.id} ${st[i].tok} voz ${n}`); assert.ok(n >= 45 && n <= 72, 'fuera de rango ' + n); } }); }
+  }
+});
+test('ejercicios: caben en la voz de quien canta y en el mástil', async () => {
+  const E = await import('../src/engine/ejercicios.js');
+  for (const e of E.EJERCICIOS.filter((x) => x.pat)) for (const r of [{ lo: 45, hi: 64 }, { lo: 55, hi: 74 }, { lo: 50, hi: 60 }]) { const B = E.vueltas(e, r); assert.ok(B.length >= 1, e.id); assert.ok(B[0] >= r.lo, e.id); if (r.hi - r.lo > 16) assert.ok(Math.max(...B) + Math.max(...e.pat) <= r.hi, `${e.id} llega a ${Math.max(...B) + Math.max(...e.pat)}`); }
+  for (let k = 0; k < 200; k++) { const M = E.inventa(3 + (k % 6), 50); assert.ok(M.every((m) => m >= 50 && m <= 62)); for (let i = 1; i < M.length; i++) assert.notEqual(M[i], M[i - 1]); }
+  for (const id of ['b-mayor', 'b-158', 'b-camino']) for (const [pc] of E.TONOS_BAJO) for (const q of E.notasBajo(id, pc)) { assert.equal(q.m, [28, 33, 38, 43][q.s] + q.f); assert.ok(q.f >= 0 && q.f <= 9, id); }
+});

@@ -19,6 +19,7 @@ import { midi, onMidi, sounding, pressed as pressedNotes } from '../../engine/mi
 import { mic, listen, listenTono, makeHearer } from '../../engine/audio.js';
 import { pianoOn, pianoOff, click, clicSeco, guia, pluck, strum, pianoChord, audioCtx } from '../../engine/synth.js';
 import { targetOf, judgeNotes } from '../../engine/judge.js';
+import { metronomo } from '../../engine/metronomo.js';
 import { Oido, prepararVoz } from '../../oido/oido.js';
 import { oidoListo, bajada, bajarSolo } from '../../oido/descarga.js';
 import { ritmos } from '../../oido/ritmo.js';
@@ -217,7 +218,7 @@ export function PracticeSong({ id }) {
   const desde = useRef(0); useEffect(() => { desde.current = performance.now(); }, [i, mode, playing]);
   useEffect(() => {
     if (!escuchando || !una || input !== 'mic') return;
-    let stop = null, alive = true, usada = null, mala = null, sost = 0, ant = 0, ui = 0; traza.current = [];
+    let stop = null, alive = true, usada = null, mala = null, sost = 0, mal = 0, ant = 0, ui = 0; traza.current = [];
     const pasa = ({ r, n, t }) => {
       if (!alive) return; const A = AH.current, dt = Math.min(80, t - ant); ant = t; if (t < callada.current) { sost = 0; traza.current.push({ t, d: null }); return; }
       if (inst === 'bajo') {
@@ -229,7 +230,8 @@ export function PracticeSong({ id }) {
       }
       const T = traza.current, meta = A.voces && A.voces[A.i], d = r.f && meta != null ? ((((r.m - meta + 6) % 12) + 12) % 12) - 6 : null; T.push({ t, d }); if (T.length > 260) T.shift();       // en cualquier octava
       if (d != null && Math.abs(d) <= 0.45) { sost += dt; stats.current.cents = (stats.current.cents || 0) + Math.abs(d) * 100; stats.current.nc = (stats.current.nc || 0) + 1; } else sost = Math.max(0, sost - dt * 1.4);
-      if (t - ui > 90) { ui = t; setLleno(sost / 420); if (A.mode === 'esperar') setFb(d == null ? null : Math.abs(d) <= 0.45 ? { kind: 'ok', text: '¡Ahí! Sostén…' } : { kind: 'info', text: d < 0 ? 'Un poco más arriba ↑' : 'Un poco más abajo ↓' }); }
+      mal = d != null && Math.abs(d) > 0.45 ? mal + dt : 0;                       // (el consejo espera un poco: al pasar de una nota a otra no parpadea)
+      if (t - ui > 90) { ui = t; setLleno(sost / 420); if (A.mode === 'esperar') setFb(d == null || (mal > 0 && mal < 400) ? null : Math.abs(d) <= 0.45 ? { kind: 'ok', text: '¡Ahí! Sostén…' } : { kind: 'info', text: d < 0 ? 'Un poco más arriba ↑' : 'Un poco más abajo ↓' }); }
       if (sost >= 420 && usada !== A.i) { usada = A.i; sost = 0; setLleno(0); bien(t - 420); }
     };
     listenTono(pasa, { modo: inst === 'bajo' ? 'bajo' : 'voz' }).then((s2) => { stop = s2; if (!alive) stop(); }).catch(() => { setFb({ kind: 'bad', text: mic.value.error || 'No se pudo usar el micrófono' }); setMode('ver'); });
@@ -253,14 +255,14 @@ export function PracticeSong({ id }) {
       return () => { alive = false; stop && stop(); setOigo(null); };
     }
     const t = new Oido({ songs: [s], setlist: [id], medleys: {}, shifts: { [id]: shift }, durs: ritmos(), otras: false }, (r) => {
-      if (!alive || !r) return;
+      if (!alive || !r) return; if (window.__oido) window.__oido.push({ at: r.at, nivel: r.nivel, line: r.pos ? r.pos.line : null });            // (para las pruebas)
       if (r.error || r.mic === false) { setFb({ kind: 'bad', text: r.error ? 'El oído: ' + r.error : 'No me llega sonido' }); return; } if (r.mic === true) { setFb(null); return; }
-      if (!r.pos || r.status === 'searching') return;
+      if (!r.pos || r.status === 'searching') { setFb({ kind: 'info', text: 'Buscando por dónde vas…' }); return; }
       if (r.nivel >= 2) {
         setVpos(r.nivel >= 3 ? { block: r.pos.block, line: r.pos.line, seg: r.pos.seg, v: r.pos.v, n: r.pos.n } : { block: r.parte }); setI((x) => stepAtPos(steps, r.pos, x));
         if (r.nivel >= 3) { cantados.current.add(r.pos.line); if (inst === 'voz') setAbiertas((S) => { const N = new Set(S); let ch = false; for (const l of m.lines) if (l.type === 'lyric' && !N.has(l.i) && l.i < r.pos.line && cantados.current.has(l.i)) { N.add(l.i); ch = true; } return ch ? N : S; }); }
       }
-      setFb(r.status === 'waiting' ? { kind: 'info', text: 'Espera (silencio)' } : { kind: 'info', text: r.oye ? '«' + r.oye + '»' : 'Te sigo' });
+      setFb({ kind: 'info', text: r.status === 'waiting' ? 'Te espero…' : r.nivel >= 2 ? 'Te sigo' : 'Buscando por dónde vas…' });
       if (r.status === 'end') finish();
     });
     t.setCurrent(id, shift, step ? { block: step.block, line: step.line, oi: step.oi, soft: true } : null, true); trk.current = t;
@@ -300,28 +302,18 @@ export function PracticeSong({ id }) {
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [recOn, playing]);
+  const [cuenta, setCuenta] = useState(null);       // «Ritmo»: el pulso de ahora: {n, de} dentro del acorde, o {previa} en la cuenta de entrada
   useEffect(() => {
     if (mode !== 'ritmo' || !playing || recOn) return;
-    audioCtx();
-    let beat = -4, k = i, left = steps[k] ? steps[k].beats : 4, tm = 0, alive = true;
-    const spb = 60 / bpm;
-    const tick = () => {
-      if (!alive) return;
-      const cl = oye && !fonos ? clicSeco : click; if (beat < 0) { cl(beat === -4); if (beat === -4 && oye && !fonos && inst === 'voz') suena(k, spb * 2.6); beat++; tm = setTimeout(tick, spb * 1000); return; }
-      if (left === (steps[k] ? steps[k].beats : 0)) {
-        const st = steps[k];
-        pulso.current = { k, t: performance.now(), dur: st ? st.beats * spb * 1000 : 0 };
-        if (st && withSound && (!oye || fonos)) {
-          suena(k, Math.min(4, st.beats * spb * 0.95));
-        }
-      }
-      cl(left === (steps[k] ? steps[k].beats : 0));
-      left--;
-      if (left <= 0) { k++; if (k >= steps.length) { setTimeout(finish, spb * 1000); return; } setI(k); left = steps[k].beats; }
-      tm = setTimeout(tick, spb * 1000);
-    };
-    tick();
-    return () => { alive = false; clearTimeout(tm); };
+    let k = i, van = 0; const spb = 60 / bpm, clic = oye && !fonos ? clicSeco : click;
+    const M = metronomo(bpm, (n, falta, t) => {
+      if (n < 4) { clic(n === 0, falta); M.en(() => { setCuenta({ previa: 4 - n }); if (!n && oye && !fonos && inst === 'voz') suena(k, spb * 2.6); }, falta); return; }       // (cuatro pulsos para entrar)
+      const st = steps[k]; if (!st) { M.en(finish, falta); return; }
+      const kk = k, v = van; clic(!v, falta);
+      M.en(() => { setCuenta({ n: v, de: st.beats }); if (v) return; pulso.current = { k: kk, t, dur: st.beats * spb * 1000 }; setI(kk); if (withSound && (!oye || fonos)) suena(kk, Math.min(4, st.beats * spb * 0.95)); }, falta);
+      if (++van >= st.beats) { k++; van = 0; }
+    });
+    return () => { M.para(); setCuenta(null); pulso.current = null; };
   }, [mode, playing, bpm, withSound, shift, recOn, oye, fonos, estilo, parteV]);
 
   if (!s) return <Page env="practicar" title="Canción" backTo="/practicar"><Empty title="No encontré esta canción" /></Page>;
@@ -383,6 +375,7 @@ export function PracticeSong({ id }) {
               <ChordBig tok={level >= 2 ? null : soundTok(nextStep)} label="Después" small fmt={(t) => fmt(transposeSafe(t, -shift))} />
             </div>
           )}
+          {mode === 'ritmo' && playing && cuenta && <div class="pulsos" aria-hidden="true">{cuenta.previa ? <b>{cuenta.previa}</b> : Array.from({ length: Math.min(8, cuenta.de) }, (_, j) => <i class={j === cuenta.n % 8 ? 'on' : ''} key={j} />)}</div>}
           <p class={'pr-feedback ' + (fb ? fb.kind : 'info')}>{fb ? fb.text : modeHint}</p>
           <div class="pr-transport">
             <IconBtn icon="back" label="Acorde anterior" onClick={() => { advance(-1); setFb(null); }} />

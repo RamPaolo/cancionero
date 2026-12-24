@@ -2,7 +2,6 @@
    (o al tono que se elija en el bajo). */
 import { lineaBajo } from './linea.js';
 import { INSTRUMENTS } from '../lib/voicings.js';
-import { setting, setSetting } from '../state/store.js';
 
 export const EJERCICIOS = [
   { id: 'rango', tipo: 'voz', t: 'Encuentra tu rango', d: 'Tu nota más grave y la más aguda. Lo demás se acomoda a tu voz.' },
@@ -21,11 +20,9 @@ export const ejercicio = (id) => EJERCICIOS.find((e) => e.id === id) || null;
 
 /* ---- la voz de quien canta ---- */
 export const TIPOS_VOZ = [{ v: 'h', label: 'Hombre', lo: 45, hi: 64 }, { v: 'm', label: 'Mujer', lo: 55, hi: 74 }, { v: 'n', label: 'Niña o niño', lo: 57, hi: 76 }];
-export const rango = () => ({ lo: setting('vozLo') || 45, hi: setting('vozHi') || 64 });
-export function guardaRango(lo, hi) { setSetting('vozLo', lo); setSetting('vozHi', hi); setSetting('vozCentro', Math.round(lo + (hi - lo) * 0.55)); }
 /** en qué nota empieza cada vuelta: de la más cómoda, subiendo de a medio tono hasta donde alcanza la voz */
-export function vueltas(e) {
-  const { lo, hi } = rango(), alto = Math.max(...(e.pat || [0])), a = e.id === 'larga' ? Math.round(lo + (hi - lo) * 0.3) : lo + 2, z = Math.max(a, hi - 1 - alto), paso = e.id === 'larga' ? 2 : 1, o = [];
+export function vueltas(e, { lo, hi }) {
+  const alto = Math.max(...(e.pat || [0])), a = e.id === 'larga' ? Math.round(lo + (hi - lo) * 0.3) : lo + 2, z = Math.max(a, hi - 1 - alto), paso = e.id === 'larga' ? 2 : 1, o = [];
   for (let b = a; b <= z && o.length < 12; b += paso) o.push(b); return o;
 }
 const MAYOR = [0, 2, 4, 5, 7, 9, 11, 12];

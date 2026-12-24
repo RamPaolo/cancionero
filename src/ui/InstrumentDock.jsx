@@ -19,9 +19,9 @@ export function InstrumentVisual({ tok, instrument, notation = 'en', capo = 0, p
   const left = setting('leftHanded');
   if (instrument === 'guitarra' || instrument === 'ukelele' || instrument === 'charango') {
     const st = instrument === 'guitarra' ? shapeTok(tok, capo) : tok;
-    return <div class="pr-visual"><FretDiagram tok={st} label={st} instrument={instrument} left={left && instrument === 'guitarra'} size={size} /></div>;
+    return <div class="pr-visual"><FretDiagram tok={st} label={transposeTok(st, { shift: 0, spell: 'sharp', notation: notation === 'deg' ? 'en' : notation, keep: true })} instrument={instrument} left={left && instrument === 'guitarra'} size={size} /></div>;
   }
-  if (instrument === 'bajo') return <div class="pr-visual"><BassDiagram tok={tok} label={tok} notation={notation} size={size} /></div>;
+  if (instrument === 'bajo') return <div class="pr-visual"><BassDiagram tok={tok} label={transposeTok(tok, { shift: 0, spell: 'sharp', notation: notation === 'deg' ? 'en' : notation, keep: true })} notation={notation} size={size} /></div>;
   if (instrument === 'voz') {
     const c = chordOf(tok);
     return <div class="pr-visual voz-note"><span class="muted small">Nota de apoyo</span><b>{noteName(c.root, 'sharp', notation === 'num' ? 'num' : notation === 'es' ? 'es' : 'en')}</b></div>;

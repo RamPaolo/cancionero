@@ -4,8 +4,8 @@ import { Page, Btn, Seg, Empty, IconBtn } from '../../ui/kit.jsx';
 import { Icon } from '../../ui/icons.jsx';
 import { Secuencia } from './Secuencia.jsx';
 import { nota } from '../../ui/UnaNota.jsx';
-import { setting, settings, updateProgress } from '../../state/store.js';
-import { ejercicio, EJERCICIOS, vueltas, inventa, rango, guardaRango, notasBajo, notaAlAzar, TONOS_BAJO, TIPOS_VOZ } from '../../engine/ejercicios.js';
+import { setting, setSetting, settings, updateProgress } from '../../state/store.js';
+import { ejercicio, EJERCICIOS, vueltas, inventa, notasBajo, notaAlAzar, TONOS_BAJO, TIPOS_VOZ } from '../../engine/ejercicios.js';
 import { listenTono, mic } from '../../engine/audio.js';
 import { audioCtx } from '../../engine/synth.js';
 import { midiName } from '../../lib/music.js';
@@ -13,6 +13,10 @@ import { keepAwake } from '../../lib/util.js';
 import { go } from '../../ui/router.js';
 
 const nt = () => (setting('notation') === 'num' ? 'num' : setting('notation') === 'en' || setting('notation') === 'deg' ? 'en' : 'es');
+
+/** hasta dónde llega la voz de quien practica (lo mide aquí, o lo elige: hombre, mujer, niño) */
+const rango = () => ({ lo: setting('vozLo') || 45, hi: setting('vozHi') || 64 });
+function guardaRango(lo, hi) { setSetting('vozLo', lo); setSetting('vozHi', hi); setSetting('vozCentro', Math.round(lo + (hi - lo) * 0.55)); }
 
 /** ¿Hasta dónde llega tu voz? Se canta la más grave y la más aguda que salgan cómodas */
 function Rango({ onListo }) {
@@ -39,7 +43,7 @@ export function EjercicioPage({ id }) {
   const e = ejercicio(id); const [va, setVa] = useState(false), [v, setV] = useState(0), [hist, setHist] = useState([]), [tono, setTono] = useState(7), [bien, setBien] = useState(0);
   useEffect(() => { keepAwake.want = true; keepAwake(true); window.scrollTo(0, 0); return () => { keepAwake.want = false; keepAwake(false); }; }, []);
   useEffect(() => { setVa(false); setV(0); setHist([]); setBien(0); }, [id]);
-  const B = useMemo(() => (e && e.tipo === 'voz' && e.pat ? vueltas(e) : []), [id, settings.value.vozLo, settings.value.vozHi]), azar = useRef(null);
+  const B = useMemo(() => (e && e.tipo === 'voz' && e.pat ? vueltas(e, rango()) : []), [id, settings.value.vozLo, settings.value.vozHi]), azar = useRef(null);
   const notas = useMemo(() => {
     if (!e || !va) return null; if (e.pat) return e.pat.map((iv) => ({ m: B[v] + iv, d: e.largo, hold: e.hold }));
     if (e.azar) { const { lo, hi } = rango(); return inventa(Math.min(8, 3 + Math.floor(bien / 2)), Math.round(lo + (hi - lo) * 0.35)).map((m) => ({ m, d: e.largo })); }
