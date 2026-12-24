@@ -17,6 +17,11 @@ def eq(x, rng, hp=(60, 220), g=8, n=2):
 def sala(x, rng):
     rt = rng.uniform(0.12, 0.55); n = int(rt * 16000); t = np.arange(n) / 16000; h = rng.normal(0, 1, n) * np.exp(-6.9 * t / rt); h[:int(0.002 * 16000)] = 0; h *= rng.uniform(0.1, 0.9) / (np.sqrt((h ** 2).sum()) + 1e-9); h[0] = 1
     return ss.fftconvolve(x, h.astype(np.float32))[:len(x)].astype(np.float32)
+def iglesia(rng, lejos):
+    """eco de iglesia o de salón grande (respuesta al impulso): cola larga que se apaga antes en los agudos. lejos: 0 (cerca) a 1"""
+    rt = float(np.exp(rng.uniform(np.log(0.7), np.log(3.2)))); n = int(rt * 1.05 * 16000); t = np.arange(n) / 16000; h = np.zeros(n, np.float32)
+    for lo, hi, k in ((60, 700, rng.uniform(1, 1.3)), (700, 2500, 1.0), (2500, 7500, rng.uniform(0.4, 0.8))): h += (ss.sosfilt(ss.butter(1, [lo, hi], 'band', fs=16000, output='sos'), rng.normal(0, 1, n)) * np.exp(-6.9 * t / (rt * k))).astype(np.float32)
+    h[:int(rng.uniform(0.004, 0.03) * 16000)] = 0; drr = rng.uniform(4, 12) - 11 * lejos; h *= 10 ** (-drr / 20) / (np.sqrt((h ** 2).sum()) + 1e-9); h[0] = 1; return h
 class Mezcla:
     def __init__(s, mios, guits, seed=0):
         s.rng = np.random.default_rng(seed); L = lambda f: np.load(P + f, mmap_mode='r')
@@ -32,10 +37,11 @@ class Mezcla:
         """suma 1 a 4 voces más cantando el MISMO renglón (li) en y[p:p+L], como cuando canta el grupo"""
         r = s.rng; c = s.by.get(sid, {}).get(li)
         if not c or r.random() > prob: return
-        for _ in range(int(r.integers(1, 5))):
+        gentio = r.random() < 0.35                       # una asamblea: más voces, más lejos y cada una a su tiempo
+        for _ in range(int(r.integers(3, 8)) if gentio else int(r.integers(1, 5))):
             x, _ph = s.it(s.canto, c[r.integers(len(c))]); q = len(x) / L
             if q < 0.6 or q > 1.7: continue
-            x = rs(x, q); x = x / act(x) * 10 ** (r.uniform(-12, -2) / 20); x = eq(x, r, g=6, n=1) if r.random() < 0.5 else x; o = p + int(r.normal(0.03, 0.05) * 16000); a = max(0, -o); o = max(0, o); m = min(len(x) - a, len(y) - o)
+            x = rs(x, q); x = x / act(x) * 10 ** ((r.uniform(-15, -5) if gentio else r.uniform(-12, -2)) / 20); x = eq(x, r, g=6, n=1) if r.random() < 0.5 else x; o = p + int((abs(r.normal(0.09, 0.08)) if gentio else r.normal(0.03, 0.05)) * 16000); a = max(0, -o); o = max(0, o); m = min(len(x) - a, len(y) - o)
             if m > 800: y[o:o + m] += x[a:a + m] * s._niv
     def voz(s, n):
         """pista de voz de n muestras y sus fonemas"""
@@ -72,16 +78,23 @@ class Mezcla:
         return x / act(x)
     def ejemplo(s, n):
         r = s.rng; sil = r.random() < 0.05
-        v, ph = (np.zeros(n, np.float32), []) if sil else s.voz(n)
+        v, ph = (np.zeros(n, np.float32), []) if sil else s.voz(n); ig = False
+        seco = v
         if not sil:
             if r.random() < 0.7: v = eq(v, r, g=7)
-            if r.random() < 0.6: v = sala(v, r)
+            ig = r.random() < 0.38; h = None
+            if ig: h = iglesia(r, r.uniform(0, 1)); v = ss.fftconvolve(v, h)[:n].astype(np.float32)
+            elif r.random() < 0.6: v = sala(v, r)
         # ¿hay alguien cantando en cada cuadro de 40 ms? (para saber cuándo es solo guitarra)
-        k = n // 640; e = np.sqrt((v[:k * 640].reshape(k, 640) ** 2).mean(1)); hay = e > 0.09; hay = hay | np.r_[hay[1:], False] | np.r_[False, hay[:-1]]
+        k = n // 640; e = np.sqrt((seco[:k * 640].reshape(k, 640) ** 2).mean(1)); hay = e > 0.09; hay = hay | np.r_[hay[1:], False] | np.r_[False, hay[:-1]]
         u = r.random()
         if u < 0.13 and not sil: x = v
         else:
-            snr = r.uniform(-18, -5) if u < 0.72 else r.uniform(-5, 8); x = v * 10 ** (snr / 20) + s.fondo(n)
+            snr = r.uniform(-18, -5) if u < 0.72 else r.uniform(-5, 8); f = s.fondo(n)
+            if ig: f = ss.fftconvolve(f, iglesia(r, r.uniform(0, 0.5)))[:n].astype(np.float32); f = f / act(f); snr = max(snr, -14)      # en la iglesia todo suena con eco
+            x = v * 10 ** (snr / 20) + f
+            if r.random() < 0.12:                                      # gente que habla cerca, bajito
+                q, _q = s.it(s.habla, r.integers(len(s.habla[1]))); q = q[:n]; o = int(r.integers(0, max(1, n - len(q)))); x[o:o + len(q)] += q / act(q) * 10 ** ((snr + r.uniform(-16, -7)) / 20)
         x = x + r.normal(0, 1, n).astype(np.float32) * 10 ** (r.uniform(-60, -32) / 20) * act(x)
         if r.random() < 0.5: x = eq(x, r, hp=(40, 160), g=5, n=1)
         pk = np.abs(x).max() + 1e-9

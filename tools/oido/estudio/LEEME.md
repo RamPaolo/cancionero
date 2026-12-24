@@ -38,11 +38,20 @@ La canción y el nivel (renglón, parte, solo canción, duda) los decide `src/en
 - `mezclas.py`: corta SUS grabaciones por partes y las pega en otro orden (`v*` misma canción con vueltas, `c*` cambios de canción, `a*` a capela) → `mez/`.
 - `sesion.py semilla carpeta n -8 ids…`: sábados simulados con cualquier lista (voz sintética + guitarra). `habla.py`: rezos y avisos hablados.
 - `SES=mez:mezf:^c MODO=fuera,lista VER=1 node vivo.mjs '[{"od":{…}}]'`: canción correcta, cuánto tarda en cambiar, cambios falsos y cuánto señala mal.
-  `node hablar.mjs`: cambios de canción mientras hablan (tiene que dar 0 en `h*` y `g*`). `salto.mjs`: cuánto tarda en ubicarse al saltar de parte.
+  `HAB=habla9 node hablar.mjs`: cambios de canción mientras hablan (tiene que dar 0 en `h*` y `g*`). `salto.mjs`: cuánto tarda en ubicarse al saltar de parte.
   `calib.mjs` + la regresión de `PESOS` (oyente.js): que «seguridad 90 %» sea 90 %. `geo.py` + `pantalla.mjs`: ¿el renglón que cantan está a la vista?
 - `largo.mjs [minutos]`: una reunión entera sin reiniciar (2 h): mide que no se ponga lento ni gaste memoria y nombra cada cambio falso. `jf.mjs`: lista los saltos falsos dentro de la canción.
   `mira.mjs sesión desde hasta`: paso a paso, qué cree cada seguidor. `hilo7.mjs` = cómo lo hacía la v7 (necesita sus fuentes en `/home/claude/v7src`).
 - Siempre mirar las dos caras: más rápido al cambiar SUELE ser más cambios falsos al hablar.
+
+## Misas y reuniones simuladas (24 dic)
+Con una voz que NUNCA se usa para entrenar (`tts_prueba/`: Daniela), para medir sin trampa:
+- `misa.py semilla carpeta n snr eco ids,…`: misas con eco de iglesia (1,3 a 2,8 s), la asamblea detrás, guitarra con los acordes de la hoja y alguien que habla entre
+  canto y canto; con `eco` 0, una reunión en un salón. `vivo.mjs` las mide con `MODO=misa` (la app sabe qué cantos son de ese momento) o `MODO=gestos` (quien dirige elige cada uno).
+- `une.mjs carpeta_vN voz.onnx`: arma el modelo publicado con sus piezas (para `saca.mjs`). `mide.sh etiqueta modelo.int8.onnx`: todo junto (misas, reuniones, sus grabaciones y gente hablando).
+- `porque.mjs carpeta fonemas sesión`: paso a paso, por qué tarda en cambiar de canción.
+- `habla.py` y `hablar.mjs`: oraciones y avisos, sin y con guitarra suave: los cambios de canción tienen que ser 0.
+- `mezcla.py` ahora pone eco de iglesia (38 % de los ejemplos), asambleas y gente que habla cerca.
 
 ## Con grabaciones nuevas
 Paolo manda el .zip de «Guardar lo que oyó» (o está en su carpeta `Downloads\Cancionero App`): pasar el sonido a wav (16 kHz y 48 kHz),

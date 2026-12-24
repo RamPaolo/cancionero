@@ -1,0 +1,6 @@
+// ¿por qué tarda en cambiar? paso a paso, desde que empiezan a cantar la canción nueva.   node porque.mjs carpeta fonemas sesión '{"opts":…}'
+import fs from 'fs'; import { vivo } from './vivo.mjs'; const [D, F, n, g0] = process.argv.slice(2), g = JSON.parse(g0 || '{}'), T = JSON.parse(fs.readFileSync(`${D}/truth.json`))[n];
+const orden = []; T.segs.forEach((s) => { if (!orden.length || orden[orden.length - 1].id !== s.song) orden.push({ id: s.song, s: s.s, l: s.line }); }); console.log(n, orden.map((o) => o.id + '@' + o.s).join(' '), 'eco', T.rt); let ult = -9;
+vivo({ name: n, dir: F, wav: `/home/claude/ear/${D}/${n}_48.wav`, lista: [T.song], actual: T.song, opts: g.opts || {}, od: g.od || {}, cada: (x, O, r) => {
+  const k = orden.filter((o) => o.s <= x.at).length - 1, o = orden[Math.max(0, k)]; if (!k || x.at - o.s > 16 || x.at - ult < 0.75) return; ult = x.at; const L = O.cree().slice(0, 3);
+  console.log(`${x.at.toFixed(1)} (+${(x.at - o.s).toFixed(1)}) canta ${o.id} pantalla ${x.song}${x.song === o.id ? ' ✓' : '  '} | D: ${L.map((e) => e.id + ' ' + e.p.toFixed(3)).join(', ')} | dk ${O.dk ? O.dk.id + ' ' + (O.t - O.dk.at).toFixed(1) + ' propio ' + O.dk.propio.toFixed(1) : '-'} vel ${O.vel.toFixed(1)}/${O.velm.toFixed(1)} calza ${O.calza.toFixed(2)} hay ${O.hay.toFixed(2)} suelta ${O.D.suelta} | «${(r.oye || '')}»`); } });

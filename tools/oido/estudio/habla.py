@@ -15,7 +15,7 @@ for k in range(5):
     y=[]
     for j in range(5):
         v=V[(k+j)%5]
-        if v not in P: P[v]=PiperVoice.load(f'tts/{v}.onnx')
+        if v not in P: P[v]=PiperVoice.load(('tts_prueba/' if 'daniela' in v else 'tts/')+v+'.onnx')
         b=io.BytesIO()
         with wave.open(b,'wb') as w: P[v].synthesize_wav(T[(k*2+j)%7],w)
         b.seek(0)
@@ -23,4 +23,8 @@ for k in range(5):
         x=ss.resample_poly(x,48000//np.gcd(48000,sr),sr//np.gcd(48000,sr)); y+=[x*rng.uniform(.4,1),np.zeros(int(48000*rng.uniform(.3,1.5)))]
     y=np.concatenate(y).astype(np.float32); y=y/np.abs(y).max()*.5+rng.normal(0,.0015,len(y)); 
     sf.write(f'habla/h{k}_48.wav',y.astype(np.float32),48000,subtype='PCM_16'); TR[f'h{k}']={'song':'s07','segs':[],'dur':len(y)/48000}; print(k,round(len(y)/48000),'s')
+AC=np.load('/home/claude/ear/prep/acomp.npy',mmap_mode='r')
+for k in range(5):                                      # g: lo mismo con una guitarra suave debajo
+    x,sr=sf.read(f'habla/h{k}_48.wav',dtype='float32'); n16=len(x)//3+2; a=int(rng.integers(0,len(AC)-n16)); g=ss.resample_poly(AC[a:a+n16].astype(np.float32)/32768,3,1)[:len(x)]; g=np.pad(g,(0,len(x)-len(g))); e=np.sqrt((x**2).mean()); g=g/(np.sqrt((g**2).mean())+1e-9)*e*10**(rng.uniform(-10,-3)/20)
+    sf.write(f'habla/g{k}_48.wav',np.clip(x+g,-1,1).astype(np.float32),48000,subtype='PCM_16'); TR[f'g{k}']={'song':'s07','segs':[],'dur':len(x)/48000}
 json.dump(TR,open('habla/truth.json','w'))

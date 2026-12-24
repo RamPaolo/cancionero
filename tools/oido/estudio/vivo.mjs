@@ -1,10 +1,11 @@
 // La app de verdad en chico: el oyente nuevo, con los retrasos del celular, en las sesiones armadas. Mide lo que ve la gente.
 import fs from 'fs'; import { Oyente } from '/home/claude/codigo/src/engine/oyente.js'; import { HZ } from '/home/claude/codigo/src/engine/seguidor.js'; import { LIB, cromas, phones } from './evalj.mjs'; import { verdad } from './verdad.mjs';
-export function vivo({ name, dir, wav = null, useP = true, lista = [], actual = null, medleys = {}, opts = {}, od = {}, durs = {}, otras = true, cada = null, gestos = [] }) {
+export function vivo({ name, dir, wav = null, useP = true, lista = [], actual = null, medleys = {}, opts = {}, od = {}, durs = {}, otras = true, cada = null, gestos = [], sigDe = null }) {
   const cr = cromas(wav || `/home/claude/ear/${name}_48.wav`), P = useP ? phones(dir, name) : null, hv = useP ? phones(dir, name + '.voz') : null;
   let set = lista.slice(), fed = 0, G = gestos.slice(); const O = new Oyente({ library: LIB, setlist: set, medleys, durs, opts, od, otras }), out = [], sc = []; if (actual) O.actual(actual, 0, null, true);
   const score = (t) => sc[t] || (sc[t] = O.moldes.score(cr[t].c).slice());
-  for (let now = 0; now < cr.length; now++) {
+  let us = null; for (let now = 0; now < cr.length; now++) {
+    if (sigDe && now % 25 === 0) { const v = sigDe(now / HZ), k = v.join(); if (k !== us) { us = k; O.ponLista(set, v); } }       // (misa: los cantos del momento de ahora y del que sigue)
     const c1 = now - 2, pEnd = P ? Math.floor(((now / HZ) - 0.4575 - 0.06) / 0.32) * 8 + 8 : c1 + 1, lim = Math.min(c1 + 1, pEnd), at = now / HZ;
     for (; fed < lim; fed++) O.oye({ P: P && (fed + 1) * 36 <= P.length ? P.subarray(fed * 36, fed * 36 + 36) : null, C: score(fed), hay: hv && fed < hv.length ? hv[fed] : -1, level: cr[fed].p });
     while (G.length && G[0].t <= at) { const g = G.shift(); if (!set.includes(g.song)) set.splice(set.indexOf(O.cur) + 1, 0, g.song); O.ponLista(set); O.actual(g.song, 0, null); }
@@ -19,8 +20,12 @@ export function mide(names, TR, D, F, { useP = true, modo = 'fuera', od = {}, op
   const A = { n: 0, song: 0, ok: 0, near: 0, falsos: 0, cambios: 0, tarda: [], nunca: 0, dur: 0, niv: [0, 0, 0, 0], m3: 0, m3mal: 0, m2: 0, m2mal: 0, cand: 0, candOk: 0, malSong: 0, avisado: 0, det: [] };
   for (const n of names) {
     const T = TR[n], ids = [...new Set(T.segs.map((s) => s.song || T.song))]; T.segs.forEach((s) => { s.song = s.song || T.song; }); if (modo === 'lista' && ids.length < 2) continue;
-    const lista = modo === 'hoy' ? process.env.LISTA.split(',') : modo === 'fuera' ? [T.song] : modo === 'orden' ? [...ids, 's22'] : [T.song, ...ids.filter((x) => x !== T.song).reverse(), 's22'];
-    const O = vivo({ name: n, dir: F, wav: D ? `/home/claude/ear/${D}/${n}_48.wav` : null, lista, actual: T.song0 || T.song, useP, od, opts, otras }); let last = O[0].song; const ch = [], fa = [];
+    const lista = modo === 'hoy' ? process.env.LISTA.split(',') : modo === 'fuera' || modo === 'misa' || modo === 'gestos' ? [T.song] : modo === 'orden' ? [...ids, 's22'] : [T.song, ...ids.filter((x) => x !== T.song).reverse(), 's22'];
+    const orden = []; T.segs.forEach((g) => { if (!orden.length || orden[orden.length - 1].id !== g.song) orden.push({ id: g.song, s: g.s }); }); const MIS = 's49,s54,s56,s55,s50,s52,s57,s59,s58,s60,s66,s61,s62,s51,s53,s64,s63'.split(','); let sem = n.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7); const azar = () => { sem = (sem * 16807 + 11) % 2147483647; return sem; };
+    const señuelos = orden.map(() => { const L = []; while (L.length < 4) { const x = MIS[Math.abs(azar()) % MIS.length]; if (!L.includes(x)) L.push(x); } return L; });
+    const sigDe = modo === 'misa' ? (t) => { let k = 0; while (k + 1 < orden.length && orden[k + 1].s <= t + 0.01) k++; return [orden[k].id, ...(orden[k + 1] ? [orden[k + 1].id] : []), ...señuelos[k]]; } : null;
+    const gestos = modo === 'gestos' ? orden.slice(1).map((o) => ({ t: o.s - 1, song: o.id })) : [];
+    const O = vivo({ gestos, sigDe, name: n, dir: F, wav: D ? `/home/claude/ear/${D}/${n}_48.wav` : null, lista, actual: T.song0 || T.song, useP, od, opts, otras }); let last = O[0].song; const ch = [], fa = [];
     T.segs.forEach((g, i) => { if (i ? g.song !== T.segs[i - 1].song : g.song !== (T.song0 || T.song)) ch.push({ t: g.s, song: g.song, e: (T.segs.slice(i).find((z) => z.song !== g.song) || { s: 1e9 }).s, l: g.line }); });
     for (const x of O) {
       if (x.song !== last) { A.cambios++; const v = verdad(T.segs, x.at) || verdad(T.segs, x.at + 1.5) || verdad(T.segs, x.at - 2); if (!v || v.song !== x.song) { A.falsos++; fa.push(`${x.at.toFixed(1)}:${last}→${x.song} (era ${v ? v.song + ' L' + v.lines[0] : '-'})`); } last = x.song; }

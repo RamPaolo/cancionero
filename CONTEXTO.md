@@ -64,6 +64,14 @@ en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**
 - No se hizo «enseñar la melodía cantándola»: probado con sus grabaciones a capela, la nota se le va corriendo y salía una melodía equivocada. Si se hace, que se enseñe tocándola en el piano.
 - Pruebas: `test/e2e_practica.py` (con muestras grabadas: `JUEGOS=bajo_dedos,fluid_piano,fluid_guitar_steel python3 test/bajar_muestras.py`), `test/oido/e2e_seguir.py` (sus grabaciones).
 
+### Darse cuenta antes de que cambiaron de canción (v8.1.1)
+- Los cantos del momento de la misa (y los del que sigue) pesan 30 veces más en la búsqueda (`DOPT.viene`), y para pasar a uno de ellos basta 60 % de seguridad (`seguroSig`); para
+  las demás, 85 % (antes 95). Entre canto y canto (`descanso` en oyente.js: nadie canta hace rato, paró la música o alguien habla) la app espera que venga otra (`pausa`).
+- Medido: misas simuladas con eco, 13 s → 5-6 s en cambiar y la canción correcta del 66 al 80 %; reuniones, 6,5 → 5,1 s; sus grabaciones, igual de bien (2,1 s) y sin cambios falsos;
+  gente hablando, 0 cambios. `test/oido/e2e_misa.py` corre una misa simulada en la app, sin tocar nada.
+- **La 8.1 salió con un error**: faltaba un nombre (`cantosDe`) y la misa con el micrófono prendido dejaba de escuchar. Desde entonces `npm test` y `tools/publicar.sh` pasan
+  antes por ESLint (`npm run revisa`): nombres sin definir o sin usar.
+
 ## El pedido del 19 dic (tarde) y cómo quedó (v7.1)
 
 En vivo no siempre cantan en el orden planeado: se saltan o repiten partes, cambian de canción, alguien empieza otra. Pidió que la gente vea
@@ -322,3 +330,4 @@ Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una 
 - 19 dic (noche): v7.2: oído v8 (bombo, pandereta, varias voces), se actualiza solo; la app se pone al día sola al abrirla.
 - 24 dic: v8.0: acordes por vuelta, hoja de un solo tamaño, en vivo que no se pierde, misa eligiendo en el momento, editor nuevo.
 - 24 dic (tarde): v8.1: practicar bajo, voz y piano con el micrófono, afinador, ejercicios, metrónomo exacto, y el oído de la letra se puede bajar con datos.
+- 24 dic (tarde): v8.1.1: arregla la misa con el micrófono; se da cuenta antes de que cambiaron de canción.
