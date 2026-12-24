@@ -1,9 +1,8 @@
 // Lo que la app «oye» de un audio, cuadro a cuadro (cada 50 ms), igual que en el celular: el analizador del navegador
-// (AnalyserNode: ventana Blackman de 8192 muestras, sin suavizado, en dB) → oído 4 (legacy-core) → observación de
-// acordes para el seguidor (obsFromEar). Sirve para probar en Node lo mismo que corre en el navegador.
+// (AnalyserNode: ventana Blackman de 8192 muestras, sin suavizado, en dB) → oído 4 (legacy-core). Sirve para probar en Node lo
+// mismo que corre en el navegador.
 import fs from 'fs';
 import Core from '../../src/engine/legacy-core.js';
-import { obsFromEar } from '../../src/engine/tracker.js';
 export function readWav(path) {
   const b = fs.readFileSync(path);
   let p = 12, sr = 48000, ch = 1, bits = 16, data = null;
@@ -32,7 +31,7 @@ function fftMag(re, im) {
     }
   }
 }
-/** genera {t, f, lf, obs} cada 50 ms */
+/** genera {t, f, lf} cada 50 ms */
 export function* earFrames(x, sr, { nfft = 8192, hop = 0.05 } = {}) {
   const lis = Core.listenCreate({ sr, nfft });
   const win = new Float64Array(nfft);
@@ -54,14 +53,6 @@ export function* earFrames(x, sr, { nfft = 8192, hop = 0.05 } = {}) {
     const t = end / sr;
     const f = { raw, peak, t: t * 1000, db, mag: null, clip: false };
     const lf = lis.frame(f);
-    yield { t, f, lf, obs: obsFromEar(lf, raw) };
+    yield { t, f, lf };
   }
-}
-if (process.argv[1] && process.argv[1].endsWith('frames.mjs')) {
-  const { x, sr } = readWav(process.argv[2]);
-  const t0 = Date.now(); let n = 0, tonal = 0;
-  const out = [];
-  for (const fr of earFrames(x, sr)) { n++; if (fr.obs.tonal && fr.obs.loud) tonal++; out.push({ t: +fr.t.toFixed(2), p: Array.from(fr.obs.pcs, (v) => +v.toFixed(2)), b: fr.obs.bass, bc: +fr.obs.bassConf.toFixed(2), l: fr.obs.loud ? 1 : 0, o: fr.obs.tonal ? 1 : 0 }); }
-  if (process.argv[3]) fs.writeFileSync(process.argv[3], JSON.stringify(out));
-  console.log('cuadros', n, 'con notas', tonal, 'en', ((Date.now() - t0) / 1000).toFixed(1), 's');
 }

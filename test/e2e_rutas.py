@@ -4,7 +4,7 @@ import asyncio, subprocess, sys, time, os
 ADM = "localStorage.setItem('fdp3.admin', JSON.stringify({owner:'RamPaolo',repo:'cancionero',branch:'main',token:'github_pat_prueba',ok:true,auto:false}));" if os.environ.get('ADMIN') else ''
 from playwright.async_api import async_playwright
 R = ['/ayuda', '/encargado', '/grupo', '/crear/propuestas', '/', '/cantar', '/cantar/s01', '/cantar/s24', '/lista/Prueba/s05.s06.s07', '/sala/abcdefgh', '/practicar', '/practicar?t=piezas', '/practicar/s01',
-     '/practicar/p_ac_pop', '/practicar/notas/p_in_boogie', '/practicar/equipo', '/vivo', '/tocar/libre', '/tocar/misa', '/tocar/c-s05', '/crear', '/crear/repertorios',
+     '/practicar/p_ac_pop', '/practicar/afinador', '/practicar/ejercicio/cinco', '/practicar/ejercicio/rango', '/practicar/ejercicio/b-158', '/practicar/notas/p_in_boogie', '/practicar/equipo', '/vivo', '/tocar/libre', '/tocar/misa', '/tocar/c-s05', '/crear', '/crear/repertorios',
      '/crear/repertorio/nueva-misa', '/crear/repertorio/nuevo', '/crear/cancion/s05', '/crear/cancion/nueva', '/crear/ajustes', '/crear/componer', '/crear/tiempo/s05']
 async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '-d', 'dist'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -8,7 +8,7 @@ import { practiceSteps } from '../src/engine/steps.js';
 import { targetOf, judgeNotes } from '../src/engine/judge.js';
 import { guitarShape } from '../src/lib/voicings.js';
 import { easter, season } from '../src/lib/liturgy.js';
-import { SongTracker, obsFromMidi } from '../src/engine/tracker.js';
+import { Oyente } from '../src/engine/oyente.js';
 
 const book = JSON.parse(fs.readFileSync(new URL('../data/canciones.json', import.meta.url)));
 const byId = new Map(book.songs.map((s) => [s.id, s]));
@@ -69,20 +69,15 @@ test('tiempos de la Iglesia: Pascua y Adviento', () => {
   assert.equal(season('2026-12-25').id, 'navidad');
 });
 
-test('seguidor: reconoce la canción tocada por cable y avanza de parte', () => {
-  const lib = book.songs.filter((s) => !s.draft).map((s) => ({ id: s.id, model: buildModel(s), section: s.section }));
-  const t = new SongTracker({ library: lib, setlist: [], medleys: {} });
-  const m = buildModel(byId.get('s54'));
-  const steps = practiceSteps(m);
-  let out = null, seen = new Set();
-  for (const st of steps.slice(0, 40)) {
-    const v = closeVoicing(st.tok);
-    const notes = [v.left, ...v.right];
-    const frames = Math.round(Math.max(1.2, st.syl * 0.3) / 0.05);
-    for (let f = 0; f < frames; f++) { out = t.push(obsFromMidi(notes)); if (out.song && out.pos) seen.add(out.pos.block); }
+test('por cable (solo acordes): se da cuenta de qué canción de la lista tocan y avanza de parte', () => {
+  const lib = book.songs.filter((s) => !s.draft).map((s) => ({ id: s.id, model: buildModel(s) })), O = new Oyente({ library: lib, setlist: ['s60', 's54', 's05'] }); O.actual('s60', 0, null, true);
+  let n = 0, r = null; const seen = new Set();
+  for (const st of practiceSteps(buildModel(byId.get('s54'))).slice(0, 40)) {
+    const v = closeVoicing(st.tok), c = new Float32Array(12); for (const x of [v.left, ...v.right]) c[x % 12] = 1; let q = 0; for (const x of c) q += x; for (let i = 0; i < 12; i++) c[i] /= Math.sqrt(q);
+    const C = O.moldes.score(c).slice();
+    for (let f = 0; f < Math.max(1.2, st.syl * 0.3) / 0.04; f++) { O.oye({ C, level: -20 }); if (++n % 2 === 0) { r = O.ver([], 1, false); if (O.cur === 's54' && r.pos) seen.add(r.pos.block); } }
   }
-  assert.equal(out.song && out.song.id, 's54');
-  assert.ok(seen.size >= 2, 'pasó por más de una parte');
+  assert.equal(O.cur, 's54'); assert.ok(seen.size >= 2, 'pasó por más de una parte');
 });
 
 test('acordes en la misma sílaba: «E (A)» = E la primera vuelta, A la segunda', () => {

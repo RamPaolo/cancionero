@@ -440,3 +440,4 @@ label.btn { cursor: pointer; }
 .nt-dice { flex: 1; font-size: .85rem; color: var(--muted); text-align: center; } .nt-dice.ok { color: var(--ok); font-weight: 700; } .nt-dice.bad { color: var(--bad); font-weight: 700; } .nt-dice.info { color: var(--ink); font-weight: 700; }
 .score-card .seg { margin: .5rem 0; } .score-card .btn { margin-top: .5rem; } .af-nota { text-align: center; }
 .pulsos { display: flex; gap: .4rem; justify-content: center; align-items: center; height: 1.5rem; } .pulsos i { width: 9px; height: 9px; border-radius: 50%; background: var(--line2); } .pulsos i.on { background: var(--chord); transform: scale(1.5); } .pulsos i:first-child.on { background: var(--ok); } .pulsos b { font: 700 1.5rem/1 var(--f-chord); color: var(--chord); }
+@media (max-width: 340px) { .play-dock-in { gap: 0; } .play-scroll .ibtn { width: 32px; } .play-next { padding-inline: .3rem; } }

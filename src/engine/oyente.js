@@ -31,7 +31,7 @@ export const OD = {
    cuánto cree el otro seguidor en esta canción (c). Con la voz (V) y solo con acordes (A): [base, p, f, c] */
 const PESOS = { V: { r: [-2.56, 0.63, 1.09, 0.32], p: [-2.8, 0.73, 0.49, 0.36], s: [0.08, 0, 1.66, 0.49] }, A: { r: [-1.19, 0.79, 1.05, 0.13], p: [-0.94, 0.82, 1.24, 0.24], s: [2.27, 0, 0.88, 0.48] } };
 const lg = (p, e) => Math.log((p + e) / (1 + e - p)), seg = (w, p, f, c) => 1 / (1 + Math.exp(-(w[0] + w[1] * lg(p, 0.01) + w[2] * f + w[3] * c)));
-const DOPT = { V: [1], entra: 0.4, lista: 3, lost: 1e-5 }, SOPT = { lost: 1e-5, holdV: 0.35 };
+const DOPT = { V: [1], entra: 0.4, lista: 3, viene: 3, lost: 1e-5 }, SOPT = { lost: 1e-5, holdV: 0.35 };
 
 export class Oyente {
   /** {library, setlist, medleys, shifts, durs, otras: ¿puede ir a una canción que no está en la lista?} */
@@ -44,7 +44,7 @@ export class Oyente {
   get moldes() { return this.S.moldes; }
   nuevoD() {
     const lib = this.otras ? this.library : this.library.filter((s) => this.lista.includes(s.id) || s.id === this.cur);
-    this.D = new Seguidor({ library: lib, setlist: this.lista, medleys: this.medleys, shifts: this.shifts, durs: this.durs, opts: { ...DOPT, ...this.opts.D }, moldes: this.S.moldes, vacio: true }); this.D.free(); this.dcur = null;
+    this.D = new Seguidor({ library: lib, setlist: this.lista, medleys: this.medleys, shifts: this.shifts, durs: this.durs, opts: { ...DOPT, ...this.opts.D }, moldes: this.S.moldes, vacio: true }); this.D.vienen = this.sig || null; this.D.free(); this.dcur = null;
   }
   /** un cuadro de 40 ms, ya oído */
   oye(f) {
@@ -67,7 +67,7 @@ export class Oyente {
   }
   aqui(block, line, oi) { this.S.anchor(block, line, oi); this.niv = { n: 3, pide: null }; this.td = null; }
   /** ids: la lista de hoy, en orden. sig: las que pueden venir ahora (en la misa, los cantos del momento de ahora y del que sigue) */
-  ponLista(ids, sig = null) { this.sig = sig && sig.length ? new Set(sig) : null; this.lista = ids.slice(); if (!this.otras) { if (ids.some((x) => !this.D.lib.has(x))) this.nuevoD(); } this.D.setlist = ids.slice(); }
+  ponLista(ids, sig = null) { this.sig = sig && sig.length ? new Set(sig) : null; this.lista = ids.slice(); if (!this.otras) { if (ids.some((x) => !this.D.lib.has(x))) this.nuevoD(); } this.D.setlist = ids.slice(); this.D.vienen = this.sig; }
   libre() { this.S.free(); this.S.songs = []; this.cur = null; this.D.free(); this.dk = null; }
   /** de los demás celulares: cuántos dicen que es otra canción */
   votan(v) { this.votos = new Map(Object.entries(v || {})); }

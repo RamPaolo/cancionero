@@ -144,7 +144,7 @@ const DEF = {
   endOut: 1 / (1.2 * HZ), pNext: 0.8,           // al terminar una canción: a la que sigue en el repertorio (o en el popurrí)
   stray: 2e-7,                                  // empezar otra del repertorio sin terminar esta (hay que oírla muy claro)
   otraVez: 0.3,                                 // al terminar (si es la única canción que se sigue): cantarla otra vez
-  entra: 0, lista: 0,                           // a otra canción: qué parte de las veces se entra por una estrofa que no es la primera, y cuánto más probable es una de la lista
+  entra: 0, lista: 0, viene: 0,                 // a otra canción: qué parte de las veces se entra por una estrofa que no es la primera, y cuánto más probable es una de la lista, o una que puede venir ahora
   jumpV: 0.7, holdV: 0.6, jumpC: 0.85, holdC: 2.2,       // para saltar de renglón fuera de orden: seguridad y segundos sostenidos, si lo dice la letra (V) o solo los acordes (C)
   ahead: 8,                                     // cuadros que se adelanta la pantalla (lo que tarda en llegar el sonido)
   toNext: 0.55,           // del último sonido directo al renglón que sigue (sin descanso)
@@ -161,7 +161,7 @@ export class Seguidor {
     this.o = { ...DEF, ...opts };
     this.moldes = moldes || new Moldes();                              // compartidos: los mismos acordes con el mismo número
     this.lib = new Map(library.map((s) => [s.id, s]));
-    this.setlist = setlist.slice(); this.medleys = medleys; this.shifts = { ...shifts }; this.durs = durs;
+    this.setlist = setlist.slice(); this.vienen = null; this.medleys = medleys; this.shifts = { ...shifts }; this.durs = durs;
     this.by = new Map(); this.songs = []; this.cur = null; this.locked = false;
     this.t = 0; this.det = this.o.det; this.hear = 0; this.want = 0;
     this.shown = null; this.jump = null; this.chg = null; this.learnT = null; this.sil = 0; this.fit = 0; this.fitc = 0; this.heard = []; this.lz = 0;
@@ -350,8 +350,8 @@ export class Seguidor {
     if (outs.length) {
       const W = new Map(), q0 = 0.18 / Math.max(1, songs.length - 1), mas = new Map(); let E = 0, M = 0;
       for (const x of songs) x.sale = x.habia = 0;
-      for (const [s, end, mass] of outs) { E += end; M += mass; s.sale = end; s.habia = mass; const sg = end > 0 ? this.sigue(s.id) : null; if (sg && sg !== s.id) mas.set(sg, (mas.get(sg) || 0) + end * (o.pNext - q0)); }
-      for (const x of songs) { const w = 0.02 * x.sale + (E - x.sale) * q0 + (mas.get(x.id) || 0) + (M - x.habia) * o.stray * (o.lista && this.setlist.includes(x.id) ? o.lista : 1); if (w > 0) W.set(x, w); }
+      for (const [s, end, mass] of outs) { E += end; M += mass; s.sale = end; s.habia = mass; const sg = end > 0 ? this.sigue(s.id) : null; if (sg && sg !== s.id) mas.set(sg, (mas.get(sg) || 0) + end * (o.pNext - q0)); else if (end > 0 && o.viene && this.vienen) { const V = songs.filter((x) => x !== s && this.vienen.has(x.id)); for (const x of V) mas.set(x.id, (mas.get(x.id) || 0) + (end * (o.pNext - q0)) / V.length); } }
+      for (const x of songs) { const w = 0.02 * x.sale + (E - x.sale) * q0 + (mas.get(x.id) || 0) + (M - x.habia) * o.stray * (o.viene && this.vienen && this.vienen.has(x.id) ? o.viene : o.lista && this.setlist.includes(x.id) ? o.lista : 1); if (w > 0) W.set(x, w); }
       for (const [x, w0] of W) {
         if (!x.live) { x.live = true; x.b.fill(0); }
         const { nx0: t, n, ph, inst, jw } = x.c, w = w0 * (1 - o.entra);

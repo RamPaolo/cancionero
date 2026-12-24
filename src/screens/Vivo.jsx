@@ -59,7 +59,7 @@ export function VivoHome() {
       {boss ? <p class="lead-txt"><b>Tocar</b>: la letra con acordes, solo en tu celular. <b>En vivo</b>: además todos siguen tu canción en el suyo.</p>
         : <p class="lead-txt"><b>Tocar</b>: la letra con acordes de cada repertorio; baja sola y pasa de canción al toque.</p>}
       {!boss && groupRoom && <Btn kind="primary" block icon="radio" class="mb" onClick={() => go('/sala/' + groupRoom)}>Seguir al grupo en vivo</Btn>}
-      <OidoAviso />
+      {boss && <OidoAviso />}
       <h3 class="home-h">Elegir en el momento</h3>
       <div class="list mb">
         <Row id="misa" icon="church" title="Misa" sub="Eliges cada canto en su momento" />

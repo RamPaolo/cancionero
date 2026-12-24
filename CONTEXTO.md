@@ -1,4 +1,4 @@
-# Cancionero «Fuego de Pentecostés» — versión 8.0 (24 dic 2026)
+# Cancionero «Fuego de Pentecostés» — versión 8.1 (24 dic 2026)
 
 Leer esto primero en cada chat nuevo sobre el cancionero. Con Ram (en el grupo, **Paolo**) se habla en español
 sencillo, sin palabras técnicas; quiere las cosas completas y probadas, no descripciones. Cuida sus créditos.
@@ -47,6 +47,22 @@ en vivo, y armar misas y repertorios. Cuatro entornos: **Cantar**, **Practicar**
 - **Editor de acordes** (`ui/EditorLetra.jsx`, `lib/editar.js`, `lib/silabas.js`): se toca la sílaba; abajo, lo de la 1.ª vuelta y lo de la 2.ª ( ), varios en
   cada una; correrlos, cambiar la letra sin perderlos, traer los de otra estrofa, deshacer. Al pegar de internet, «E (A)» queda en un solo lugar.
 - Pruebas nuevas: `test/e2e_dirigir.py`, `test/e2e_editor.py`; `hoja_todas.py` comprueba que haya un solo tamaño de letra.
+
+### Practicar con el micrófono (v8.1): bajo, voz y piano
+- `screens/practicar/Cancion.jsx` (Ver, Esperar, Seguir, Ritmo), `Ejercicio.jsx` + `Secuencia.jsx`, `Afinador.jsx`; los motores, sin pantalla, en `engine/`:
+  - **`tono.js`**: qué nota suena, UNA a la vez (`Tono`, método NSDF; `Notas`: de mediciones a notas con su comienzo). Reconoce el Mi grave del bajo aunque el celular
+    no deje pasar esa frecuencia (le bastan los armónicos). Error ~0,3 centésimas; 28 de 28 notas de bajo grabado, a unos 0,13 s. `listenTono` (audio.js) lo corre cada 16 ms.
+  - **`linea.js`**: qué toca el bajo en cada acorde (una por acorde, 1 y 5, octava, caminando) con su cuerda y traste, moviendo poco la mano; y la voz de apoyo.
+  - **`ejercicios.js`**: patrones; los de voz se acomodan al rango (`vozLo`, `vozHi`, `vozCentro` en ajustes).
+  - **`metronomo.js`**: los golpes van en el reloj del SONIDO. Con `setTimeout` el pulso se atrasaba y se iba sumando.
+- **Piano por micrófono**: lo que estaba en la app anterior, ya completo: el oído de acordes recibe las teclas exactas que se ven (`hearer.target(pcs, allow, reg, now, keys)`), dice qué
+  falta (la tecla brilla), qué sobra, y usa la afinación guardada en Equipo. Un límite físico: si el bajo suena fuerte, sus armónicos tapan a veces la tercera o la quinta que falte.
+  También en «Notas que caen». Mientras el micrófono escucha, la app no suena (solo un clic sin tono), salvo «Uso audífonos».
+- **Seguir** usa el mismo oído del en vivo (`Oido`, `otras: false`); el bajo solo, por el orden de sus notas. Se borró `tracker.js`. Con la voz, la letra se puede tapar (`tapa`,
+  `abiertas` en SongSheet) y cada renglón se destapa cuando ya se cantó.
+- **El oído de la voz con datos**: solo se bajaba solo con wifi, y Paolo casi siempre anda con datos. Ahora `OidoAviso` (En vivo) lo ofrece con un botón, también cuando hay uno mejor.
+- No se hizo «enseñar la melodía cantándola»: probado con sus grabaciones a capela, la nota se le va corriendo y salía una melodía equivocada. Si se hace, que se enseñe tocándola en el piano.
+- Pruebas: `test/e2e_practica.py` (con muestras grabadas: `JUEGOS=bajo_dedos,fluid_piano,fluid_guitar_steel python3 test/bajar_muestras.py`), `test/oido/e2e_seguir.py` (sus grabaciones).
 
 ## El pedido del 19 dic (tarde) y cómo quedó (v7.1)
 
@@ -118,7 +134,7 @@ número del cancionero impreso («15. Viva la fe…»), nunca 1, 2, 3 por orden.
 página falla se pide a la copia de GitHub. Si se corta o cierran la app, sigue desde donde quedó («Seguir descargando (faltan …)»).
 Prueba con conexión mala: `python3 test/oido/e2e_descarga.py`.
 
-**El oído nuevo** (reemplaza a Vosk y a los dos seguidores anteriores en Tocar; Practicar sigue con `tracker.js`):
+**El oído nuevo** (reemplaza a Vosk y a los dos seguidores anteriores; desde la 8.1 también en Practicar › Seguir):
 - `src/oido/worker.js` (→ `oido-hilo.js`, un hilo aparte): recibe el sonido; cada 40 ms las 12 notas → parecido con cada acorde
   (`src/engine/acordes.js`); cada 320 ms el modelo propio dice qué **sonidos de la letra** se cantan y si alguien canta
   (ONNX Runtime; ~60 ms de cálculo por trozo). `src/oido/oido.js` lo maneja desde la pantalla; `rasgos.js` prepara el sonido.
@@ -252,12 +268,12 @@ de nubes y música a la derecha (la enredadera y la tira se repiten). Canción c
 ```
 src/main.jsx, app.jsx (rutas)  ·  sw.js (sin internet, «Hay una versión nueva»)  ·  index.html
 src/screens/ Home, Cantar (+SharedList), Follow, Practicar (+WhoBar, PiecesList), Notas, Vivo, Tocar, Crear, Editor,
-             Setlists, tocar/ (Misa, ListaHoy), Componer, Tiempo, Ajustes (+fichas), Grupo (encargado, nube, propuestas, lista), Ayuda, shared
-src/ui/ VivoStrip (franja), Ordenable (arrastrar), EditorLetra, kit, vista + useVista (qué pedazo se ve), Paper (hoja de Paolo) + paper-shapes, SongSheet, VozCard (descarga del oído), instruments, InstrumentDock,
+             Setlists, tocar/ (Misa, ListaHoy), practicar/ (Cancion, Secuencia, Ejercicio, Afinador), Componer, Tiempo, Ajustes (+fichas), Grupo (encargado, nube, propuestas, lista), Ayuda, shared
+src/ui/ VivoStrip (franja), Ordenable (arrastrar), EditorLetra, kit, vista + useVista (qué pedazo se ve), Paper (hoja de Paolo) + paper-shapes, SongSheet, VozCard (descarga del oído, y su aviso), instruments, UnaNota (mástil del bajo, línea de la voz), InstrumentDock,
         PianoRoll, art, QR, icons, router
 src/oido/ oido (desde la pantalla), worker (el hilo), rasgos (sonido → lo que ve el modelo), descarga, ritmo (lo aprendido)
-src/engine/ oyente (decide qué se muestra en Tocar), seguidor, acordes, fonemas (letra → sonidos), tracker (seguidor de acordes de Practicar),
-            audio (micrófono), legacy-core (oído 4 de la v2), midi, synth, judge, steps, voice, recorder, prac-core
+src/engine/ oyente (decide qué se muestra), seguidor, acordes, fonemas (letra → sonidos), audio (micrófono), tono + linea + ejercicios + metronomo (una nota
+            a la vez: bajo y voz), legacy-core (oído 4 de la v2: acordes de piano y guitarra en Practicar), midi, synth, judge, steps, voice, recorder, prac-core
 src/lib/ music, song, voicings, liturgy, util, update, idb, media (YouTube/audio/reloj), zip
 src/state/ sesion (el en vivo que dirijo), misa (momentos y lo que más se usa), store (ajustes, cancionero, repertorios, avance por persona, encargado, propuestas), library (ejercicios y
             piezas), admin (GitHub: comprobar clave, publicar solo, copia privada)
@@ -265,7 +281,7 @@ src/sync/ mqtt, room (salas firmadas), buzon (avisos y propuestas cifradas para 
 data/canciones.json  (el cancionero; en el sitio = cancionero.json)  ·  anterior/ (v2)
 tools/build.mjs  ·  tools/pdf/ (del PDF al cancionero)  ·  tools/art/ (íconos, og; hoja/: piezas del dibujo, tira.py,
 cinta.py, perfiles.py)  ·  tools/oido/ empacar.mjs (modelo + motor → piezas) y estudio/ (cómo se entrenó y cómo se mide)
-test/ e2e_dirigir (quien dirige, la misa, votos), e2e_editor, unit.test.mjs, oido.test.mjs, oyente.test.mjs, vista.test.mjs, tocar_renglones.py, e2e_actualizar.py (de lo publicado a lo nuevo), sim*.mjs, e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar,
+test/ e2e_dirigir (quien dirige, la misa, votos), e2e_editor, e2e_practica, unit.test.mjs, oido.test.mjs, oyente.test.mjs, vista.test.mjs, tocar_renglones.py, e2e_actualizar.py (de lo publicado a lo nuevo), e2e_live, e2e_midi, e2e_mic, e2e_upgrade (v3 → v4), e2e_tiempo, e2e_grabar,
       e2e_rutas, hoja_todas.py, shots.py, oido/ (e2e_envivo: dirige y sigue, lo que VE la gente; e2e_mano; e2e_real: sus grabaciones como micrófono; e2e_otra; e2e_descarga)
 ```
 
@@ -288,8 +304,7 @@ Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una 
 - Paolo tiene que activar el modo encargado en su celular (clave de GitHub) para editar y para que funcionen el
   buzón y la lista del grupo. Número de WhatsApp en Ajustes. «Cordero de Dios (borrador)» sin letra.
 - Probar en su celular y un sábado: hoja de letras, Tocar con pedal o baja sola, En vivo con el grupo, reconocimiento.
-- Oído: más grabaciones suyas (otras canciones, un sábado con el grupo, bombo y voces) para seguir entrenando; usar el seguidor
-  nuevo también en Practicar → Seguir.
+- Oído: más grabaciones suyas (otras canciones, un sábado con el grupo, bombo y voces) para seguir entrenando.
 - Si quiere: propuestas entre celulares, PDF/videos en la biblioteca.
 
 ## Historial
@@ -306,3 +321,4 @@ Publicar: solo desde el equipo encargado (v5, publica solo). **Al desplegar una 
 - 19 dic (tarde): v7.1: respaldo por niveles, cambio de canción en ~3 s, no salta cuando hablan, pantalla quieta, oído que se baja solo.
 - 19 dic (noche): v7.2: oído v8 (bombo, pandereta, varias voces), se actualiza solo; la app se pone al día sola al abrirla.
 - 24 dic: v8.0: acordes por vuelta, hoja de un solo tamaño, en vivo que no se pierde, misa eligiendo en el momento, editor nuevo.
+- 24 dic (tarde): v8.1: practicar bajo, voz y piano con el micrófono, afinador, ejercicios, metrónomo exacto, y el oído de la letra se puede bajar con datos.
