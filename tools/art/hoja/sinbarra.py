@@ -45,7 +45,9 @@ for j in range(w):                                         # debajo de la raya: 
     for i in range(h):
         if i + 0.5 > fin + 0.6: p[i, j, 3] = 0
 p[..., :3] = p[..., :3] * (1 - neg[..., None]); p[..., 3] = np.maximum(p[..., 3], 255 * neg)
-for x in range(0, xa):                                     # y lo blanco que quedaba debajo de la curva, a la izquierda, también
-    ys = osc(x)
-    if ys: im[max(ys) + 2:, x, 3] = 0
+# a la izquierda, debajo de la curva, el dibujo tapa de blanco el rojo de la banda: eso se queda, pero del color del papel (#fbfbf9)
+fondo = max(y for y in range(H) if o[y, 4, 3] > 200)                                                       # hasta dónde llegaba lo blanco
+for x in range(0, xb):
+    fin = (max(osc(x)) + 1) if x < xa and osc(x) else np.polyval(lo, x + .5)
+    for y in range(int(np.ceil(fin + 0.4)), fondo + 1): im[y, x] = (251, 251, 249, 255)
 guarda(im, o, (0, ya - 20, xb, H), f'{OUT}/cinta.webp')
