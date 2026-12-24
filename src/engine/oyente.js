@@ -21,6 +21,8 @@ export const OD = {
   // ---- ¿hablan o cantan? Sonidos por segundo de voz: cantando 3 a 7; rezando o avisando algo, 9 a 17. Hablando no se cambia nunca;
   // si salen rápido o calzan poco con la letra de la nueva (calza: cuánto prueba cada sonido), se espera el triple
   habla: 8.6, rapido: 7.2, calza: 0.45,
+  // ---- ¿dejaron de cantar? Entre canto y canto es más fácil que venga otra: tantos segundos sin voz, o la música que baja tantos decibeles
+  sinVoz: 3.5, bajaDb: 14, bajaS: 1.2,
   // ---- dudar de la canción (cs: qué tan seguro está de que es la de la pantalla)
   duda: 0.35, esperaDuda: 1.2, vuelve: 0.6, cand: 0.06,
   // ---- cuánto señalar dentro de la canción: solo si acierta 3 de cada 4 veces o más; baja rápido, sube apenas está seguro
@@ -49,10 +51,16 @@ export class Oyente {
   /** un cuadro de 40 ms, ya oído */
   oye(f) {
     this.t += 0.04;
-    this.S.hearFrame(f); this.D.hearFrame(f);
+    this.descanso(f); this.S.hearFrame(f); this.D.hearFrame(f);
     const h = f.hay >= 0 ? f.hay : 0, k = this.kv++ % 75; this.hay += (h - this.hay) * 0.04; this.hv[k] = h;
     // qué tan rápido salen los sonidos de la letra, en los últimos 3 s (por segundo de voz)
     if (k % 5 === 0) { const H = this.D.heard, t = this.D.t - 3; let n = 0, v = 0; for (let i = H.length - 1; i >= 0 && H[i][0] > t; i--) n++; for (let i = 0; i < 75; i++) v += this.hv[i]; this.vel = n / 3 / Math.max(0.25, v / 75); this.velm = Math.max(this.vel, this.velm * 0.985); this.calza = (this.D.fitc * HZ) / Math.max(1, n / 3); }
+  }
+  /** ¿están entre canto y canto? 2: paró la música o alguien habla; 1: siguen tocando pero nadie canta hace rato */
+  descanso(f) {
+    const o = this.o, d = this.des || (this.des = { fuerte: -60, bajo: 0, voz: 0 }), l = f.level != null ? f.level : -60;
+    d.fuerte = Math.max(l, d.fuerte - 0.01); d.bajo = l < d.fuerte - o.bajaDb ? d.bajo + 0.04 : 0; d.voz = f.hay < 0 || this.hay > 0.45 ? 0 : d.voz + 0.04;
+    this.D.suelta = d.bajo > o.bajaS || (f.hay >= 0 && this.vel > o.habla) ? 2 : d.voz > o.sinVoz ? 1 : 0;
   }
   /** quien dirige eligió la canción (a mano). pos: desde dónde (o null: del comienzo). inicio: recién empieza a escuchar (la que
       está puesta puede no ser la que van a cantar: no se defiende) */

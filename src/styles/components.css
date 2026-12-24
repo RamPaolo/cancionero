@@ -128,7 +128,7 @@ button.chip { cursor: pointer; min-height: 28px; }
 
 /* avisos */
 .toast {
-  position: fixed; left: 50%; bottom: calc(1rem + var(--safe-b)); transform: translateX(-50%); z-index: 200; max-width: min(92vw, 480px);
+  position: fixed; left: 50%; bottom: calc(1rem + var(--safe-b)); transform: translateX(-50%); z-index: 200; width: max-content; max-width: min(92vw, 480px);
   display: flex; align-items: center; gap: .7rem; background: #26282c; color: #fff; padding: .6rem .85rem; border-radius: 12px; box-shadow: var(--shadow-2);
   font-weight: 600; font-size: .875rem; animation: up .2s ease;
 }
