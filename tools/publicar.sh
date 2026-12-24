@@ -3,6 +3,7 @@
 #   bash tools/publicar.sh "mensaje"      (SITIO: carpeta con la rama main; por defecto ../cancionero)
 set -e
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"; SITIO="${SITIO:-$RAIZ/../cancionero}"; cd "$SITIO"
+(cd "$RAIZ" && npm run -s revisa) || { echo "¡OJO! Hay nombres sin definir o sin usar: arréglalos antes de publicar"; exit 1; }          # (el 24 dic se publicó una versión a la que le faltaba un nombre, y la misa con micrófono fallaba)
 git fetch -q --depth 20 origin main; git checkout -q main; git reset -q --hard origin/main
 # ¿quién tiene el cancionero más nuevo? (la versión es la hora). Lo que publicó él desde la app nunca se pisa
 QUIEN=$(python3 - "$RAIZ/data/canciones.json" <<'P'

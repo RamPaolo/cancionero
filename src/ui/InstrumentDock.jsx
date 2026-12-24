@@ -1,5 +1,5 @@
 /* Panel del instrumento: el acorde que toca ahora (grande) con su dibujo para tu instrumento y el que sigue */
-import { useMemo, useRef } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { FretDiagram, BassDiagram, PianoKeys } from './instruments.jsx';
 import { closeVoicing, rootVoicing, chordOf, mod12, noteName, transposeTok, qualWords } from '../lib/music.js';
 import { setting } from '../state/store.js';

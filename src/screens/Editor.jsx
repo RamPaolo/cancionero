@@ -1,8 +1,8 @@
 /* Editor de canciones: datos, letra con acordes (tocando cada sílaba, ver EditorLetra; o como texto) y vista previa */
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { go, back, route } from '../ui/router.js';
+import { go, route } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
-import { Page, IconBtn, Seg, Btn, Field, Chip, Sheet, MenuItem, useConfirm, Empty } from '../ui/kit.jsx';
+import { Page, IconBtn, Seg, Btn, Field, Chip, Sheet, useConfirm, Empty } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
 import { songById, saveSong, deleteSong, revertSong, sections, massParts, notify, setting, setSetting, book, displayTitle, isAdmin, inbox, decisions, credits } from '../state/store.js';
 import { propose } from '../sync/buzon.js';

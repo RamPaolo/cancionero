@@ -10,7 +10,7 @@ import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
 import { songs, songById, modelOf, displayTitle, numTitle, songRef, setting, setSetting, settings, credits, notify, sections, saveSetlist, prefOf, setPref, findSet, isAdmin, load, save } from '../state/store.js';
 import { live, eco, votos, olvidaVotos, peersCount, startLeading, leadState, leadSong, leadSet } from '../sync/room.js';
 import { sesion, guardaSesion, otroEquipo, terminando } from '../state/sesion.js';
-import { misaVacia, anotaUso, nombreMomento } from '../state/misa.js';
+import { misaVacia, anotaUso, nombreMomento, cantosDe } from '../state/misa.js';
 import { VivoStrip, useTerminar } from '../ui/VivoStrip.jsx';
 import { mueve } from '../ui/Ordenable.jsx';
 import { Momentos, EligeCanto, FilaElige, nombreDe } from './tocar/Misa.jsx';

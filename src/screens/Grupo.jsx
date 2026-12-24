@@ -1,16 +1,16 @@
 /* Encargado y grupo: activar el modo encargado (clave de GitHub), la nube (publicar solo y copia privada),
    las propuestas que llegan (aprobar o no) y quiénes tienen la app. Los demás ven aquí sus propuestas. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { go, back } from '../ui/router.js';
+import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
-import { Page, Btn, Field, Switch, Sheet, MenuItem, useConfirm, Empty, Chip, Spinner } from '../ui/kit.jsx';
+import { Page, Btn, Field, Switch, Sheet, MenuItem, useConfirm, Empty, Chip } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
 import {
-  admin, isAdmin, book, songById, displayTitle, setting, setSetting, notify, members, inbox, decisions, pendingInbox, myProps,
-  saveSong, sections, credits,
+  admin, isAdmin, songById, setting, setSetting, notify, members, inbox, decisions, pendingInbox, myProps,
+  saveSong, credits,
 } from '../state/store.js';
 import { cloud, publishNow, verifyToken, becomeAdmin, leaveAdmin, tokenUrl, siteRepo, remoteBackup, restoreBackup, setBackupPass, backupInfo, oldToken, unpublished, schedulePublish } from '../state/admin.js';
-import { syncInbox, stopInbox, inboxState, withdraw, announce, announceState } from '../sync/buzon.js';
+import { syncInbox, stopInbox, inboxState, withdraw, announce } from '../sync/buzon.js';
 import { buildModel } from '../lib/song.js';
 import { fmtShort, hash32 } from '../lib/util.js';
 

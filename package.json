@@ -1,11 +1,12 @@
 {
   "name": "cancionero-fdp",
-  "version": "8.1.0",
+  "version": "8.1.1",
   "description": "Cancionero Fuego de Pentecostés (RCC Cusco)",
   "main": "index.js",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node --test test/unit.test.mjs test/oido.test.mjs test/vista.test.mjs test/oyente.test.mjs"
+    "test": "eslint --ext .js,.jsx src && node --test test/unit.test.mjs test/oido.test.mjs test/vista.test.mjs test/oyente.test.mjs",
+    "revisa": "eslint --ext .js,.jsx src"
   },
   "keywords": [],
   "author": "",
@@ -24,6 +25,8 @@
   "devDependencies": {
     "aedes": "^0.51.3",
     "esbuild": "^0.24.2",
+    "eslint": "^8.57.1",
+    "eslint-plugin-react": "^7.37.5",
     "ws": "^8.23.2"
   },
   "type": "module"

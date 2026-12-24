@@ -1,6 +1,6 @@
 /* Seguir al grupo en vivo: la letra (o los acordes) de lo que se está cantando, sola, sin tocar nada */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { go, appUrl } from '../ui/router.js';
+import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Sheet, MenuItem, Chip, Empty, Spinner, Switch } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
@@ -11,7 +11,6 @@ import { sesion } from '../state/sesion.js';
 import { songById, modelOf, displayTitle, numTitle, songNum, setting, setSetting, settings, credits, massParts, isAdmin } from '../state/store.js';
 import { keepAwake } from '../lib/util.js';
 import { lineText } from '../lib/song.js';
-import { hash32 } from '../lib/util.js';
 import { TextSizeSheet } from './Cantar.jsx';
 import { InstrumentPicker, NotationPicker } from './shared.jsx';
 import { InstrumentVisual, ChordBig, soundingTok } from '../ui/InstrumentDock.jsx';

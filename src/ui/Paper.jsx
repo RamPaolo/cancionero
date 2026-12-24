@@ -10,7 +10,7 @@
    v7 (pedido del 19 dic): un renglón del cancionero = UN renglón de la pantalla, siempre; nunca se parte.
    v8 (pedido del 24 dic): toda la letra de una canción del MISMO tamaño y con el espacio de su cancionero (más suelta si es
    corta), rayitas de puntos suaves en los coros, y sin la barra celeste de la izquierda. Los demás dibujos no se tocan. */
-import { useLayoutEffect, useRef, useState, useEffect } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { SongSheet, fixCollisions } from './SongSheet.jsx';
 import { credits, sections, massParts, setting } from '../state/store.js';
 import { keyName, mod12 } from '../lib/music.js';
@@ -112,7 +112,7 @@ function jesusMin(y0, y1) {
 export function layoutPaper(paper, { chords, scale, fillH }) {
   const sheet = paper.querySelector('.pp-lyrics .song-sheet'), body = paper.querySelector('.pp-body'), foot = paper.querySelector('.pp-foot');
   if (!sheet || !body || !foot || !paper.clientWidth) return null;
-  const W = paper.clientWidth, u = W / 1568, footH = (W * PP.FOOTH) / PP.FOOTW, free = (SH.jesus.free - 14) * u, top0 = PP.TOP * u, LM = PP.LM * u, EJE = PP.EJE * u;
+  const W = paper.clientWidth, u = W / 1568, footH = (W * PP.FOOTH) / PP.FOOTW, free = (SH.jesus.free - 14) * u, LM = PP.LM * u, EJE = PP.EJE * u;
   const els = [...sheet.querySelectorAll('.blk-label, .ln, .blk-fin')].filter((el) => el.offsetParent !== null);
   if (!els.length) return null;
   const set = (k, v) => paper.style.setProperty(k, v), mez = ([a, b], t) => a + (b - a) * t;

@@ -1,0 +1,8 @@
+{
+  "root": true, "env": { "browser": true, "es2022": true, "worker": true, "node": true },
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module", "ecmaFeatures": { "jsx": true } },
+  "plugins": ["react"], "settings": { "react": { "pragma": "h", "version": "18" } },
+  "globals": { "__OIDO_MB__": "readonly", "__APPV__": "readonly", "AudioWorkletProcessor": "readonly", "registerProcessor": "readonly", "sampleRate": "readonly" },
+  "ignorePatterns": ["src/sw.js", "src/engine/legacy-core.js", "src/engine/prac-core.js"],
+  "rules": { "no-undef": "error", "react/jsx-no-undef": "error", "react/jsx-uses-vars": "error", "no-unused-vars": ["error", { "args": "none", "caughtErrors": "none" }], "no-dupe-keys": "error", "no-const-assign": "error", "no-unreachable": "error" }
+}

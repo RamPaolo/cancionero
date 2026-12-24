@@ -7,7 +7,7 @@ import { route, go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Sheet, Empty, Switch, Field } from '../ui/kit.jsx';
 import { PianoKeys } from '../ui/instruments.jsx';
-import { songs, songById, modelOf, setting, setSetting, settings, progressOf, favorites, notify, credits } from '../state/store.js';
+import { songs, songById, modelOf, setting, setSetting, progressOf, favorites, notify, credits } from '../state/store.js';
 import { InstrumentPicker, INSTR_LIST } from './shared.jsx';
 import { useSongSearch, SongRow } from './Cantar.jsx';
 import { midi, enableMidi, onMidi, sounding, noteOn as kbOn, noteOff as kbOff } from '../engine/midi.js';

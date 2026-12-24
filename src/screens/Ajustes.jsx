@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, Btn, Field, Seg, Switch, Sheet, MenuItem, useConfirm, Stepper } from '../ui/kit.jsx';
-import { settings, setting, setSetting, groupInfo, credits, book, userSongs, setlists, notify, load, save, songs, saveSong, saveSetlist, songById, isAdmin, admin } from '../state/store.js';
+import { setting, setSetting, groupInfo, credits, book, notify, load, songs, saveSong, saveSetlist, songById, isAdmin } from '../state/store.js';
 import { buildBook } from '../state/admin.js';
 import { CloudStatus } from './Grupo.jsx';
 import { profiles, progressFor, displayTitle } from '../state/store.js';
@@ -31,7 +31,6 @@ export function Ajustes() {
   useEffect(() => { if (boss) leaderKey().then((k) => setRoom(k.room)).catch(() => {}); }, []);
   const setG = (k, v) => { groupInfo.value = { ...groupInfo.value, [k]: v }; };
   const setC = (k, v) => { groupInfo.value = { ...groupInfo.value, contact: { ...(groupInfo.value.contact || {}), [k]: v } }; };
-  const edits = Object.keys(userSongs.value).length;
   const backup = () => {
     const data = {};
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('fdp3.') && !['fdp3.book', 'fdp3.gh', 'fdp3.leaderKey', 'fdp3.admin', 'fdp3.buzon', 'fdp3.respaldo'].includes(k)) data[k] = localStorage.getItem(k); }

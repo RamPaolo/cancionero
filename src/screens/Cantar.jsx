@@ -1,9 +1,9 @@
 /* Cantar: para todos. Lista sencilla de canciones y letra grande, con el aviso cuando el grupo está en vivo */
 import { useMemo, useState, useEffect, useRef } from 'preact/hooks';
-import { go, back, appUrl, route } from '../ui/router.js';
+import { go, appUrl, route } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Chip, Btn, Sheet, MenuItem, Empty, Stepper } from '../ui/kit.jsx';
-import { SongSheet, chordFormatter, songAsText } from '../ui/SongSheet.jsx';
+import { chordFormatter, songAsText } from '../ui/SongSheet.jsx';
 import { Paper, PaperCredits } from '../ui/Paper.jsx';
 import { songs, songById, modelOf, displayTitle, numTitle, songNum, songRef, sections, massParts, settings, setSetting, setting, searchIndex, favorites, toggleFav, pushRecent, recent, credits, notify, isAdmin } from '../state/store.js';
 import { fold, firstLine } from '../lib/song.js';

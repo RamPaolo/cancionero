@@ -6,7 +6,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Chip, Empty } from '../ui/kit.jsx';
-import { songs, sections, massParts, displayTitle, songById, userSongs, isAdmin, visibleSets, pendingInbox, members, credits, myProps } from '../state/store.js';
+import { songs, sections, userSongs, isAdmin, visibleSets, pendingInbox, credits, myProps } from '../state/store.js';
 import { useSongSearch, SongRow } from './Cantar.jsx';
 import { fmtDate, todayISO, nCanciones } from '../lib/util.js';
 import { season } from '../lib/liturgy.js';

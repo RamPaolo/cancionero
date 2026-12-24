@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
-import { Btn, Chip, IconBtn } from '../ui/kit.jsx';
+import { Btn, IconBtn } from '../ui/kit.jsx';
 import { Flame } from '../ui/art.jsx';
-import { credits, visibleSets, songById, displayTitle, numTitle, recent, isAdmin, pendingInbox, book, setting, myProps } from '../state/store.js';
+import { credits, visibleSets, songById, numTitle, recent, isAdmin, pendingInbox, book, setting, myProps } from '../state/store.js';
 import { NameCard } from './Grupo.jsx';
 import { misaDeAhora } from '../lib/liturgy.js';
 import { todayISO, fmtDate } from '../lib/util.js';

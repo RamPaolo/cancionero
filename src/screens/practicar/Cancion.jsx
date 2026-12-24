@@ -9,7 +9,7 @@ import { Icon } from '../../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Sheet, Chip, Empty, Switch, Stepper, Field } from '../../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../../ui/SongSheet.jsx';
 import { InstrumentVisual, ChordBig, soundingTok } from '../../ui/InstrumentDock.jsx';
-import { Mastil, VozTraza, nota } from '../../ui/UnaNota.jsx';
+import { Mastil, VozTraza } from '../../ui/UnaNota.jsx';
 import { VozCard } from '../../ui/VozCard.jsx';
 import { songById, modelOf, displayTitle, numTitle, setting, setSetting, settings, progressOf, updateProgress, prefOf, setPref } from '../../state/store.js';
 import { InstrumentPicker, NotationPicker, KeyControl, INSTR_LIST } from '../shared.jsx';
@@ -70,7 +70,7 @@ export function PracticeSong({ id }) {
   const [playing, setPlaying] = useState(false);
   const [withSound, setWithSound] = useState(true);
   const una = inst === 'bajo' || inst === 'voz';     // se oye una nota a la vez
-  const [input, setInput] = useState(midi.value.status === 'on' && inst !== 'voz' ? 'midi' : 'mic');
+  const [entrada, setInput] = useState(midi.value.status === 'on' ? 'midi' : 'mic'), input = inst === 'voz' ? 'mic' : entrada;
   const [oye, setOye] = useState(false);            // «Al ritmo»: que me escuche y cuente los que entraron a tiempo
   const [fonos, setFonos] = useState(false);        // con audífonos la app puede sonar mientras escucha
   // «Al ritmo» con la grabación: si la canción tiene sus acordes marcados en el tiempo (video o audio del ensayo)

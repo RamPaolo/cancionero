@@ -8,7 +8,7 @@
      'Yo le a[D]labo'         letra con cada acorde anclado a su sílaba
      'en [E (A)]ti'           varios acordes en la misma sílaba: afuera del paréntesis, la primera vuelta; adentro, la segunda
      'Se[E]ñor. [(A B7) (A)](x2)'   al final de lo que se repite: lo que va después de la 1.ª vuelta y lo que va después de la 2.ª */
-import { splitTok, parseChord, isChordTok, detectKey, parseKey, chordOf } from './music.js';
+import { splitTok, isChordTok, detectKey, parseKey, chordOf } from './music.js';
 
 export const REPEAT_RE = /\(\s*[xX]\s*(\d+)\s*\)|(?:^|\s)[xX]\s?(\d+)(?=\s*$)/;
 

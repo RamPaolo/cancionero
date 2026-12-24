@@ -11,7 +11,8 @@ import { Seguidor, HZ } from './seguidor.js';
 
 export const OD = {
   // ---- cambiar de canción
-  seguro: 0.95, clarisimo: 0.9975,         // qué tan segura tiene que estar D de la canción nueva
+  seguro: 0.85, clarisimo: 0.9975,         // qué tan segura tiene que estar D de la canción nueva
+  seguroSig: 0.6, calzaSig: 0,             // … y si es de las que pueden venir ahora (los cantos de este momento de la misa, la siguiente de la lista)
   esperaSig: 0.3, esperaLista: 0.5, esperaOtra: 0.5,        // y cuántos segundos seguidos: la que sigue, una de la lista, cualquier otra
   calma: 7, calmaX: 2.5,         // recién cambió sola: los siguientes segundos pide más (que no vaya y venga)
   mano: 12,                      // la eligió quien dirige: no vuelve sola a la anterior en este rato
@@ -20,7 +21,7 @@ export const OD = {
   comun: 0.8, propio: 0.5, esperaComun: 9,   // un renglón que también está (casi igual) en la canción de ahora no prueba que cambiaron
   // ---- ¿hablan o cantan? Sonidos por segundo de voz: cantando 3 a 7; rezando o avisando algo, 9 a 17. Hablando no se cambia nunca;
   // si salen rápido o calzan poco con la letra de la nueva (calza: cuánto prueba cada sonido), se espera el triple
-  habla: 8.6, rapido: 7.2, calza: 0.45,
+  habla: 8.6, rapido: 7.2, calza: 0.25,
   // ---- ¿dejaron de cantar? Entre canto y canto es más fácil que venga otra: tantos segundos sin voz, o la música que baja tantos decibeles
   sinVoz: 3.5, bajaDb: 14, bajaS: 1.2,
   // ---- dudar de la canción (cs: qué tan seguro está de que es la de la pantalla)
@@ -33,7 +34,7 @@ export const OD = {
    cuánto cree el otro seguidor en esta canción (c). Con la voz (V) y solo con acordes (A): [base, p, f, c] */
 const PESOS = { V: { r: [-2.56, 0.63, 1.09, 0.32], p: [-2.8, 0.73, 0.49, 0.36], s: [0.08, 0, 1.66, 0.49] }, A: { r: [-1.19, 0.79, 1.05, 0.13], p: [-0.94, 0.82, 1.24, 0.24], s: [2.27, 0, 0.88, 0.48] } };
 const lg = (p, e) => Math.log((p + e) / (1 + e - p)), seg = (w, p, f, c) => 1 / (1 + Math.exp(-(w[0] + w[1] * lg(p, 0.01) + w[2] * f + w[3] * c)));
-const DOPT = { V: [1], entra: 0.4, lista: 3, viene: 3, lost: 1e-5 }, SOPT = { lost: 1e-5, holdV: 0.35 };
+const DOPT = { V: [1], entra: 0.4, lista: 3, viene: 30, pausa: [0, 0.02, 0.08], lost: 1e-5 }, SOPT = { lost: 1e-5, holdV: 0.35 };
 
 export class Oyente {
   /** {library, setlist, medleys, shifts, durs, otras: ¿puede ir a una canción que no está en la lista?} */
@@ -112,14 +113,14 @@ export class Oyente {
       const sig = this.viene(otra.id), enLista = this.lista.includes(otra.id) || sig, b = D.best(otra.x);
       const com = this.cur && S.cur ? this.parecido(otra.x, b.q, S.cur) >= o.comun : false;
       const voto = this.votos.get(otra.id) > 0;                                  // alguien del grupo avisó que cantan esta: basta con menos
-      if (habla || otra.p < Math.min(entiende ? o.seguro : o.soloAc, voto ? o.conVoto : 1)) this.dk = null;
+      if (habla || otra.p < Math.min(entiende ? (sig ? o.seguroSig : o.seguro) : o.soloAc, voto ? o.conVoto : 1)) this.dk = null;
       else {
         if (!this.dk || this.dk.id !== otra.id) this.dk = { id: otra.id, at: t, ya: t, propio: 0 }; if (!com && b.p > 0.5) this.dk.propio += t - this.dk.ya; this.dk.ya = t;
         const va = t - this.dk.at, rato = t - this.ult.at; let pide = Infinity;
         if (entiende) pide = sig ? o.esperaSig : enLista ? o.esperaLista : o.esperaOtra;
         else if (enLista) pide = o.esperaAc;
         if (entiende && otra.p > o.clarisimo && this.calza > 0.8 && this.vel < o.rapido) pide = Math.min(pide, 0.16);     // clarísimo: ya
-        if (entiende && (this.vel > o.rapido || this.velm > o.habla || this.calza < o.calza)) pide *= 3;       // quizás hablan (o hablaban hace un momento)
+        if (entiende && (this.vel > o.rapido || this.velm > o.habla || this.calza < (sig ? o.calzaSig : o.calza))) pide *= 3;       // quizás hablan (o hablaban hace un momento)
         if (!this.cur) pide = Math.min(pide, entiende ? 0.6 : 1.2);
         else if (this.ult.mano && rato < o.mano) pide = otra.id === this.ult.de ? Infinity : pide * 2; else if (!this.ult.mano && rato < o.calma && this.ult.de) pide *= o.calmaX;
         if (voto) pide *= 0.5;

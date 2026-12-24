@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { go } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
-import { Page, IconBtn, Seg, Btn, Field, Stepper, Chip, Empty, useConfirm } from '../ui/kit.jsx';
-import { diatonic, keyName, chordOf, mod12 } from '../lib/music.js';
+import { Page, IconBtn, Seg, Btn, Field, Stepper, Chip, useConfirm } from '../ui/kit.jsx';
+import { diatonic, keyName } from '../lib/music.js';
 import { guitarShape } from '../lib/voicings.js';
 import { closeVoicing } from '../lib/music.js';
 import { strum, pianoChord, click, audioCtx } from '../engine/synth.js';

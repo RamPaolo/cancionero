@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { Icon } from './icons.jsx';
 import { IconBtn, Btn, Sheet, MenuItem, Chip, Field } from './kit.jsx';
 import { fixCollisions } from './SongSheet.jsx';
-import { partes, une, leeLugar, escribeLugar, ponEn, corre, cambiaLetra, copiaAcordes, sueltosDe, sueltosA } from '../lib/editar.js';
+import { partes, leeLugar, escribeLugar, ponEn, corre, cambiaLetra, copiaAcordes, sueltosDe, sueltosA } from '../lib/editar.js';
 import { inicios } from '../lib/silabas.js';
 import { isChordTok } from '../lib/music.js';
 import { notify } from '../state/store.js';

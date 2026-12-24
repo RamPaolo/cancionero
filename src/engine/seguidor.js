@@ -11,7 +11,6 @@
    sola pista se equivoca.
    Mismo resultado que el oído anterior: {song: {id, tr}, pos: {block, line, seg, oi}, status, conf, fit, suggest}. */
 import { textPhones, IGUAL, fonId } from './fonemas.js';
-import { chordOf, mod12 } from '../lib/music.js';
 import { lineText, enOrden, deVuelta, lugares } from '../lib/song.js';
 import { Moldes } from './acordes.js';
 
