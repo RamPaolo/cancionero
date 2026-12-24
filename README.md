@@ -6,3 +6,5 @@ rama `codigo`, carpeta `tools/oido/estudio/LEEME.md` (cargar con `tren/net.py`: 
 
 Parte de `zipformer-streaming-robust-es-v0` de Bookbot (Apache 2.0) y se adaptó con habla peruana de Google (OpenSLR 73, CC BY-SA 4.0), GuitarSet
 (CC BY 4.0), voces sintéticas de Piper y grabaciones propias del ministerio. Licencia: CC BY-SA 4.0.
+
+**24 dic 2026: v9** (el archivo es el mismo, con los pesos nuevos; el de v8 está en el commit anterior). 75 min más de entrenamiento desde v8, con 7 horas nuevas de canto sintético, eco de iglesia, asambleas y gente hablando.
