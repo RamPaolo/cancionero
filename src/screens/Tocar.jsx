@@ -7,10 +7,10 @@ import { go, back } from '../ui/router.js';
 import { Icon } from '../ui/icons.jsx';
 import { Page, IconBtn, Seg, Btn, Sheet, MenuItem, Empty, Switch, Field, Stepper, Spinner } from '../ui/kit.jsx';
 import { SongSheet, chordFormatter } from '../ui/SongSheet.jsx';
-import { songs, songById, modelOf, displayTitle, numTitle, songRef, setting, setSetting, settings, massParts, credits, notify, sections, saveSetlist, prefOf, setPref, findSet, isAdmin, load, save } from '../state/store.js';
+import { songs, songById, modelOf, displayTitle, numTitle, songRef, setting, setSetting, settings, credits, notify, sections, saveSetlist, prefOf, setPref, findSet, isAdmin, load, save } from '../state/store.js';
 import { live, eco, votos, olvidaVotos, peersCount, startLeading, leadState, leadSong, leadSet } from '../sync/room.js';
 import { sesion, guardaSesion, otroEquipo, terminando } from '../state/sesion.js';
-import { misaVacia, cantosDe, anotaUso, nombreMomento } from '../state/misa.js';
+import { misaVacia, anotaUso, nombreMomento } from '../state/misa.js';
 import { VivoStrip, useTerminar } from '../ui/VivoStrip.jsx';
 import { mueve } from '../ui/Ordenable.jsx';
 import { Momentos, EligeCanto, FilaElige, nombreDe } from './tocar/Misa.jsx';
@@ -19,7 +19,7 @@ import { KeyControl } from './shared.jsx';
 import { useSongSearch } from './Cantar.jsx';
 import { ShareRoom } from './Vivo.jsx';
 import { Oido, prepararVoz } from '../oido/oido.js';
-import { oidoListo, bajada, bajarSolo } from '../oido/descarga.js';
+import { oidoListo, bajada, bajarSolo, porBajar } from '../oido/descarga.js';
 import { useVista } from '../ui/useVista.js';
 import { ritmos, guardaRitmo } from '../oido/ritmo.js';
 import { VozCard } from '../ui/VozCard.jsx';
@@ -522,7 +522,7 @@ export function Tocar({ setId, share }) {
         </div>
         {listening && <div class="play-ear"><span class={'dot ' + (st && nivel >= 2 && st.song ? 'ok' : 'wait')} />{statusTxt}{st && st.song && st.pos && nivel === 3 ? ' · seguridad ' + Math.max(5, Math.min(99, Math.round(100 * (st.cr || 0)))) + ' %' : ''}{src === 'mic' && <span class="meter"><i style={{ width: Math.max(0, Math.min(100, (mic.value.level + 90) * 1.4)) + '%' }} /></span>}
           {src === 'mic' && st && st.voz && st.oye ? <span class="ear-heard">«{st.oye}»</span> : null}
-          {src === 'mic' && bajada.value.status !== 'ready' && !oidoListo() && <button type="button" class="linkish ear-voz" onClick={() => setSheet('mas')}>{bajada.value.status === 'loading' ? 'Descargando el oído de la letra…' : 'Que entienda también la letra →'}</button>}
+          {src === 'mic' && setting('vozOido') !== false && porBajar() && <button type="button" class="linkish ear-voz" onClick={() => setSheet('mas')}>{porBajar() === 'mejor' ? (bajada.value.nuevo && bajada.value.nuevo.status === 'loading' ? 'Actualizando el oído de la letra…' : 'Hay un oído mejor: actualizar →') : bajada.value.status === 'loading' ? 'Descargando el oído de la letra…' : 'Que entienda también la letra →'}</button>}
         </div>}
       </div>
 

@@ -7,11 +7,12 @@ import { closeVoicing, rootVoicing, chordOf, isBlack, mod12, noteName, NUMS } fr
 const SH = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const tr = (tok, s) => { const c = chordOf(tok); if (!c) return tok; return SH[mod12(c.root + s)] + c.qual + (c.bass != null ? '/' + SH[mod12(c.bass + s)] : ''); };
 
-export function PianoRoll({ steps, i, shift = 0, part = 'acordes', mode, playing, bpm = 80, pressed = [], wrong = [], notation = 'en', lo = 36, hi = 84 }) {
+export function PianoRoll({ steps, i, shift = 0, part = 'acordes', mode, playing, bpm = 80, pressed = [], wrong = [], falta = [], voces, notation = 'en', lo = 36, hi = 84 }) {
   const cv = useRef(null);
   const t0 = useRef({ i, at: performance.now() });
   // voces con enlace suave (la mano no salta)
   const voices = useMemo(() => {
+    if (voces) return voces;
     const out = []; let prev = null;
     for (const s of steps) {
       const tok = tr(s.tok, shift);
@@ -19,7 +20,7 @@ export function PianoRoll({ steps, i, shift = 0, part = 'acordes', mode, playing
       out.push(v); prev = v;
     }
     return out;
-  }, [steps, shift, part]);
+  }, [steps, shift, part, voces]);
   const starts = useMemo(() => { const o = []; let b = 0; for (const s of steps) { o.push(b); b += s.beats; } o.push(b); return o; }, [steps]);
   useEffect(() => { t0.current = { i, at: performance.now() }; }, [i]);
   useEffect(() => {
@@ -77,7 +78,7 @@ export function PianoRoll({ steps, i, shift = 0, part = 'acordes', mode, playing
   return (
     <div class="roll-wrap">
       <div class="roll"><canvas ref={cv} /></div>
-      <PianoKeys lo={lo} hi={hi} right={v && part !== 'bajo' ? v.right : []} left={v && part !== 'derecha' && part !== 'facil' ? [v.left] : []} pressed={pressed} wrong={wrong} labels={notation === 'num' ? 'num' : 'none'} />
+      <PianoKeys lo={lo} hi={hi} right={v && part !== 'bajo' ? v.right : []} left={v && part !== 'derecha' && part !== 'facil' ? [v.left] : []} pressed={pressed} wrong={wrong} falta={falta} labels={notation === 'num' ? 'num' : 'none'} />
     </div>
   );
 }

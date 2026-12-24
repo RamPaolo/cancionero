@@ -159,3 +159,6 @@ button.chip { cursor: pointer; min-height: 28px; }
 .pad-sm { padding: .35rem .2rem; }
 .ear-heard { display: block; width: 100%; font: italic 500 .74rem/1.3 var(--f-ui); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ear-voz { display: block; font-size: .74rem; margin-top: .1rem; }
+
+.oido-aviso { display: flex; gap: .6rem; align-items: flex-start; padding: .65rem .7rem; margin: 0 0 .8rem; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--env) 45%, var(--line)); background: color-mix(in srgb, var(--env) 7%, var(--surface)); }
+.oido-aviso b { display: block; font-size: .95rem; } .oido-aviso small { display: block; font-size: .8rem; line-height: 1.35; color: var(--muted); } .oido-aviso .voz-prog { margin-top: .4rem; } .oido-aviso .voz-prog span { color: var(--ink); } .oido-aviso .row { align-items: center; flex-wrap: wrap; }

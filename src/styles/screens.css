@@ -435,3 +435,7 @@ label.btn { cursor: pointer; }
 .ed-pal button.otro { background: var(--surface2); } .ed-pal button.on { background: var(--chord); border-color: var(--chord); color: #fff; } .ed-pal .arma { font: 600 .82rem var(--f-ui); color: var(--env); }
 .editor .page-body { padding-bottom: 13rem; }
 .editor .toolbar .seg { flex: none; } .editor .toolbar .seg span { overflow: visible; }
+.pr-transport .seg button { padding: .3rem .2rem; } .pr-transport .seg span { overflow: visible; }
+.pr-atajos { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .8rem; }
+.nt-dice { flex: 1; font-size: .85rem; color: var(--muted); text-align: center; } .nt-dice.ok { color: var(--ok); font-weight: 700; } .nt-dice.bad { color: var(--bad); font-weight: 700; } .nt-dice.info { color: var(--ink); font-weight: 700; }
+.score-card .seg { margin: .5rem 0; } .score-card .btn { margin-top: .5rem; } .af-nota { text-align: center; }

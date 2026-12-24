@@ -19,6 +19,7 @@ const P = {
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
+  speaker: 'M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
   mover: 'M4 8h16M4 12h16M4 16h16',
   trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',

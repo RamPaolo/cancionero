@@ -14,7 +14,7 @@ export function soundingTok(tok, shift) {
 /** acorde que se toca (forma) cuando hay cejilla: lo que suena menos la cejilla */
 export const shapeTok = (tok, capo) => (capo ? transposeTok(tok, { shift: -capo, spell: 'sharp', notation: 'en' }) : tok);
 
-export function InstrumentVisual({ tok, instrument, notation = 'en', capo = 0, pressed = [], wrong = [], part = 'acordes', size = 1, big, prevRef }) {
+export function InstrumentVisual({ tok, instrument, notation = 'en', capo = 0, pressed = [], wrong = [], falta = [], part = 'acordes', size = 1, big, prevRef, voz }) {
   if (!tok || !chordOf(tok)) return <div class="pr-visual muted">—</div>;
   const left = setting('leftHanded');
   if (instrument === 'guitarra' || instrument === 'ukelele' || instrument === 'charango') {
@@ -26,16 +26,16 @@ export function InstrumentVisual({ tok, instrument, notation = 'en', capo = 0, p
     const c = chordOf(tok);
     return <div class="pr-visual voz-note"><span class="muted small">Nota de apoyo</span><b>{noteName(c.root, 'sharp', notation === 'num' ? 'num' : notation === 'es' ? 'es' : 'en')}</b></div>;
   }
-  return <PianoVisual tok={tok} notation={notation} pressed={pressed} wrong={wrong} part={part} big={big} prevRef={prevRef} />;
+  return <PianoVisual tok={tok} notation={notation} pressed={pressed} wrong={wrong} part={part} big={big} prevRef={prevRef} voz={voz} falta={falta} />;
 }
-function PianoVisual({ tok, notation, pressed, wrong, part, big, prevRef }) {
+function PianoVisual({ tok, notation, pressed, wrong, part, big, prevRef, voz, falta }) {
   const easy = part === 'facil' || setting('pianoEasy');
   const v = useMemo(() => {
-    const prev = prevRef && prevRef.current;
+    if (voz) return voz; const prev = prevRef && prevRef.current;
     const r = easy ? rootVoicing(tok) : closeVoicing(tok, prev && prev.tok !== tok ? prev.v : null);
     if (prevRef) prevRef.current = { tok, v: r };
     return r;
-  }, [tok, easy]);
+  }, [tok, easy, voz]);
   if (!v) return null;
   const right = part === 'bajo' ? [] : v.right;
   const leftN = part === 'derecha' || part === 'facil' ? [] : [v.left];
@@ -48,7 +48,7 @@ function PianoVisual({ tok, notation, pressed, wrong, part, big, prevRef }) {
   if (hi - lo < 24) hi = lo + 24;
   return (
     <div class="pr-visual pr-piano">
-      <PianoKeys lo={lo} hi={hi} right={right} left={leftN} pressed={pressed} wrong={wrong} labels={labels} fingers={v.fingers} big={big} />
+      <PianoKeys lo={lo} hi={hi} right={right} left={leftN} pressed={pressed} wrong={wrong} falta={falta} labels={labels} fingers={v.fingers} big={big} />
     </div>
   );
 }

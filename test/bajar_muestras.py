@@ -26,6 +26,8 @@ SETS = {
     'casio': (lambda m: TJ + 'casio/' + SHARPS_TJ[m % 12] + str(m // 12 - 3) + '.mp3', range(45, 75)),
     'fluid_guitar_steel': (lambda m: GL + 'FluidR3_GM/acoustic_guitar_steel-mp3/' + gl_name(m) + '.mp3', range(40, 89)),
     'fluid_guitar_nylon': (lambda m: GL + 'FluidR3_GM/acoustic_guitar_nylon-mp3/' + gl_name(m) + '.mp3', range(40, 89)),
+    'bajo_dedos': (lambda m: GL + 'FluidR3_GM/electric_bass_finger-mp3/' + gl_name(m) + '.mp3', range(28, 60)),
+    'bajo_acustico': (lambda m: GL + 'MusyngKite/acoustic_bass-mp3/' + gl_name(m) + '.mp3', range(28, 60)),
     'musyng_guitar_steel': (lambda m: GL + 'MusyngKite/acoustic_guitar_steel-mp3/' + gl_name(m) + '.mp3', range(40, 89)),
 }
 def job(name, m, url):

@@ -84,12 +84,16 @@ function Acordes({ l, ks, fmt, chordMode, now, vu }) {
   );
 }
 
-const LyricLine = memo(function LyricLine({ l, fmt, showChords, chordMode, cur, done, curSeg, vu, onTap }) {
+/** la letra con palabras tapadas, para aprenderla: 1 = faltan algunas · 2 = solo la primera palabra · 3 = todo tapado */
+function Tapada({ t, nivel }) {
+  let k = 0; return <>{t.split(/(\s+)/).map((w, i) => { if (!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(w)) return w; const n = k++, tapa = nivel >= 3 || (nivel === 2 ? n > 0 : n % 3 === 1 || (n % 3 === 2 && w.length > 5)); return tapa ? <span class="tapada" key={i}>{w}</span> : w; })}</>;
+}
+const LyricLine = memo(function LyricLine({ l, fmt, showChords, chordMode, cur, done, curSeg, vu, tapa, onTap }) {
   const text = lineText(l);
   if (!showChords) {
     return (
       <div class={'ln ln-ly' + voiceClass(text) + (cur ? ' cur' : '') + (done ? ' done' : '')} data-i={l.i} onClick={onTap && (() => onTap(l.i))}>
-        <TextWithRepeats t={text.replace(/\s+$/, '') || ' '} />
+        {tapa ? <Tapada t={text.replace(/\s+$/, '')} nivel={tapa} /> : <TextWithRepeats t={text.replace(/\s+$/, '') || ' '} />}
       </div>
     );
   }
@@ -197,7 +201,7 @@ export function fitRows(root, { ratio = 0.8, min = 0.5 } = {}) {
  * props: model, mode ('chords'|'lyrics'), fmt, cur {block, line, seg}, onLineTap, chordMode ('all'|'near'|'dots'|'none'),
  *        showLabels, autoScroll, scale, compact, title (bool); fade={false}: en vivo no se destiñe lo «ya cantado» (pueden volver)
  */
-export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMode = 'all', showLabels = true, autoScroll = false, scale = 1, class: cls, hideNotes, fade = true }) {
+export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMode = 'all', showLabels = true, autoScroll = false, scale = 1, class: cls, hideNotes, fade = true, tapa, abiertas }) {
   const ref = useRef(null);
   const showChords = mode === 'chords' && chordMode !== 'none';
   useLayoutEffect(() => {
@@ -255,7 +259,7 @@ export function SongSheet({ model, mode = 'chords', fmt, cur, onLineTap, chordMo
               if (l.type === 'instr') return mode === 'lyrics' ? null : <InstrLine key={i} l={l} fmt={fmt} chordMode={chordMode} />;
               const isCurLine = curLine === i;
               const ren = <LyricLine key={i} l={l} fmt={fmt} showChords={showChords} chordMode={chordMode} cur={isCurLine}
-                done={fade && isCur && curLine != null && i < curLine} curSeg={isCurLine ? cur.seg : null} vu={isCurLine && cur.v != null ? [cur.v, cur.n || 1] : null} onTap={onLineTap} />;
+                done={fade && isCur && curLine != null && i < curLine} curSeg={isCurLine ? cur.seg : null} vu={isCurLine && cur.v != null ? [cur.v, cur.n || 1] : null} tapa={tapa && !(abiertas && abiertas.has(i)) ? tapa : 0} onTap={onLineTap} />;
               return b.gaps.includes(i) ? <Fragment key={i}>{ren}<div class="ln-gap" /></Fragment> : ren;
             })}
             {showLabels && b.guia && <div class="blk-fin" aria-hidden="true" />}

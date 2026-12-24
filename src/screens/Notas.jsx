@@ -1,11 +1,12 @@
 /* Piezas de notas («Notas que caen», como los tutoriales de piano): las notas bajan hasta el teclado.
-   Esperar: se quedan quietas hasta que tocas las notas que van (teclado por cable o en la pantalla).
+   Esperar: se quedan quietas hasta que tocas las notas que van (teclado por cable, piano por el micrófono, o en la pantalla).
    A tiempo: bajan con el tempo; la app puede tocar la otra mano. Con números (Do = 1) si se prefiere. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Page, IconBtn, Seg, Btn, Sheet, Field, Stepper, Switch, Empty } from '../ui/kit.jsx';
 import { PianoKeys } from '../ui/instruments.jsx';
 import { pieceById, LEVELS } from '../state/library.js';
-import { setting, setSetting } from '../state/store.js';
+import { setting, setSetting, notify } from '../state/store.js';
+import { listen, makeHearer, mic } from '../engine/audio.js';
 import { midi, enableMidi, onMidi, pressed as midiPressed, noteOn, noteOff } from '../engine/midi.js';
 import { pianoOn, pianoOff, audioCtx } from '../engine/synth.js';
 import { isBlack, noteName, NUMS, mod12 } from '../lib/music.js';
@@ -25,6 +26,7 @@ export function NotasPractice({ id }) {
   const [down, setDown] = useState([]);
   const [opts, setOpts] = useState(false);
   const [done, setDone] = useState(false);
+  const [oye, setOye] = useState(false), [fb, setFb] = useState(null), [falta, setFalta] = useState([]);      // con el micrófono
   const labels = setting('notation') === 'num' ? 'num' : setting('notation') === 'es' ? 'es' : 'en';
   const notes = useMemo(() => (sc ? sc.notes.map((n, k) => ({ k, t: n[0], d: n[1], m: n[2], h: n[3] === 1 ? 1 : 0 })) : []), [sc]);
   const mine = (n) => hand === 'ambas' || (hand === 'derecha' ? n.h === 0 : n.h === 1);
@@ -46,10 +48,10 @@ export function NotasPractice({ id }) {
   // lo que hay que tocar ahora (Esperar): las notas de mi mano que empiezan en este momento
   const gi = groups.findIndex((g) => g >= beat - 0.001);
   const want = mode === 'esperar' && gi >= 0 && Math.abs(groups[gi] - beat) < 0.002 ? notes.filter((n) => mine(n) && Math.abs(n.t - groups[gi]) < 0.002).map((n) => n.m) : [];
+  const oyeRef = useRef(false); oyeRef.current = oye;
   // teclas que suenan (cable + pantalla)
   useEffect(() => onMidi((e) => {
-    if (e.type === 'on' && e.src === 'pantalla') pianoOn(e.note, 85);
-    if (e.type === 'on' && e.src !== 'pantalla' && setting('appSound')) pianoOn(e.note, e.vel);
+    if (e.type === 'on' && !oyeRef.current && (e.src === 'pantalla' || setting('appSound'))) pianoOn(e.note, e.src === 'pantalla' ? 85 : e.vel);
     if (e.type === 'off') pianoOff(e.note);
     setDown(midiPressed());
   }), []);
@@ -57,13 +59,34 @@ export function NotasPractice({ id }) {
   useEffect(() => {
     if (mode !== 'esperar' || !want.length) return;
     const have = new Set(down);
-    if (want.every((m) => have.has(m))) {
-      const next = groups[gi + 1];
-      if (next == null) { setDone(true); setPlaying(false); return; }
-      if (other && hand !== 'ambas') playOthers(beat, next);
-      setBeat(next);
-    }
+    if (want.every((m) => have.has(m))) sigue();
   }, [down, want.join(','), mode]);
+  function sigue() {
+    const next = groups[gi + 1]; setFalta([]);
+    if (next == null) { setDone(true); setPlaying(false); setFb(null); return; }
+    if (other && hand !== 'ambas' && !oye) playOthers(beat, next);
+    setBeat(next);
+  }
+  // el micrófono: un piano o teclado que suena cerca (mientras escucha, la app no suena: se oiría a sí misma)
+  const H = useRef(null), Y = useRef({}); Y.current = { want, sigue, nom: (pc) => { const m = want.find((x) => mod12(x) === mod12(pc)); return labels === 'num' ? NUMS[mod12(pc)] : noteName(m != null ? m : pc, 'sharp', labels); } };
+  const apunta = () => { const w = Y.current.want; if (H.current && w.length) { const p = [...new Set(w.map(mod12))]; H.current.target(p, p, Math.min(...w), performance.now(), w); } };
+  useEffect(() => { if (oye) { apunta(); setFalta([]); } }, [oye, beat, want.join(',')]);
+  useEffect(() => {
+    if (!oye || mode !== 'esperar') return; let stop = null, vivo = true;
+    (async () => {
+      try {
+        if (!H.current) H.current = await makeHearer(); apunta();
+        stop = await listen(({ f }) => {
+          const e = vivo && H.current.frame(f), y = Y.current; if (!e || !y.want.length) return; const L = (a) => (a || []).map(y.nom).join(' + ');
+          if (e.type === 'ok') { setFb({ kind: 'ok', text: '¡Bien!' }); y.sigue(); }
+          else if (e.type === 'partial') { setFalta(y.want.filter((m) => (e.miss || []).includes(mod12(m)))); setFb({ kind: 'info', text: 'Falta ' + L(e.miss) }); }
+          else if (e.type === 'bad' && !(e.conf < 0.85)) setFb({ kind: 'bad', text: (e.pcs && e.pcs.length ? 'Oigo ' + L(e.pcs) + '. ' : '') + 'Toca ' + L([...new Set(y.want.map(mod12))]) });
+        });
+        if (!vivo) stop();
+      } catch (e) { notify(mic.value.error || 'No se pudo usar el micrófono', { kind: 'bad' }); setOye(false); }
+    })();
+    return () => { vivo = false; stop && stop(); setFb(null); setFalta([]); };
+  }, [oye, mode]);
   function playOthers(from, to) {
     audioCtx();
     for (const n of notes) if (!mine(n) && n.t >= from - 0.001 && n.t < to - 0.001) { const delay = (n.t - from) * 60 / bpm * 1000; setTimeout(() => { pianoOn(n.m, 70); setTimeout(() => pianoOff(n.m), Math.max(150, n.d * 60 / bpm * 1000)); }, delay); }
@@ -123,14 +146,15 @@ export function NotasPractice({ id }) {
       {pc.tip && <p class="tip small"><span>{pc.tip}</span></p>}
       <div class="nt-bar">
         <Seg size="sm" value={hand} onChange={(v) => { setHand(v); setBeat(0); setDone(false); }} options={[{ v: 'ambas', label: 'Las dos' }, { v: 'derecha', label: 'Derecha' }, { v: 'izquierda', label: 'Izquierda' }]} label="Mano" />
-        <Seg size="sm" value={mode} onChange={(v) => { setMode(v); setPlaying(false); }} options={[{ v: 'esperar', label: 'Esperar' }, { v: 'tiempo', label: 'A tiempo' }]} label="Modo" />
+        <Seg size="sm" value={mode} onChange={(v) => { setMode(v); setPlaying(false); if (v !== 'esperar') setOye(false); }} options={[{ v: 'esperar', label: 'Esperar' }, { v: 'tiempo', label: 'A tiempo' }]} label="Modo" />
       </div>
       <canvas class="nt-roll" ref={cv} />
-      <PianoKeys lo={range[0]} hi={range[1]} right={R} left={L} pressed={down} labels={labels} onKey={(m) => { noteOn(m, 90); setTimeout(() => noteOff(m), 280); }} big />
+      <PianoKeys lo={range[0]} hi={range[1]} right={R} left={L} pressed={down} falta={falta} labels={labels} onKey={(m) => { noteOn(m, 90); setTimeout(() => noteOff(m), 280); }} big />
       <div class="nt-ctl">
         <IconBtn icon="repeat" label="Desde el comienzo" onClick={restart} />
         {mode === 'tiempo' ? <Btn kind="primary" icon={playing ? 'pause' : 'play'} onClick={() => { if (done) restart(); else setPlaying(!playing); }}>{playing ? 'Pausa' : 'Tocar'}</Btn>
-          : <span class="muted small">{done ? '¡Terminaste! 🎉' : midi.value.status === 'on' ? 'Toca las notas que bajan (o en la pantalla)' : 'Toca las teclas de la pantalla, o conecta el piano por cable'}</span>}
+          : <span class={'nt-dice ' + (fb && !done ? fb.kind : '')} role="status">{done ? '¡Terminaste! 🎉' : fb ? fb.text : oye ? 'Te escucho: toca las notas que bajan' : midi.value.status === 'on' ? 'Toca las notas que bajan (o en la pantalla)' : 'Toca la pantalla, conecta el piano por cable o usa el micrófono'}</span>}
+        {mode === 'esperar' && midi.value.status !== 'on' && <IconBtn icon={oye ? 'mic' : 'micOff'} label={oye ? 'Dejar de escuchar' : 'Escuchar mi piano con el micrófono'} active={oye} onClick={() => { audioCtx(); setOye(!oye); }} />}
         {mode === 'tiempo' && <Stepper small value={pct} min={30} max={120} step={10} onChange={setPct} format={(v) => v + ' %'} label="tempo" />}
       </div>
       <Sheet open={opts} onClose={() => setOpts(false)} title="Opciones">

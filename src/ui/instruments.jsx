@@ -56,19 +56,19 @@ export function BassDiagram({ tok, label, notation = 'en', size = 1 }) {
 }
 
 /** Teclado: lo (MIDI) a hi; marca notas de la mano derecha, el bajo y las que se están tocando */
-export function PianoKeys({ lo = 48, hi = 84, right = [], left = [], pressed = [], wrong = [], labels = 'none', fingers, notation = 'en', compact, onKey, big }) {
+export function PianoKeys({ lo = 48, hi = 84, right = [], left = [], pressed = [], wrong = [], falta = [], labels = 'none', fingers, notation = 'en', compact, onKey, big }) {
   const whites = [];
   for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
   const ww = 100 / whites.length;
   const posOf = (m) => whites.indexOf(m);
-  const R = new Set(right), L = new Set(left), PR = new Set(pressed), WR = new Set(wrong);
+  const R = new Set(right), L = new Set(left), PR = new Set(pressed), WR = new Set(wrong), FA = new Set(falta);
   const lab = (m) => {
     if (labels === 'none') return null;
     if (labels === 'num') return NUMS[mod12(m)];
     if (labels === 'fingers' && fingers) { const k = right.indexOf(m); return k >= 0 ? String(fingers[k]) : (L.has(m) ? '5' : null); }
     return noteName(m, 'sharp', labels === 'es' ? 'es' : 'en');
   };
-  const cls = (m) => (WR.has(m) ? ' wrong' : '') + (PR.has(m) ? ' down' : '') + (R.has(m) ? ' r' : '') + (L.has(m) ? ' l' : '');
+  const cls = (m) => (WR.has(m) ? ' wrong' : '') + (FA.has(m) ? ' falta' : '') + (PR.has(m) && !FA.has(m) ? ' down' : '') + (R.has(m) ? ' r' : '') + (L.has(m) ? ' l' : '');
   return (
     <div class={'piano' + (compact ? ' compact' : '') + (big ? ' big' : '')} role="img" aria-label="Teclado">
       {whites.map((m, i) => {

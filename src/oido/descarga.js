@@ -15,7 +15,7 @@ const read = () => { try { return JSON.parse(localStorage.getItem(FLAG) || 'null
 const save = (o) => { try { localStorage.setItem(FLAG, JSON.stringify(o)); } catch (e) { /* sin memoria */ } };
 export const oidoListo = () => { const v = read().ok; return v === VER || ANTES.includes(v); };
 export const oidoAlDia = () => read().ok === VER;
-export const bajada = signal({ status: oidoListo() ? 'ready' : 'off', got: 0, total: read().total || 0, error: null });
+export const bajada = signal({ status: oidoListo() ? 'ready' : 'off', got: 0, total: read().total || 0, error: null, nuevo: null });      // nuevo: lo mismo, cuando ya hay uno andando y baja otro mejor
 const patch0 = (o) => { bajada.value = { ...bajada.value, ...o }; }, patch = patch0;
 export const oidoSupported = () => typeof window !== 'undefined' && typeof WebAssembly === 'object' && typeof Worker === 'function' && 'caches' in window && typeof DecompressionStream === 'function';
 
@@ -57,10 +57,10 @@ async function piece(p, onBytes, stop) {
 }
 
 let P = null, stop = { v: false };
-/** descarga lo que falte. Devuelve cuando está todo guardado. Si ya hay una versión anterior andando, lo hace callado (se sigue usando esa) */
+/** descarga lo que falte. Devuelve cuando está todo guardado. Si ya hay una versión anterior andando, se sigue usando esa mientras tanto */
 export function bajar() {
   if (P) return P;
-  stop = { v: false }; const st = stop, vieja = oidoListo() && !oidoAlDia() ? read().ok : null, patch = vieja ? () => {} : patch0;
+  stop = { v: false }; const st = stop, vieja = oidoListo() && !oidoAlDia() ? read().ok : null, patch = vieja ? (o) => patch0({ nuevo: { ...(bajada.value.nuevo || {}), ...o } }) : patch0;
   P = (async () => {
     patch({ status: 'loading', error: null, note: null });
     try {
@@ -82,7 +82,7 @@ export function bajar() {
       await Promise.all([one(), one()]);
       await c.put(DIR + 'indice.json', new Response(JSON.stringify(ix), { headers: { 'content-type': 'application/json' } }));
       save({ ok: VER, total: ix.total, at: Date.now() });
-      patch({ status: 'ready', got: ix.total, total: ix.total });
+      patch0({ status: 'ready', got: ix.total, total: ix.total, error: null, nuevo: null });
       // lo que guardaba el oído anterior (40 MB) ya no hace falta
       try { localStorage.removeItem('fdp3.voz'); indexedDB.deleteDatabase('/vosk'); caches.delete('fdp3-oido'); for (const v of ANTES) caches.delete(cacheDe(v)); } catch (e) { /* nada */ }
     } catch (e) {
@@ -94,6 +94,8 @@ export function bajar() {
   return P;
 }
 /** con wifi (o en una computadora) se baja solo, sin que nadie se acuerde: es una sola vez. Con datos del celular, solo si lo piden */
+/** ¿falta algo por bajar? 'primera' (no hay oído de la voz), 'mejor' (hay uno más nuevo) o null */
+export const porBajar = () => (!oidoSupported() || (bajada.value, oidoAlDia()) ? null : oidoListo() ? 'mejor' : 'primera');
 export function bajarSolo() {
   const c = typeof navigator !== 'undefined' && navigator.connection, movil = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
   if (oidoAlDia() || P || !oidoSupported() || navigator.onLine === false || (c && c.saveData) || (movil && !(c && c.type === 'wifi')) || read().borrado) return false;

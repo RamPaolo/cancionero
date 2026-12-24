@@ -38,3 +38,30 @@
 :root[data-theme='dark'] .piano .wk { background: #e9e1e3; border-color: #6b5a5f; }
 .roll { position: relative; width: 100%; height: 220px; background: linear-gradient(#1c1418, #2a1f24); border-radius: 14px 14px 0 0; overflow: hidden; }
 .roll canvas { width: 100%; height: 100%; display: block; }
+
+/* ---------- una nota a la vez: el bajo y la voz ---------- */
+.pr-una { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem; align-items: center; }
+.pr-una-ac { display: flex; flex-direction: column; gap: .25rem; align-items: center; }
+.pr-una-ac .pr-chord { min-width: 3.4rem; } .pr-una-ac .pr-chord.next b { font-size: 1.1rem; }
+.mastil { width: 100%; height: auto; display: block; max-height: 150px; }
+.mastil .cuer { stroke: #a88a5c; } .mastil .tra { stroke: var(--line2); stroke-width: 1.4; } .mastil .ceja { stroke: var(--ink); stroke-width: 4; } .mastil .marca { fill: var(--line2); opacity: .7; }
+.mastil .nom { font: 700 11px var(--f-ui); fill: var(--muted); } .mastil .num { font: 600 10px var(--f-ui); fill: var(--muted); }
+.mastil g text { font: 700 11px var(--f-ui); fill: #fff; pointer-events: none; } .mastil g text.nom { fill: var(--muted); }
+.mastil .ahora circle { fill: var(--chord); } .mastil .falta circle { fill: var(--chord); opacity: .42; } .mastil .hecha circle { fill: var(--ok); } .mastil .luego circle { fill: var(--surface); stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 3 2; } .mastil .luego text { fill: var(--muted); font-size: 9px; }
+.mastil .oigo { fill: none; stroke-width: 3.4; stroke: var(--bad); } .mastil .oigo.ok { stroke: var(--ok); }
+.voz-tz { display: flex; align-items: center; gap: .55rem; min-width: 0; } .voz-tz b { font: 700 1.75rem/1 var(--f-chord); color: var(--chord); min-width: 2.6rem; text-align: center; }
+.voz-tz canvas { flex: 1; min-width: 0; height: 104px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); }
+.tapada { color: transparent; background: linear-gradient(var(--line2), var(--line2)) 0 88% / 100% 2px no-repeat; border-radius: 3px; user-select: none; -webkit-user-select: none; }
+.piano .falta { animation: falta 1s ease-in-out infinite; }
+@keyframes falta { 0%, 100% { box-shadow: inset 0 0 0 3px #ffb400; } 50% { box-shadow: inset 0 0 0 3px #ffb400, 0 0 14px 5px rgba(255, 180, 0, .75); } }
+@media (prefers-reduced-motion: reduce) { .piano .falta { animation: none; box-shadow: inset 0 0 0 4px #ffb400; } }
+
+/* ---------- ejercicios (una fila de notas) y afinador ---------- */
+.sec { display: flex; flex-direction: column; gap: .6rem; } .sec-voz { width: 100%; height: min(42vh, 260px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.sec-fila { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; } .sec-fila span { padding: .15rem .45rem; border-radius: 8px; border: 1px solid var(--line); font: 700 .85rem var(--f-ui); color: var(--muted); } .sec-fila span.ok { background: var(--ok); border-color: var(--ok); color: #fff; } .sec-fila span.on { background: var(--chord); border-color: var(--chord); color: #fff; }
+.sec-gr { font: 700 3.4rem/1.1 var(--f-chord); color: var(--chord); } .sec-pie { text-align: center; } .sec .mastil { max-height: 200px; }
+.bar { height: 8px; border-radius: 6px; background: var(--line); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--ok); transition: width .12s linear; }
+.afina { display: flex; flex-direction: column; align-items: center; gap: .7rem; padding: 1rem; text-align: center; } .afina.viejo .af-n, .afina.viejo .af-b { opacity: .45; }
+.af-n { display: flex; align-items: baseline; gap: .4rem; min-height: 4.6rem; } .af-n b { font: 700 4.4rem/1 var(--f-chord); color: var(--chord); } .af-n small { font: 700 1.05rem var(--f-ui); color: var(--muted); min-width: 2.4rem; text-align: left; } .afina.bien .af-n b { color: var(--ok); }
+.af-b { position: relative; width: 100%; max-width: 420px; height: 42px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; } .af-b i { position: absolute; top: 0; bottom: 0; } .af-b .z { left: 46%; width: 8%; background: var(--ok); opacity: .28; } .af-b .r { width: 1px; background: var(--line2); } .af-b u { position: absolute; top: 4px; bottom: 4px; width: 7px; margin-left: -3.5px; border-radius: 5px; background: var(--bad); transition: left .09s linear; } .afina.bien .af-b u { background: var(--ok); }
+.af-c { display: flex; gap: .45rem; justify-content: center; margin: .9rem 0 .4rem; } .af-c button { flex: 1; max-width: 4.2rem; padding: .5rem .2rem; border-radius: 12px; border: 1.5px solid var(--line2); background: var(--surface); display: flex; flex-direction: column; align-items: center; } .af-c b { font: 700 1.25rem var(--f-chord); color: var(--ink); } .af-c small { color: var(--muted); font-size: .7rem; } .af-c .va { border-color: var(--chord); } .af-c .bien { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, var(--surface)); } .af-c .on { background: var(--chord); border-color: var(--chord); } .af-c .on b, .af-c .on small { color: #fff; }

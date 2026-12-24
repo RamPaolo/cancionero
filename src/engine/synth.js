@@ -94,3 +94,16 @@ export function click(accent = false, when = 0) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(accent ? 0.25 : 0.14, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
   o.connect(g).connect(master); o.start(t); o.stop(t + 0.06);
 }
+
+/** clic sin tono (para cuando el celular está escuchando: uno con tono sonaría como una nota) */
+let ruidito = null;
+export function clicSeco(accent = false, when = 0) {
+  const a = audioCtx(); if (!a) return;
+  if (!ruidito || ruidito.sampleRate !== a.sampleRate) { ruidito = a.createBuffer(1, Math.round(a.sampleRate * 0.03), a.sampleRate); const d = ruidito.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (a.sampleRate * 0.005)); }
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = ruidito; f.type = 'highpass'; f.frequency.value = 4500; g.gain.value = accent ? 1.1 : 0.6; s.connect(f); f.connect(g); g.connect(master); s.start(a.currentTime + when);
+}
+/** nota de guía para cantar o tocar: suave, sostenida `dur` segundos */
+export function guia(m, dur = 0.9, vel = 0.5, when = 0) {
+  const a = audioCtx(); if (!a) return; const t = a.currentTime + when, g = a.createGain(), o = a.createOscillator(), p = a.createOscillator(), q = a.createGain(); o.type = 'triangle'; p.type = 'sine'; o.frequency.value = hz(m); p.frequency.value = hz(m) * 2; q.gain.value = 0.25;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.34 * vel, t + 0.03); g.gain.setValueAtTime(0.34 * vel, t + Math.max(0.05, dur - 0.12)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); p.connect(q).connect(g); g.connect(master); o.start(t); p.start(t); o.stop(t + dur + 0.05); p.stop(t + dur + 0.05);
+}

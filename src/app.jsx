@@ -19,7 +19,9 @@ const lazy = (loader, name) => {
   };
 };
 const PracticarHome = lazy(() => import('./screens/Practicar.jsx'), 'PracticarHome');
-const PracticeSong = lazy(() => import('./screens/Practicar.jsx'), 'PracticeSong');
+const PracticeSong = lazy(() => import('./screens/practicar/Cancion.jsx'), 'PracticeSong');
+const Afinador = lazy(() => import('./screens/practicar/Afinador.jsx'), 'Afinador');
+const EjercicioPage = lazy(() => import('./screens/practicar/Ejercicio.jsx'), 'EjercicioPage');
 const DevicesPage = lazy(() => import('./screens/Practicar.jsx'), 'DevicesPage');
 const NotasPractice = lazy(() => import('./screens/Notas.jsx'), 'NotasPractice');
 const VivoHome = lazy(() => import('./screens/Vivo.jsx'), 'VivoHome');
@@ -45,6 +47,8 @@ function Router() {
     case 'practicar':
       if (b === 'equipo') return <DevicesPage />;
       if (b === 'notas') return <NotasPractice id={c} />;
+      if (b === 'afinador') return <Afinador />;
+      if (b === 'ejercicio') return <EjercicioPage id={c} />;
       return b ? <PracticeSong id={b} /> : <PracticarHome />;
     case 'vivo': if (b !== 'dirigir') return <VivoHome />; return <Tocar key={'t' + (c || 'libre')} setId={c || 'libre'} share />;   // (la misma pantalla que «tocar»: compartir o dejar de compartir no la reinicia)
     case 'tocar': return <Tocar key={'t' + (b || 'libre')} setId={b || 'libre'} />;
